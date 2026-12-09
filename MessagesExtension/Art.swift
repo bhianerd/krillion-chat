@@ -1,0 +1,351 @@
+import SwiftUI
+
+// Daily Doodle Club's own storybook look: soft pastels, wobbly hand-drawn shapes and three
+// original mascots drawn from simple shapes. No logos, colours or art from the games themselves.
+// This file is plain SwiftUI (no UIKit) so the icon generator in scripts/ can draw with it on macOS.
+
+enum Palette {
+    static let cream = Color(red: 1.00, green: 0.97, blue: 0.96)
+    static let lilac = Color(red: 0.93, green: 0.91, blue: 1.00)
+    static let ink = Color(red: 0.31, green: 0.22, blue: 0.38)
+    static let softInk = Color(red: 0.31, green: 0.22, blue: 0.38).opacity(0.65)
+    static let blush = Color(red: 1.00, green: 0.55, blue: 0.62)
+    static let butter = Color(red: 1.00, green: 0.86, blue: 0.45)
+    static let mint = Color(red: 0.62, green: 0.90, blue: 0.78)
+    static let sky = Color(red: 0.62, green: 0.83, blue: 1.00)
+    static let lavender = Color(red: 0.80, green: 0.72, blue: 1.00)
+    static let peach = Color(red: 1.00, green: 0.78, blue: 0.64)
+    static let confetti: [Color] = [blush, butter, mint, sky, lavender, peach]
+}
+
+// MARK: - Wobbly shapes
+
+/// A closed blob whose edge wobbles a little, like a shape drawn by hand.
+struct WobblyBlob: Shape {
+    var seed: Double = 0
+    var wobble: Double = 0.06
+    var lobes: Int = 3
+    var points: Int = 36
+
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let pts: [CGPoint] = (0..<points).map { i in
+            let t = Double(i) / Double(points) * 2 * .pi
+            let r = 1 + wobble * sin(Double(lobes) * t + seed) + wobble * 0.5 * sin(Double(lobes + 2) * t + seed * 1.7)
+            return CGPoint(x: c.x + rect.width / 2 * CGFloat(r * cos(t)),
+                           y: c.y + rect.height / 2 * CGFloat(r * sin(t)))
+        }
+        var p = Path()
+        let mid = { (a: CGPoint, b: CGPoint) in CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+        p.move(to: mid(pts[points - 1], pts[0]))
+        for i in 0..<points {
+            p.addQuadCurve(to: mid(pts[i], pts[(i + 1) % points]), control: pts[i])
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A rounded card with a slightly wobbly outline drawn twice, like a pencil sketch.
+struct DoodleCard: View {
+    var fill: Color
+    var stroke: Color = Palette.ink.opacity(0.55)
+    var seed: Double = 1
+    var corner: CGFloat = 26
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: corner, style: .continuous).fill(fill)
+            WobblyRect(corner: corner, seed: seed).stroke(stroke, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+            WobblyRect(corner: corner, seed: seed + 2.3).stroke(stroke.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+        }
+    }
+}
+
+/// A rounded rectangle traced with a gently shaky line.
+struct WobblyRect: Shape {
+    var corner: CGFloat
+    var seed: Double
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: 1.5, dy: 1.5)
+        let c = min(corner, min(r.width, r.height) / 2)
+        // Corner centres, walked clockwise from the top-right.
+        let centres = [CGPoint(x: r.maxX - c, y: r.minY + c), CGPoint(x: r.maxX - c, y: r.maxY - c),
+                       CGPoint(x: r.minX + c, y: r.maxY - c), CGPoint(x: r.minX + c, y: r.minY + c)]
+        var pts: [CGPoint] = []
+        for (k, centre) in centres.enumerated() {
+            let a0 = -Double.pi / 2 + Double(k) * .pi / 2
+            for j in 0...6 {
+                let a = a0 + Double(j) / 6 * .pi / 2
+                pts.append(CGPoint(x: centre.x + c * CGFloat(cos(a)), y: centre.y + c * CGFloat(sin(a))))
+            }
+            // Points along the straight edge to the next corner.
+            let next = centres[(k + 1) % 4]
+            let a1 = a0 + .pi / 2
+            let from = CGPoint(x: centre.x + c * CGFloat(cos(a1)), y: centre.y + c * CGFloat(sin(a1)))
+            let to = CGPoint(x: next.x + c * CGFloat(cos(a1)), y: next.y + c * CGFloat(sin(a1)))
+            for j in 1..<10 {
+                let t = CGFloat(j) / 10
+                pts.append(CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
+            }
+        }
+        var out = Path()
+        for (i, pt) in pts.enumerated() {
+            let j = CGFloat(sin(Double(i) * 0.9 + seed) * 1.1 + sin(Double(i) * 0.37 + seed * 2) * 0.8)
+            let p = CGPoint(x: pt.x + j, y: pt.y - j * 0.6)
+            if i == 0 { out.move(to: p) } else { out.addLine(to: p) }
+        }
+        out.closeSubpath()
+        return out
+    }
+}
+
+/// Little four-point sparkle.
+struct Sparkle: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let r = min(rect.width, rect.height) / 2
+        var p = Path()
+        p.move(to: CGPoint(x: c.x, y: c.y - r))
+        p.addQuadCurve(to: CGPoint(x: c.x + r, y: c.y), control: c)
+        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: c)
+        p.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: c)
+        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: c)
+        return p
+    }
+}
+
+/// Bubbles and sparkles scattered over a background. `phase` drifts them upward when animated.
+struct FloatingBits: View {
+    var phase: Double = 0
+    var count = 14
+    var tint: Color = .white
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(0..<count, id: \.self) { i in
+                let r = Self.rand(i)
+                let x = r.0 * geo.size.width
+                let travel = geo.size.height + 40
+                let y = (r.1 * travel - phase * (8 + r.2 * 14)).truncatingRemainder(dividingBy: travel)
+                let yy = (y < 0 ? y + travel : y) - 20
+                let size = 6 + r.2 * 16
+                Group {
+                    if i % 3 == 0 {
+                        Sparkle().fill(Palette.butter.opacity(0.9))
+                    } else {
+                        Circle().stroke(tint.opacity(0.75), lineWidth: 1.5)
+                            .background(Circle().fill(tint.opacity(0.25)))
+                    }
+                }
+                .frame(width: size, height: size)
+                .position(x: x + CGFloat(sin(phase * 0.8 + Double(i))) * 6, y: yy)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private static func rand(_ i: Int) -> (CGFloat, CGFloat, CGFloat) {
+        func f(_ n: Double) -> CGFloat { CGFloat((sin(n) * 43758.5453).truncatingRemainder(dividingBy: 1)).magnitude }
+        let d = Double(i)
+        return (f(d * 12.9898 + 1), f(d * 78.233 + 3), f(d * 39.425 + 7))
+    }
+}
+
+// MARK: - Mascots (each drawn in a 100×100 space)
+
+private let outline = Palette.ink.opacity(0.8)
+
+struct Face: View {
+    var eyeGap: CGFloat = 14
+    var eyeSize: CGFloat = 13
+    var cheek: Color = Palette.blush
+
+    var body: some View {
+        ZStack {
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                ZStack {
+                    Circle().fill(.white)
+                    Circle().stroke(outline, lineWidth: 1.6)
+                    Circle().fill(Palette.ink).frame(width: eyeSize * 0.6, height: eyeSize * 0.6).offset(x: 1, y: 1.2)
+                    Circle().fill(.white).frame(width: eyeSize * 0.22, height: eyeSize * 0.22).offset(x: -0.6, y: -1.4)
+                }
+                .frame(width: eyeSize, height: eyeSize)
+                .offset(x: side * eyeGap / 2 * 1.0)
+                Ellipse().fill(cheek.opacity(0.75)).frame(width: 9, height: 5.5)
+                    .offset(x: side * (eyeGap / 2 + 9), y: 10)
+            }
+            Smile().stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .frame(width: 9, height: 4.5).offset(y: 11)
+        }
+    }
+}
+
+struct Smile: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: rect.midX, y: rect.maxY * 1.6))
+        return p
+    }
+}
+
+/// A pink krill with big eyes and curly antennae.
+struct KrillMascot: View {
+    private let body1 = Color(red: 1.00, green: 0.60, blue: 0.70)
+    private let body2 = Color(red: 1.00, green: 0.72, blue: 0.79)
+
+    var body: some View {
+        ZStack {
+            // Antennae
+            Path { p in
+                p.move(to: CGPoint(x: 58, y: 32)); p.addQuadCurve(to: CGPoint(x: 70, y: 6), control: CGPoint(x: 52, y: 14))
+                p.move(to: CGPoint(x: 66, y: 32)); p.addQuadCurve(to: CGPoint(x: 90, y: 14), control: CGPoint(x: 72, y: 12))
+            }.stroke(outline, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            Circle().fill(Palette.butter).frame(width: 6, height: 6).position(x: 70, y: 6)
+            Circle().fill(Palette.butter).frame(width: 6, height: 6).position(x: 90, y: 14)
+            // Little legs
+            Path { p in
+                for x in stride(from: 34.0, through: 58.0, by: 8.0) {
+                    p.move(to: CGPoint(x: x, y: 76)); p.addLine(to: CGPoint(x: x - 2, y: 86))
+                }
+            }.stroke(outline, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            // Tail fan
+            ForEach([-28.0, 0, 28], id: \.self) { angle in
+                WobblyBlob(seed: angle, wobble: 0.05).fill(body2)
+                    .overlay(WobblyBlob(seed: angle, wobble: 0.05).stroke(outline, lineWidth: 1.6))
+                    .frame(width: 14, height: 8)
+                    .rotationEffect(.degrees(angle + 250))
+                    .position(x: 15, y: 52)
+            }
+            // Body segments, tail to head
+            ForEach(Array([(19.0, 64.0, 15.0), (27.0, 75.0, 20.0), (42.0, 68.0, 26.0)].enumerated()), id: \.offset) { i, s in
+                WobblyBlob(seed: Double(i) * 1.3, wobble: 0.04).fill(i % 2 == 0 ? body2 : body1)
+                    .overlay(WobblyBlob(seed: Double(i) * 1.3, wobble: 0.04).stroke(outline, lineWidth: 1.8))
+                    .frame(width: s.2, height: s.2)
+                    .position(x: s.0, y: s.1)
+            }
+            WobblyBlob(seed: 0.7, wobble: 0.035).fill(body1)
+                .overlay(WobblyBlob(seed: 0.7, wobble: 0.035).stroke(outline, lineWidth: 2))
+                .frame(width: 50, height: 46)
+                .position(x: 62, y: 52)
+            Face(eyeGap: 17, eyeSize: 14, cheek: Color(red: 1.0, green: 0.40, blue: 0.52))
+                .position(x: 63, y: 48)
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
+/// A smiling little globe with blobby continents.
+struct GlobeMascot: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(Palette.sky)
+            ZStack {
+                WobblyBlob(seed: 1, wobble: 0.14).fill(Palette.mint).frame(width: 30, height: 22).position(x: 28, y: 30)
+                WobblyBlob(seed: 3, wobble: 0.16).fill(Palette.mint).frame(width: 24, height: 30).position(x: 76, y: 66)
+                WobblyBlob(seed: 5, wobble: 0.12).fill(Palette.mint).frame(width: 18, height: 12).position(x: 30, y: 76)
+                WobblyBlob(seed: 2, wobble: 0.1).fill(.white.opacity(0.9)).frame(width: 26, height: 8).position(x: 50, y: 10)
+            }
+            .clipShape(Circle())
+            Circle().stroke(outline, lineWidth: 2.2)
+            Circle().trim(from: 0.6, to: 0.75).stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .padding(8)
+            Face(eyeGap: 22, eyeSize: 15).position(x: 50, y: 50)
+        }
+        .frame(width: 84, height: 84)
+        .frame(width: 100, height: 100)
+    }
+}
+
+/// A small volcano with rosy cheeks and a puff of cloud.
+struct VolcanoMascot: View {
+    private let rock = Color(red: 0.96, green: 0.70, blue: 0.55)
+    private let lava = Color(red: 1.00, green: 0.48, blue: 0.48)
+
+    var body: some View {
+        ZStack {
+            // Puffs
+            ForEach(Array([(40.0, 16.0, 14.0), (52.0, 10.0, 18.0), (64.0, 17.0, 13.0)].enumerated()), id: \.offset) { i, s in
+                WobblyBlob(seed: Double(i), wobble: 0.08).fill(.white)
+                    .overlay(WobblyBlob(seed: Double(i), wobble: 0.08).stroke(outline.opacity(0.6), lineWidth: 1.4))
+                    .frame(width: s.2, height: s.2).position(x: s.0, y: s.1)
+            }
+            Sparkle().fill(Palette.butter).frame(width: 10, height: 10).position(x: 82, y: 20)
+            VolcanoShape().fill(rock)
+            VolcanoShape().stroke(outline, style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+            LavaCap().fill(lava)
+            LavaCap().stroke(outline, style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
+            Face(eyeGap: 20, eyeSize: 13).position(x: 50, y: 66)
+        }
+        .frame(width: 100, height: 100)
+    }
+
+    private struct VolcanoShape: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: 8, y: 92))
+            p.addQuadCurve(to: CGPoint(x: 36, y: 34), control: CGPoint(x: 22, y: 50))
+            p.addQuadCurve(to: CGPoint(x: 64, y: 34), control: CGPoint(x: 50, y: 28))
+            p.addQuadCurve(to: CGPoint(x: 92, y: 92), control: CGPoint(x: 78, y: 50))
+            p.addQuadCurve(to: CGPoint(x: 8, y: 92), control: CGPoint(x: 50, y: 98))
+            return p
+        }
+    }
+
+    private struct LavaCap: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: 36, y: 34))
+            p.addQuadCurve(to: CGPoint(x: 64, y: 34), control: CGPoint(x: 50, y: 28))
+            p.addQuadCurve(to: CGPoint(x: 66, y: 44), control: CGPoint(x: 67, y: 38))
+            p.addQuadCurve(to: CGPoint(x: 58, y: 46), control: CGPoint(x: 62, y: 50))
+            p.addQuadCurve(to: CGPoint(x: 50, y: 42), control: CGPoint(x: 54, y: 40))
+            p.addQuadCurve(to: CGPoint(x: 42, y: 50), control: CGPoint(x: 47, y: 52))
+            p.addQuadCurve(to: CGPoint(x: 34, y: 42), control: CGPoint(x: 36, y: 50))
+            p.addQuadCurve(to: CGPoint(x: 36, y: 34), control: CGPoint(x: 33, y: 37))
+            return p
+        }
+    }
+}
+
+/// Draws a mascot at any size.
+struct Mascot: View {
+    var game: Game
+    var size: CGFloat = 80
+
+    var body: some View {
+        Group {
+            switch game {
+            case .krillion: KrillMascot()
+            case .maptap: GlobeMascot()
+            case .kabloom: VolcanoMascot()
+            }
+        }
+        .scaleEffect(size / 100)
+        .frame(width: size, height: size)
+    }
+}
+
+/// The three mascots together on a pastel blob: the app and drawer icon.
+struct IconArt: View {
+    var width: CGFloat = 1024
+    var height: CGFloat = 1024
+
+    var body: some View {
+        let s = min(width, height)
+        ZStack {
+            LinearGradient(colors: [Color(red: 1.0, green: 0.86, blue: 0.90), Color(red: 0.86, green: 0.84, blue: 1.0)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            WobblyBlob(seed: 2, wobble: 0.05).fill(.white.opacity(0.55))
+                .frame(width: s * 0.86, height: s * 0.74)
+                .offset(y: s * 0.04)
+            FloatingBits(phase: 0, count: 10, tint: .white)
+            Mascot(game: .maptap, size: s * 0.40).offset(x: -s * 0.25, y: -s * 0.12)
+            Mascot(game: .kabloom, size: s * 0.40).offset(x: s * 0.27, y: -s * 0.15)
+            Mascot(game: .krillion, size: s * 0.52).offset(x: -s * 0.02, y: s * 0.18)
+        }
+        .frame(width: width, height: height)
+    }
+}

@@ -3,52 +3,450 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
-		A1B2C3D4E5F600000000001D = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000008; };
-		A1B2C3D4E5F600000000002B = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000002C; };
-		A1B2C3D4E5F600000000001E = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000007; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A1B2C3D4E5F6000000000020 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000001F; };
-		A1B2C3D4E5F6000000000022 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000021; };
-		A1B2C3D4E5F6000000000024 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000023; };
-		A1B2C3D4E5F6000000000026 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000025; };
-		A1B2C3D4E5F6000000000028 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000027; };
-		A1B2C3D4E5F600000000002A = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000029; };
-		A1B2C3D4E5F6000000000013 = {isa = PBXContainerItemProxy; containerPortal = A1B2C3D4E5F6000000000001; proxyType = 1; remoteGlobalIDString = A1B2C3D4E5F600000000000C; remoteInfo = KrillionChatMessages; };
-		A1B2C3D4E5F6000000000011 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A1B2C3D4E5F600000000001E, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
-		A1B2C3D4E5F6000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KrillionChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1B2C3D4E5F6000000000007 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KrillionChatMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1B2C3D4E5F6000000000008 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A1B2C3D4E5F600000000002C = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000009 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A1B2C3D4E5F600000000000A = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A1B2C3D4E5F600000000001F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000021 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000023 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrillionLink.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000025 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesViewController.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000027 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000029 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreCard.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F600000000000F = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A1B2C3D4E5F6000000000002 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000004, A1B2C3D4E5F6000000000005, A1B2C3D4E5F6000000000003, ); sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000004 = {isa = PBXGroup; children = (A1B2C3D4E5F600000000002C, A1B2C3D4E5F6000000000009, ); path = App; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000005 = {isa = PBXGroup; children = (A1B2C3D4E5F600000000001F, A1B2C3D4E5F6000000000021, A1B2C3D4E5F6000000000023, A1B2C3D4E5F6000000000025, A1B2C3D4E5F6000000000027, A1B2C3D4E5F6000000000029, A1B2C3D4E5F6000000000008, A1B2C3D4E5F600000000000A, ); path = MessagesExtension; sourceTree = "<group>"; };
-		A1B2C3D4E5F6000000000003 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000006, A1B2C3D4E5F6000000000007, ); name = Products; sourceTree = "<group>"; };
-		A1B2C3D4E5F600000000000B = {isa = PBXNativeTarget; buildConfigurationList = A1B2C3D4E5F6000000000015; buildPhases = (A1B2C3D4E5F600000000000D, A1B2C3D4E5F6000000000011, ); buildRules = (); dependencies = (A1B2C3D4E5F6000000000012, ); name = KrillionChat; productName = KrillionChat; productReference = A1B2C3D4E5F6000000000006; productType = "com.apple.product-type.application.messages"; };
-		A1B2C3D4E5F600000000000C = {isa = PBXNativeTarget; buildConfigurationList = A1B2C3D4E5F6000000000016; buildPhases = (A1B2C3D4E5F600000000000E, A1B2C3D4E5F600000000000F, A1B2C3D4E5F6000000000010, ); buildRules = (); dependencies = (); name = KrillionChatMessages; productName = KrillionChatMessages; productReference = A1B2C3D4E5F6000000000007; productType = "com.apple.product-type.app-extension.messages"; };
-		A1B2C3D4E5F6000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }; buildConfigurationList = A1B2C3D4E5F6000000000014; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = A1B2C3D4E5F6000000000002; productRefGroup = A1B2C3D4E5F6000000000003; projectDirPath = ""; projectRoot = ""; targets = (A1B2C3D4E5F600000000000B, A1B2C3D4E5F600000000000C, ); };
-		A1B2C3D4E5F600000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F600000000002B, ); runOnlyForDeploymentPostprocessing = 0; };
-		A1B2C3D4E5F6000000000010 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F600000000001D, ); runOnlyForDeploymentPostprocessing = 0; };
-		A1B2C3D4E5F600000000000E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000020, A1B2C3D4E5F6000000000022, A1B2C3D4E5F6000000000024, A1B2C3D4E5F6000000000026, A1B2C3D4E5F6000000000028, A1B2C3D4E5F600000000002A, ); runOnlyForDeploymentPostprocessing = 0; };
-		A1B2C3D4E5F6000000000012 = {isa = PBXTargetDependency; target = A1B2C3D4E5F600000000000C; targetProxy = A1B2C3D4E5F6000000000013; };
-		A1B2C3D4E5F6000000000017 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = KDH8H294B2; ENABLE_USER_SCRIPT_SANDBOXING = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; GCC_OPTIMIZATION_LEVEL = 0; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
-		A1B2C3D4E5F6000000000018 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = KDH8H294B2; ENABLE_USER_SCRIPT_SANDBOXING = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; }; name = Release; };
-		A1B2C3D4E5F6000000000019 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = App/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		A1B2C3D4E5F600000000001A = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = App/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
-		A1B2C3D4E5F600000000001B = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon"; INFOPLIST_FILE = MessagesExtension/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		A1B2C3D4E5F600000000001C = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon"; INFOPLIST_FILE = MessagesExtension/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
-		A1B2C3D4E5F6000000000014 = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F6000000000017, A1B2C3D4E5F6000000000018, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		A1B2C3D4E5F6000000000015 = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F6000000000019, A1B2C3D4E5F600000000001A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		A1B2C3D4E5F6000000000016 = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000001B, A1B2C3D4E5F600000000001C, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+
+/* Begin PBXBuildFile section */
+		0861D208F4568521941469CF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */; };
+		0FBE77C997A1D9148DD249DA /* Art.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD0BE32A65D4366F6221FFE /* Art.swift */; };
+		4127AD338799F45E5DB1F943 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C2549989928ADA7698F04A3C /* Assets.xcassets */; };
+		62E97DFDFA8EAF248AE59AB8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5DCEF0B0F903640CB9091234 /* Assets.xcassets */; };
+		744C08DFDAA7793C579EC8A0 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */; };
+		7F04937000D30B88711AFB39 /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */; };
+		AC476B453621A932158169B7 /* GameLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0974419CBB80EF29B3A2A0AD /* GameLink.swift */; };
+		C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */; };
+		DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B619D893E641EFD6AD221F31 /* ScoreCard.swift */; };
+		FF11499AA1B6B227675EF134 /* KrillionChatMessages.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BDBD90F249FF95C2E191AA27 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 210CC73E59C667D30BC23936 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0E1F1FFA1EB01CEAA9157A9;
+			remoteInfo = KrillionChatMessages;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4B925318EB89F834AE18B010 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FF11499AA1B6B227675EF134 /* KrillionChatMessages.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0974419CBB80EF29B3A2A0AD /* GameLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLink.swift; sourceTree = "<group>"; };
+		5DCEF0B0F903640CB9091234 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KrillionChatMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
+		7B2DCE8E6161C6E5EC2517B8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesViewController.swift; sourceTree = "<group>"; };
+		B619D893E641EFD6AD221F31 /* ScoreCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreCard.swift; sourceTree = "<group>"; };
+		C2549989928ADA7698F04A3C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D4424E679E0E0D9F45347A2E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		FB03A0645B93F533327A584E /* KrillionChat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KrillionChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFD0BE32A65D4366F6221FFE /* Art.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Art.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0D65E0193136096F71A57267 = {
+			isa = PBXGroup;
+			children = (
+				54FBCFF19D30906006D3FFFD /* App */,
+				F3DFCA1687628DAEAC99C797 /* MessagesExtension */,
+				46F187ADA9F68C2CEF8AD79C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		46F187ADA9F68C2CEF8AD79C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FB03A0645B93F533327A584E /* KrillionChat.app */,
+				5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		54FBCFF19D30906006D3FFFD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5DCEF0B0F903640CB9091234 /* Assets.xcassets */,
+				D4424E679E0E0D9F45347A2E /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F3DFCA1687628DAEAC99C797 /* MessagesExtension */ = {
+			isa = PBXGroup;
+			children = (
+				DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */,
+				FFD0BE32A65D4366F6221FFE /* Art.swift */,
+				C2549989928ADA7698F04A3C /* Assets.xcassets */,
+				0974419CBB80EF29B3A2A0AD /* GameLink.swift */,
+				6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */,
+				7B2DCE8E6161C6E5EC2517B8 /* Info.plist */,
+				91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */,
+				D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */,
+				B619D893E641EFD6AD221F31 /* ScoreCard.swift */,
+			);
+			path = MessagesExtension;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		73A24EC5E536C6B8886CF1A7 /* KrillionChat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F3FA74963A33F9B7C59B807A /* Build configuration list for PBXNativeTarget "KrillionChat" */;
+			buildPhases = (
+				618DE19ED58CE4BCFCEDD4C1 /* Resources */,
+				4B925318EB89F834AE18B010 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1176FD63EFB41B14A029808E /* PBXTargetDependency */,
+			);
+			name = KrillionChat;
+			packageProductDependencies = (
+			);
+			productName = KrillionChat;
+			productReference = FB03A0645B93F533327A584E /* KrillionChat.app */;
+			productType = "com.apple.product-type.application.messages";
+		};
+		C0E1F1FFA1EB01CEAA9157A9 /* KrillionChatMessages */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F46CD3EB9576E206290AF3C /* Build configuration list for PBXNativeTarget "KrillionChatMessages" */;
+			buildPhases = (
+				96F471FED4D655E05E972CE5 /* Sources */,
+				1E04C77425026873087C4369 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KrillionChatMessages;
+			packageProductDependencies = (
+			);
+			productName = KrillionChatMessages;
+			productReference = 5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */;
+			productType = "com.apple.product-type.app-extension.messages";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		210CC73E59C667D30BC23936 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					73A24EC5E536C6B8886CF1A7 = {
+						DevelopmentTeam = KDH8H294B2;
+						ProvisioningStyle = Automatic;
+					};
+					C0E1F1FFA1EB01CEAA9157A9 = {
+						DevelopmentTeam = KDH8H294B2;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 11C4FF030C1027ED0FB83D34 /* Build configuration list for PBXProject "KrillionChat" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0D65E0193136096F71A57267;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 46F187ADA9F68C2CEF8AD79C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				73A24EC5E536C6B8886CF1A7 /* KrillionChat */,
+				C0E1F1FFA1EB01CEAA9157A9 /* KrillionChatMessages */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1E04C77425026873087C4369 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4127AD338799F45E5DB1F943 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		618DE19ED58CE4BCFCEDD4C1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62E97DFDFA8EAF248AE59AB8 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		96F471FED4D655E05E972CE5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0861D208F4568521941469CF /* AppModel.swift in Sources */,
+				0FBE77C997A1D9148DD249DA /* Art.swift in Sources */,
+				AC476B453621A932158169B7 /* GameLink.swift in Sources */,
+				7F04937000D30B88711AFB39 /* GameState.swift in Sources */,
+				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
+				744C08DFDAA7793C579EC8A0 /* RootView.swift in Sources */,
+				DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1176FD63EFB41B14A029808E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0E1F1FFA1EB01CEAA9157A9 /* KrillionChatMessages */;
+			targetProxy = BDBD90F249FF95C2E191AA27 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2543AAC25D9B89C2832CC1AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
+				INFOPLIST_FILE = MessagesExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat.messages;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		39A66B37B5E1F77C65C1BB4B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = KDH8H294B2;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		3DF40DB41AA9D5DD16990C0D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5FDD737BF8EF1615160DD162 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7633C1FCAA9EC14126E5D067 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "iMessage App Icon";
+				INFOPLIST_FILE = MessagesExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bhianerd.krillionchat.messages;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ED785DF94F0B6F459C7EEBC9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = KDH8H294B2;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		11C4FF030C1027ED0FB83D34 /* Build configuration list for PBXProject "KrillionChat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				39A66B37B5E1F77C65C1BB4B /* Debug */,
+				ED785DF94F0B6F459C7EEBC9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1F46CD3EB9576E206290AF3C /* Build configuration list for PBXNativeTarget "KrillionChatMessages" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7633C1FCAA9EC14126E5D067 /* Debug */,
+				2543AAC25D9B89C2832CC1AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F3FA74963A33F9B7C59B807A /* Build configuration list for PBXNativeTarget "KrillionChat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3DF40DB41AA9D5DD16990C0D /* Debug */,
+				5FDD737BF8EF1615160DD162 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
 	};
-	rootObject = A1B2C3D4E5F6000000000001;
+	rootObject = 210CC73E59C667D30BC23936 /* Project object */;
 }

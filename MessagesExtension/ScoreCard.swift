@@ -1,11 +1,8 @@
 import SwiftUI
 import UIKit
 
-private let glow = Color(red: 0.36, green: 0.89, blue: 0.95)
-private let gold = Color(red: 1.0, green: 0.80, blue: 0.28)
-
 /// The picture inside the chat bubble. Scores stay hidden until everyone has played,
-/// so nobody knows the number to beat.
+/// so nobody knows the number to beat; then the winner gets a crown.
 enum ScoreCard {
     @MainActor
     static func image(state: GameState, expected: Int) -> UIImage? {
@@ -14,41 +11,82 @@ enum ScoreCard {
         return renderer.uiImage
     }
 
-    private struct CardView: View {
+    struct CardView: View {
         let state: GameState
         let expected: Int
 
-        private var done: Bool { state.waitingCount(expected: expected) == 0 }
+        private var waiting: Int { state.waitingCount(expected: expected) }
+        private var done: Bool { waiting == 0 }
         private var rows: [GameState.Player] { done ? state.ranked : state.players }
 
+        private func font(_ size: CGFloat, _ weight: Font.Weight) -> Font { .system(size: size, weight: weight, design: .rounded) }
+
         var body: some View {
+            let winners = Set(state.winners.map(\.id))
+            let shownWaiting = max(0, min(waiting, 5 - min(rows.count, 5)))
             ZStack {
-                LinearGradient(colors: [Color(red: 0.05, green: 0.20, blue: 0.36), Color(red: 0.01, green: 0.04, blue: 0.10)],
-                               startPoint: .top, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(state.title.uppercased())
-                        .font(.system(size: 28, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(glow)
-                    ForEach(Array(rows.prefix(6).enumerated()), id: \.element.id) { index, player in
-                        HStack {
-                            Text(done ? (index == 0 ? "🏆" : "\(index + 1).") : "✓")
-                                .frame(width: 44, alignment: .leading)
-                            Text(player.name).lineLimit(1)
-                            Spacer()
-                            Text(done ? "\(player.meters.formatted()) m" : "🫧 hidden")
-                                .foregroundStyle(done && index == 0 ? gold : .white.opacity(0.8))
-                        }
-                        .font(.system(size: 26, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white)
+                LinearGradient(colors: state.game.wash, startPoint: .topLeading, endPoint: .bottomTrailing)
+                FloatingBits(phase: Double(state.players.count) * 7, count: 12)
+                HStack(alignment: .top, spacing: 18) {
+                    VStack(spacing: 6) {
+                        Mascot(game: state.game, size: 170)
+                        Text(state.game.name).font(font(30, .heavy))
+                        Text(state.title.replacingOccurrences(of: state.game.name, with: "").trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
+                            .font(font(22, .bold)).foregroundStyle(Palette.softInk)
                     }
-                    Spacer(minLength: 0)
-                    Text(done ? "everyone has surfaced" : "waiting for \(state.waitingCount(expected: expected)) more diver\(state.waitingCount(expected: expected) == 1 ? "" : "s")…")
-                        .font(.system(size: 22, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.6))
+                    .frame(width: 190)
+                    .padding(.top, 18)
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(Array(rows.prefix(5).enumerated()), id: \.element.id) { index, player in
+                            HStack(spacing: 10) {
+                                Group {
+                                    if done && winners.contains(player.id) {
+                                        Image(systemName: "crown.fill").foregroundStyle(Palette.butter)
+                                            .shadow(color: Palette.ink.opacity(0.4), radius: 0, x: 1.5, y: 1.5)
+                                    } else if done {
+                                        Text("\(index + 1)").foregroundStyle(Palette.softInk)
+                                    } else {
+                                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.mint)
+                                    }
+                                }
+                                .frame(width: 32)
+                                Text(player.name).lineLimit(1)
+                                Spacer(minLength: 6)
+                                Text(done ? state.game.format(player.score) : "• • •")
+                                    .foregroundStyle(done ? Palette.ink : Palette.softInk)
+                            }
+                            .font(font(26, .heavy))
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .background(DoodleCard(fill: .white.opacity(done && winners.contains(player.id) ? 0.95 : 0.75),
+                                                   seed: Double(index) * 1.7, corner: 20))
+                        }
+                        ForEach(0..<shownWaiting, id: \.self) { i in
+                            HStack(spacing: 10) {
+                                Image(systemName: "bubble.left.fill").foregroundStyle(.white)
+                                    .shadow(color: Palette.ink.opacity(0.3), radius: 0, x: 1.5, y: 1.5)
+                                    .frame(width: 32)
+                                Text("waiting…").foregroundStyle(Palette.softInk)
+                                Spacer()
+                            }
+                            .font(font(24, .bold))
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .background(DoodleCard(fill: .white.opacity(0.35), stroke: Palette.ink.opacity(0.3), seed: Double(i) + 9, corner: 20))
+                        }
+                        Spacer(minLength: 0)
+                        HStack(spacing: 6) {
+                            Sparkle().fill(Palette.butter).frame(width: 16, height: 16)
+                            Text("Daily Doodle Club").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                        }
+                    }
+                    .padding(.top, 22)
                 }
-                .padding(28)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 16)
             }
+            .foregroundStyle(Palette.ink)
             .frame(width: 600, height: 400)
+            .environment(\.colorScheme, .light)
         }
     }
 }

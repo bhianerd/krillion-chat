@@ -1,22 +1,186 @@
 import Foundation
+import SwiftUI
 
-/// One chat's game for one daily dive: who has played and what they scored.
+/// The daily games the club can play. Each one runs on its own website inside the app.
+enum Game: String, Codable, CaseIterable, Identifiable {
+    case krillion, maptap, kabloom
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .krillion: return "Krillion"
+        case .maptap: return "MapTap"
+        case .kabloom: return "Kabloom"
+        }
+    }
+
+    var host: String {
+        switch self {
+        case .krillion: return "krillion.io"
+        case .maptap: return "maptap.gg"
+        case .kabloom: return "kabloom.io"
+        }
+    }
+
+    var home: URL { URL(string: "https://\(host)/")! }
+
+    var tagline: String {
+        switch self {
+        case .krillion: return "Dive deep"
+        case .maptap: return "Tap the map"
+        case .kabloom: return "7 quick blasts"
+        }
+    }
+
+    /// Past tense for "Abs ___ Krillion #70".
+    var playedVerb: String {
+        switch self {
+        case .krillion: return "dove into"
+        case .maptap: return "mapped"
+        case .kabloom: return "blasted through"
+        }
+    }
+
+    /// Every game here ranks higher scores first today, but the rule is per game.
+    var higherIsBetter: Bool { true }
+
+    /// Highest possible score, when the game has one (checks typed-in scores).
+    var maxScore: Int? {
+        switch self {
+        case .krillion: return nil
+        case .maptap: return 1000
+        case .kabloom: return 7
+        }
+    }
+
+    /// The score as shown to people: depth, points or correct answers.
+    func format(_ score: Int) -> String {
+        switch self {
+        case .krillion: return "\((score * 10).formatted()) m"
+        case .maptap: return "\(score.formatted()) pts"
+        case .kabloom: return "\(score)/7"
+        }
+    }
+
+    var manualPrompt: String {
+        switch self {
+        case .krillion: return "Points (e.g. 375)"
+        case .maptap: return "Final score (0–1000)"
+        case .kabloom: return "Correct answers (0–7)"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .krillion: return Color(red: 1.00, green: 0.66, blue: 0.75)
+        case .maptap: return Color(red: 0.60, green: 0.84, blue: 0.98)
+        case .kabloom: return Color(red: 1.00, green: 0.74, blue: 0.55)
+        }
+    }
+
+    var wash: [Color] {
+        switch self {
+        case .krillion: return [Color(red: 1.00, green: 0.90, blue: 0.93), Color(red: 1.00, green: 0.80, blue: 0.86)]
+        case .maptap: return [Color(red: 0.88, green: 0.96, blue: 1.00), Color(red: 0.82, green: 0.95, blue: 0.88)]
+        case .kabloom: return [Color(red: 1.00, green: 0.93, blue: 0.84), Color(red: 0.92, green: 0.86, blue: 1.00)]
+        }
+    }
+
+    func isOwn(_ url: URL) -> Bool {
+        guard let h = url.host?.lowercased() else { return false }
+        return h == host || h.hasSuffix("." + host)
+    }
+
+    /// "Krillion #70", "MapTap · Dec 7", "Kabloom #12"
+    func title(day: String) -> String {
+        if day.hasPrefix("#") { return "\(name) \(day)" }
+        return "\(name) · \(Self.shortDay(day))"
+    }
+
+    /// The day key used when a score is typed in by hand.
+    func todayKey(_ date: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        // MapTap shares "December 7"; the others use an ISO date when there's no puzzle number.
+        f.dateFormat = self == .maptap ? "MMMM d" : "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+
+    /// "December 7" -> "Dec 7", "2026-12-07" -> "Dec 7"
+    static func shortDay(_ day: String) -> String {
+        let iso = DateFormatter()
+        iso.locale = Locale(identifier: "en_US_POSIX")
+        iso.dateFormat = "yyyy-MM-dd"
+        if let d = iso.date(from: day) {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = "MMM d"
+            return f.string(from: d)
+        }
+        let parts = day.split(separator: " ")
+        guard parts.count == 2 else { return day }
+        return "\(parts[0].prefix(3)) \(parts[1])"
+    }
+
+    func parse(_ text: String) -> Capture? {
+        switch self {
+        case .krillion: return ShareParser.krillion(text)
+        case .maptap: return ShareParser.maptap(text)
+        case .kabloom: return ShareParser.kabloom(text)
+        }
+    }
+}
+
+/// A score read from a game's share text (or typed in), waiting to be sent.
+struct Capture: Equatable {
+    var game: Game
+    var day: String?        // nil for a typed-in score
+    var score: Int
+    var rounds: [Int]? = nil
+}
+
+/// One chat's game for one day: which game, who has played and what they scored.
 struct GameState: Codable, Equatable {
     struct Player: Codable, Equatable, Identifiable {
         var id: String      // the Messages participant id of this device in this chat
         var name: String
-        var score: Int      // Krillion points (1 point = 10 m of depth)
-        var meters: Int { score * 10 }
+        var score: Int      // Krillion points, MapTap final score, Kabloom correct answers
+        var rounds: [Int]?
     }
 
-    var v = 1
-    /// "#70" when the dive number is known, otherwise the local date, e.g. "2026-12-07".
+    var v = 2
+    var game: Game = .krillion
+    /// "#70" when the game has a number, otherwise a date ("December 7" or "2026-12-07").
     var day: String
     var players: [Player] = []
 
-    var title: String { day.hasPrefix("#") ? "Krillion \(day)" : "Krillion · \(day)" }
+    var title: String { game.title(day: day) }
 
-    var ranked: [Player] { players.sorted { $0.score > $1.score } }
+    /// Best score first; ties keep the order people played in.
+    var ranked: [Player] {
+        players.enumerated().sorted { a, b in
+            if a.element.score != b.element.score {
+                return game.higherIsBetter ? a.element.score > b.element.score : a.element.score < b.element.score
+            }
+            return a.offset < b.offset
+        }.map(\.element)
+    }
+
+    var winners: [Player] {
+        guard let top = ranked.first?.score else { return [] }
+        return ranked.filter { $0.score == top }
+    }
+
+    var winnerLine: String {
+        let names = winners.map(\.name)
+        switch names.count {
+        case 0: return title
+        case 1: return "\(names[0]) wins \(title)"
+        default: return "\(names.dropLast().joined(separator: ", ")) and \(names.last!) tie \(title)"
+        }
+    }
 
     func hasPlayed(_ id: String) -> Bool { players.contains { $0.id == id } }
 
@@ -30,12 +194,19 @@ struct GameState: Codable, Equatable {
         }
     }
 
-    static func dayKey(dive: Int?, date: Date = Date()) -> String {
-        if let dive { return "#\(dive)" }
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+    init(game: Game, day: String, players: [Player] = []) {
+        self.game = game
+        self.day = day
+        self.players = players
+    }
+
+    // Version 1 bubbles (Krillion Chat build 1) have no `game`: they are Krillion games.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
+        game = try c.decodeIfPresent(Game.self, forKey: .game) ?? .krillion
+        day = try c.decode(String.self, forKey: .day)
+        players = try c.decodeIfPresent([Player].self, forKey: .players) ?? []
     }
 
     // MARK: URL-safe encoding
@@ -48,11 +219,6 @@ struct GameState: Codable, Equatable {
             .replacingOccurrences(of: "=", with: "")
     }
 
-    init(day: String, players: [Player] = []) {
-        self.day = day
-        self.players = players
-    }
-
     init?(encoded: String) {
         var b64 = encoded.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while b64.count % 4 != 0 { b64 += "=" }
@@ -62,29 +228,86 @@ struct GameState: Codable, Equatable {
     }
 }
 
-/// Reads a score out of the text Krillion shares or copies at the end of a dive.
+/// Reads scores out of the text each game shares or copies at the end of a round.
 enum ShareParser {
-    struct Result: Equatable {
-        var dive: Int?
-        var score: Int
-    }
-
-    static func parse(_ text: String) -> Result? {
-        let dive = firstInt(in: text, pattern: #"#\s?(\d{1,5})"#)
-        if let points = firstInt(in: text, pattern: #"(\d[\d,]*)\s*(?:pts|points|pt)\b"#) {
-            return Result(dive: dive, score: points)
+    /// Krillion: "375 pts" or "3,750 m" and the "#70" dive number.
+    static func krillion(_ text: String) -> Capture? {
+        let dive = firstInt(text, #"#\s?(\d{1,5})"#)
+        let day = dive.map { "#\($0)" }
+        if let points = firstInt(text, #"(\d[\d,]*)\s*(?:pts|points|pt)\b"#) {
+            return Capture(game: .krillion, day: day, score: points)
         }
         // Depth instead of points: 1 point = 10 meters.
-        if let meters = firstInt(in: text, pattern: #"(\d[\d,]*)\s*m\b"#) {
-            return Result(dive: dive, score: meters / 10)
+        if let meters = firstInt(text, #"(\d[\d,]*)\s*m\b"#) {
+            return Capture(game: .krillion, day: day, score: meters / 10)
         }
         return nil
     }
 
-    private static func firstInt(in text: String, pattern: String) -> Int? {
+    private static let months = "January|February|March|April|May|June|July|August|September|October|November|December"
+
+    /// MapTap's daily share (format worked out for MapTap Chat):
+    ///
+    ///     www.maptap.gg December 7
+    ///     93🎉 81👍 64😐 99🔥 40😬
+    ///     Final score: 812
+    ///
+    /// Player-made and Best Of maps have no date, so they're ignored.
+    static func maptap(_ text: String) -> Capture? {
+        guard let scoreMatch = match(text, #"Final score:\s*(\d+)"#),
+              let score = Int(scoreMatch.groups[0]) else { return nil }
+        guard let dateMatch = match(text, "(\(months))\\s+(\\d{1,2})\\b"),
+              dateMatch.range.lowerBound < scoreMatch.range.lowerBound,
+              let dayNumber = Int(dateMatch.groups[1]), (1...31).contains(dayNumber) else { return nil }
+        let month = dateMatch.groups[0].prefix(1).uppercased() + dateMatch.groups[0].dropFirst().lowercased()
+        let between = String(text[dateMatch.range.upperBound..<scoreMatch.range.lowerBound])
+        let rounds = allInts(between, #"(\d{1,3})(?=[^\d\s,.])"#)
+        return Capture(game: .maptap, day: "\(month) \(dayNumber)", score: score,
+                       rounds: rounds.count == 5 ? rounds : nil)
+    }
+
+    /// Kabloom: seven questions a day. kabloom.io couldn't be opened from the build machine, so
+    /// this accepts the common shapes of a daily share rather than one exact template:
+    /// "5/7", "5 out of 7", or a row of seven ✅/❌-style squares, with an optional "#12" or date.
+    /// The text has to mention Kabloom so other games' shares never count.
+    static func kabloom(_ text: String) -> Capture? {
+        guard text.range(of: "kabloom", options: .caseInsensitive) != nil else { return nil }
+        let number = firstInt(text, #"#\s?(\d{1,5})"#)
+        let day = number.map { "#\($0)" } ?? isoDate(in: text)
+        if let n = firstInt(text, #"\b([0-7])\s*(?:/|out of|of)\s*7\b"#) {
+            return Capture(game: .kabloom, day: day, score: n)
+        }
+        let good: Set<Character> = ["✅", "🟩", "💥", "🌋", "🔥", "⭐", "🎉"]
+        let bad: Set<Character> = ["❌", "🟥", "⬛", "⬜", "💨", "🫥"]
+        let marks = text.filter { good.contains($0) || bad.contains($0) }
+        if marks.count == 7 {
+            return Capture(game: .kabloom, day: day, score: marks.filter { good.contains($0) }.count)
+        }
+        return nil
+    }
+
+    private static func isoDate(in text: String) -> String? {
+        guard let m = match(text, #"(\d{4}-\d{2}-\d{2})"#) else { return nil }
+        return m.groups[0]
+    }
+
+    private static func firstInt(_ text: String, _ pattern: String) -> Int? {
+        guard let m = match(text, pattern) else { return nil }
+        return Int(m.groups[0].replacingOccurrences(of: ",", with: ""))
+    }
+
+    private static func match(_ text: String, _ pattern: String) -> (range: Range<String.Index>, groups: [String])? {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range(at: 1), in: text) else { return nil }
-        return Int(text[range].replacingOccurrences(of: ",", with: ""))
+              let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let whole = Range(m.range, in: text) else { return nil }
+        let groups = (1..<m.numberOfRanges).compactMap { Range(m.range(at: $0), in: text).map { String(text[$0]) } }
+        return (whole, groups)
+    }
+
+    private static func allInts(_ text: String, _ pattern: String) -> [Int] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range(at: 1), in: text).flatMap { Int(text[$0]) }
+        }
     }
 }
