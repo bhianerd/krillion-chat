@@ -16,6 +16,7 @@
 		AC476B453621A932158169B7 /* GameLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0974419CBB80EF29B3A2A0AD /* GameLink.swift */; };
 		C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */; };
 		DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B619D893E641EFD6AD221F31 /* ScoreCard.swift */; };
+		F66D12A99381E0D2EDC33655 /* Club.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB129ECDB892D5004D83506 /* Club.swift */; };
 		FF11499AA1B6B227675EF134 /* KrillionChatMessages.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -45,6 +46,7 @@
 
 /* Begin PBXFileReference section */
 		0974419CBB80EF29B3A2A0AD /* GameLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLink.swift; sourceTree = "<group>"; };
+		1CB129ECDB892D5004D83506 /* Club.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Club.swift; sourceTree = "<group>"; };
 		5DCEF0B0F903640CB9091234 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KrillionChatMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 				DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */,
 				FFD0BE32A65D4366F6221FFE /* Art.swift */,
 				C2549989928ADA7698F04A3C /* Assets.xcassets */,
+				1CB129ECDB892D5004D83506 /* Club.swift */,
 				0974419CBB80EF29B3A2A0AD /* GameLink.swift */,
 				6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */,
 				7B2DCE8E6161C6E5EC2517B8 /* Info.plist */,
@@ -208,6 +211,7 @@
 			files = (
 				0861D208F4568521941469CF /* AppModel.swift in Sources */,
 				0FBE77C997A1D9148DD249DA /* Art.swift in Sources */,
+				F66D12A99381E0D2EDC33655 /* Club.swift in Sources */,
 				AC476B453621A932158169B7 /* GameLink.swift in Sources */,
 				7F04937000D30B88711AFB39 /* GameState.swift in Sources */,
 				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
@@ -278,7 +282,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -391,7 +395,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_NS_ASSERTIONS = NO;

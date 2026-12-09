@@ -82,7 +82,12 @@ enum ScoreCard {
                         Spacer(minLength: 0)
                         HStack(spacing: 6) {
                             Sparkle().fill(Palette.butter).frame(width: 16, height: 16)
-                            Text("Daily Doodle Club").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                            if waiting == 0, let headline = state.club?.headline {
+                                Text("🏆 \(headline)").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                                    .lineLimit(1).minimumScaleFactor(0.6)
+                            } else {
+                                Text("Daily Doodle Club").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                            }
                         }
                     }
                     .padding(.top, 22)
@@ -131,5 +136,92 @@ struct RoundChips: View {
         .accessibilityLabel("Rounds: " + (0..<count).map { i in
             [i < rounds.count ? "\(rounds[i])" : nil, i < marks.count ? marks[i] : nil].compactMap { $0 }.joined(separator: " ")
         }.joined(separator: ", "))
+    }
+}
+
+/// One player's line on the scores screen: place or crown, name, round chips, score, and
+/// (once everyone has played) their guesses.
+struct PlayerScoreRow: View {
+    let game: GameState
+    let player: GameState.Player
+    let index: Int
+    let done: Bool
+    let isWinner: Bool
+    let isYou: Bool
+
+    private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight, design: .rounded)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if done && isWinner {
+                    Image(systemName: "crown.fill").foregroundStyle(Palette.butter)
+                        .shadow(color: Palette.ink.opacity(0.3), radius: 0, x: 1, y: 1)
+                } else {
+                    Text("\(index + 1)").font(rounded(15, .heavy)).foregroundStyle(Palette.softInk)
+                }
+            }
+            .frame(width: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(isYou ? "\(player.name) (you)" : player.name)
+                    .font(rounded(17, .bold)).lineLimit(1)
+                let guesses = done ? Guesses.decode(player.guesses) : []
+                if !guesses.isEmpty {
+                    // Each round's own emoji next to what was guessed in it.
+                    GuessChips(game: game, player: player, guesses: guesses)
+                } else if !player.markList.isEmpty || player.rounds != nil {
+                    RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            Spacer()
+            Text(game.game.format(player.score)).font(rounded(17, .heavy))
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))
+    }
+}
+
+/// Round by round once everyone has played: the round's emoji (and MapTap points), then the guess.
+/// "🫧 Dolphin +10", "85💫 Reykjavik 610 km". The best MapTap round gets the butter highlight.
+struct GuessChips: View {
+    let game: GameState
+    let player: GameState.Player
+    let guesses: [(place: String, km: Int?)]
+
+    var body: some View {
+        let marks = player.markList
+        let rounds = player.rounds ?? []
+        let best = game.players.count > 1 ? game.bestPerRound : []
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 4, alignment: .leading), GridItem(.flexible(), spacing: 4, alignment: .leading)], alignment: .leading, spacing: 4) {
+            ForEach(0..<guesses.count, id: \.self) { i in
+                let g = guesses[i]
+                let isBest = i < rounds.count && i < best.count && rounds[i] == best[i]
+                HStack(spacing: 3) {
+                    if i < rounds.count {
+                        Text("\(rounds[i])").font(.system(size: 12, weight: .heavy, design: .rounded))
+                    }
+                    if i < marks.count { Text(marks[i]).font(.system(size: 13)) }
+                    Text(detail(g)).font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Capsule().fill(isBest ? Palette.butter.opacity(0.8) : Palette.ink.opacity(0.06)))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(guesses.map { Guesses.label($0, game: game.game) }.joined(separator: ", "))
+    }
+
+    private func detail(_ g: (place: String, km: Int?)) -> String {
+        guard let n = g.km else { return g.place }
+        switch game.game {
+        case .krillion: return g.place == "—" ? "missed" : "\(g.place) +\(n)"
+        default: return n == 0 ? "\(g.place) spot on" : "\(g.place) \(n.formatted()) km"
+        }
     }
 }

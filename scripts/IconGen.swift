@@ -32,7 +32,66 @@ struct IconGen {
                 write(ScoreCard.CardView(state: state, expected: expected), width: 1200, height: 800,
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
+            for (name, state, expected) in scoresScreens() {
+                write(ScoresPreview(state: state, expected: expected), width: 804, height: 1040,
+                      to: "\(previewDir)/../screens/\(name).png", renderScale: 2)
+            }
         }
+    }
+
+    /// The scores screen (header + the app's own PlayerScoreRow), for docs/screens.
+    struct ScoresPreview: View {
+        let state: GameState
+        let expected: Int
+        var body: some View {
+            let waiting = state.waitingCount(expected: expected)
+            let done = waiting == 0
+            let winners = Set(state.winners.map(\.id))
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    Mascot(game: state.game, size: 64)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(state.title).font(.system(size: 22, weight: .heavy, design: .rounded))
+                        Text(done ? state.winnerLine : "Waiting for \(waiting) more…")
+                            .font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Palette.softInk)
+                    }
+                    Spacer()
+                }
+                ForEach(Array(state.ranked.enumerated()), id: \.element.id) { i, p in
+                    PlayerScoreRow(game: state, player: p, index: i, done: done, isWinner: winners.contains(p.id), isYou: p.id == "a")
+                }
+                ForEach(0..<waiting, id: \.self) { _ in
+                    HStack { Text("💬  waiting…").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Palette.softInk); Spacer() }
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .background(DoodleCard(fill: .white.opacity(0.35), seed: 9, corner: 18))
+                }
+                if !done, state.players.contains(where: { $0.guesses != nil }) {
+                    Text("🤫 Guesses are revealed once everyone has played")
+                        .font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(Palette.softInk)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(18)
+            .frame(width: 402, height: 520)
+            .background(LinearGradient(colors: state.game.wash, startPoint: .top, endPoint: .bottom))
+            .foregroundStyle(Palette.ink)
+        }
+    }
+
+    static func scoresScreens() -> [(String, GameState, Int)] {
+        let abs = GameState.Player(id: "a", name: "Abs", score: 255, marks: "🫧🐟🦑🫧🤡🐟🌟",
+                                   guesses: "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100")
+        let sam = GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟",
+                                   guesses: "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30")
+        let mAbs = GameState.Player(id: "a", name: "Abs", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨",
+                                    guesses: "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900")
+        let mSam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 60], marks: "🎯😐🙂🤩😬",
+                                    guesses: "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400")
+        return [
+            ("v5-krillion-hidden", GameState(game: .krillion, day: "#147", players: [abs]), 2),
+            ("v5-krillion-answers", GameState(game: .krillion, day: "#147", players: [abs, sam]), 2),
+            ("v5-maptap-answers", GameState(game: .maptap, day: "December 9", players: [mAbs, mSam]), 2),
+        ]
     }
 
     static func sampleStates() -> [(String, GameState, Int)] {
@@ -41,9 +100,18 @@ struct IconGen {
         return [
             ("v3-maptap-waiting", GameState(game: .maptap, day: "December 8", players: [abs]), 2),
             ("v3-maptap-done", GameState(game: .maptap, day: "December 8", players: [abs, sam]), 2),
-            ("v3-krillion-done", GameState(game: .krillion, day: "#146", players: [
-                GameState.Player(id: "a", name: "Abs", score: 375, marks: "🟦🟩🟨🟦🟥🟦🟪"),
-                GameState.Player(id: "b", name: "Sam", score: 1042, marks: "🟩🟩🟦🟨🟩🟦🟩")]), 2),
+            ("v4-maptap-done-club", {
+                var s = GameState(game: .maptap, day: "December 9", players: [sam, abs])
+                var club = Club(w: "2026-12-07")
+                for (g, d, w) in [(Game.maptap, "December 8", "Sam"), (.krillion, "#146", "Abs"), (.kabloom, "2026-12-08", "Sam"), (.maptap, "December 9", "Sam")] {
+                    club.add(.init(game: g, day: d, winners: [w], players: ["Sam", "Abs"]))
+                }
+                s.club = club
+                return s
+            }(), 2),
+            ("v5-krillion-card", GameState(game: .krillion, day: "#146", players: [
+                GameState.Player(id: "a", name: "Abs", score: 255, marks: "🫧🐟🦑🫧🤡🐟🌟"),
+                GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟")]), 2),
             ("v3-kabloom-done", GameState(game: .kabloom, day: "2026-12-08", players: [GameState.Player(id: "a", name: "Abs", score: 5, marks: "✅✅❌✅✅❌✅"), GameState.Player(id: "b", name: "Sam", score: 6, marks: "✅✅✅✅❌✅✅"), GameState.Player(id: "c", name: "Riya", score: 6, marks: "✅❌✅✅✅✅✅")]), 3),
         ]
     }

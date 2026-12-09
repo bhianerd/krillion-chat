@@ -1,0 +1,201 @@
+import Foundation
+
+/// The group chat's weekly leaderboard. There is no server: every bubble carries this week's
+/// finished games, and each device merges what it sees into its own copy for that chat.
+/// Weeks start Monday (local time); a new week starts the board from zero.
+struct Club: Codable, Equatable {
+    /// The Monday that starts this week, "2026-12-07".
+    var w: String
+    /// One line per finished game: "maptap|December 8|Sam|Sam,Abs" (game, day, winners, players).
+    var r: [String] = []
+
+    struct Result: Equatable {
+        var game: Game
+        var day: String
+        var winners: [String]
+        var players: [String]
+        var key: String { "\(game.rawValue)|\(day)" }
+
+        var line: String {
+            func clean(_ s: String) -> String { s.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: ",", with: " ") }
+            return [game.rawValue, clean(day), winners.map(clean).joined(separator: ","), players.map(clean).joined(separator: ",")].joined(separator: "|")
+        }
+
+        init(game: Game, day: String, winners: [String], players: [String]) {
+            self.game = game; self.day = day; self.winners = winners; self.players = players
+        }
+
+        init?(line: String) {
+            let parts = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 4, let g = Game(rawValue: parts[0]) else { return nil }
+            game = g; day = parts[1]
+            winners = parts[2].split(separator: ",").map(String.init)
+            players = parts[3].split(separator: ",").map(String.init)
+        }
+
+        init(state: GameState) {
+            self.init(game: state.game, day: state.day, winners: state.winners.map(\.name), players: state.players.map(\.name))
+        }
+    }
+
+    var results: [Result] { r.compactMap(Result.init(line:)) }
+
+    /// Adds a finished game. The same game and day only counts once, so merging is safe to repeat;
+    /// a later copy (someone joined late) replaces the earlier one.
+    mutating func add(_ result: Result) {
+        if let i = r.firstIndex(where: { Result(line: $0)?.key == result.key }) {
+            r[i] = result.line
+        } else {
+            r.append(result.line)
+        }
+        if r.count > 40 { r.removeFirst(r.count - 40) }   // keeps the bubble link small
+    }
+
+    mutating func merge(_ other: Club) {
+        guard other.w == w else { return }
+        for res in other.results where !r.contains(where: { Result(line: $0)?.key == res.key }) { add(res) }
+    }
+
+    // MARK: Standings
+
+    struct Standing: Equatable {
+        var name: String
+        var wins: Int
+        var played: Int
+        var winsByGame: [Game: Int]
+    }
+
+    var standings: [Standing] {
+        var table: [String: Standing] = [:]
+        var order: [String] = []
+        for res in results {
+            for p in res.players {
+                if table[p] == nil { table[p] = Standing(name: p, wins: 0, played: 0, winsByGame: [:]); order.append(p) }
+                table[p]!.played += 1
+            }
+            for w in res.winners {
+                if table[w] == nil { table[w] = Standing(name: w, wins: 0, played: 0, winsByGame: [:]); order.append(w) }
+                table[w]!.wins += 1
+                table[w]!.winsByGame[res.game, default: 0] += 1
+            }
+        }
+        return order.compactMap { table[$0] }.enumerated().sorted { a, b in
+            if a.element.wins != b.element.wins { return a.element.wins > b.element.wins }
+            if a.element.played != b.element.played { return a.element.played < b.element.played }
+            return a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Everyone tied for the most wins (empty until someone has a win).
+    var leaders: [Standing] {
+        let s = standings
+        guard let top = s.first?.wins, top > 0 else { return [] }
+        return s.filter { $0.wins == top }
+    }
+
+    /// "Sam leads the club 5–3", "Abs and Sam are tied 3–3", or nil before anyone has won.
+    var headline: String? {
+        let s = standings
+        guard let first = s.first, first.wins > 0 else { return nil }
+        let second = s.count > 1 ? s[1].wins : 0
+        let leaders = self.leaders
+        if leaders.count > 1 {
+            let names = leaders.map(\.name)
+            return "\(names.dropLast().joined(separator: ", ")) and \(names.last!) are tied \(first.wins)–\(first.wins)"
+        }
+        return "\(first.name) leads the club \(first.wins)–\(second)"
+    }
+
+    // MARK: Weeks
+
+    static func weekID(for date: Date = Date(), calendar: Calendar = .current) -> String {
+        var cal = calendar
+        cal.firstWeekday = 2   // Monday
+        let start = cal.dateInterval(of: .weekOfYear, for: date)?.start ?? date
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = cal.timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: start)
+    }
+
+    /// Whole days until next Monday 00:00 (1 on Sunday).
+    static func daysUntilReset(from date: Date = Date(), calendar: Calendar = .current) -> Int {
+        var cal = calendar
+        cal.firstWeekday = 2
+        guard let end = cal.dateInterval(of: .weekOfYear, for: date)?.end else { return 7 }
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: date), to: end).day ?? 7
+        return max(1, days)
+    }
+}
+
+/// This device's copy of each chat's leaderboard, plus last week's champion.
+struct ClubStore {
+    struct Saved: Codable {
+        var club: Club
+        var lastChampion: String?
+    }
+
+    let chatKey: String
+    var defaults: UserDefaults = .standard
+    var now: () -> Date = Date.init
+
+    private var storageKey: String { "club.\(chatKey)" }
+
+    /// The current week's board. Rolls over (keeping last week's champion) when the week changed.
+    func load() -> Saved {
+        let week = Club.weekID(for: now())
+        var saved = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+            ?? Saved(club: Club(w: week))
+        if saved.club.w < week {
+            saved = Saved(club: Club(w: week), lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
+            save(saved)
+        }
+        return saved
+    }
+
+    func save(_ saved: Saved) {
+        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: storageKey) }
+    }
+
+    /// Folds in a board from a bubble. A newer week wins over ours; an older one is ignored.
+    @discardableResult
+    func merge(_ incoming: Club) -> Saved {
+        var saved = load()
+        if incoming.w > saved.club.w {
+            saved = Saved(club: incoming, lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
+        } else {
+            saved.club.merge(incoming)
+        }
+        save(saved)
+        return saved
+    }
+
+    @discardableResult
+    func add(_ result: Club.Result) -> Saved {
+        var saved = load()
+        saved.club.add(result)
+        save(saved)
+        return saved
+    }
+
+    static func champion(of club: Club) -> String? {
+        let names = club.leaders.map(\.name)
+        return names.isEmpty ? nil : names.joined(separator: " & ")
+    }
+
+    /// The same key for a chat every time this device opens it.
+    static func key(local: UUID, remote: [UUID]) -> String {
+        ([local] + remote).map(\.uuidString).sorted().joined(separator: ",").hashValueStable
+    }
+}
+
+private extension String {
+    /// FNV-1a: a short key that stays the same between launches (Swift's hashValue doesn't).
+    var hashValueStable: String {
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+        return String(h, radix: 36)
+    }
+}
