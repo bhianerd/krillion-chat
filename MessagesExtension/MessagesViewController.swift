@@ -11,7 +11,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             guard let self, self.presentationStyle != style else { return }
             self.requestPresentationStyle(style)
         }
-        model.sendScore = { [weak self] result in self?.sendScore(result) }
+        model.sendScore = { [weak self] capture in self?.sendScore(capture) }
         model.openExternally = { [weak self] url in self?.extensionContext?.open(url) }
 
         let host = UIHostingController(rootView: RootView(model: model))
@@ -48,32 +48,36 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func load(_ conversation: MSConversation, message: MSMessage?) {
-        model.localID = conversation.localParticipantIdentifier.uuidString
+        model.deviceID = conversation.localParticipantIdentifier.uuidString
         model.chatSize = conversation.remoteParticipantIdentifiers.count + 1
-        model.showGame(message?.url.flatMap(KrillionLink.state(from:)))
+        model.showGame(message?.url.flatMap(GameLink.state(from:)))
         if message != nil && model.screen == .scores { requestPresentationStyle(.expanded) }
     }
 
     // MARK: - Sending
 
-    private func sendScore(_ result: ShareParser.Result) {
+    private func sendScore(_ capture: Capture) {
         guard let conversation = activeConversation else { return }
-        // A typed-in score has no dive number: keep the tapped game's day if there is one.
-        let day = result.dive.map { GameState.dayKey(dive: $0) } ?? model.game?.day ?? GameState.dayKey(dive: nil)
+        let tapped = model.game?.game == capture.game ? model.game : nil
+        // A typed-in score has no day of its own: keep the tapped game's day, or use today.
+        let day = capture.day ?? tapped?.day ?? capture.game.todayKey()
 
-        // Add to the tapped game if it's the same dive; otherwise this starts a new game.
-        let continuing = model.game?.day == day
-        var state = continuing ? model.game! : GameState(day: day)
-        state.record(.init(id: model.localID, name: model.displayName, score: result.score))
+        // Add to the tapped game if it's the same game and day; otherwise this starts a new one.
+        let continuing = tapped?.day == day
+        var state = continuing ? tapped! : GameState(game: capture.game, day: day)
+        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds))
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
 
+        let roster = state.ranked.map { "\($0.name):\($0.score)" }.joined(separator: ",")
+        testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(waiting == 0 ? state.winnerLine : "-", privacy: .public)")
+
         let layout = MSMessageTemplateLayout()
         layout.image = ScoreCard.image(state: state, expected: expected)
-        if waiting == 0, let top = state.ranked.first {
-            layout.caption = "\(top.name) wins \(state.title)"
-            layout.subcaption = "Tap to see everyone's dive"
+        if waiting == 0 {
+            layout.caption = state.winnerLine
+            layout.subcaption = "Tap to see everyone's scores"
         } else {
             layout.caption = "\(state.title) · \(state.players.count) of \(expected) played"
             layout.subcaption = "Haven't played? Tap to take your turn"
@@ -83,9 +87,9 @@ final class MessagesViewController: MSMessagesAppViewController {
         let session = (continuing ? conversation.selectedMessage?.session : nil) ?? MSSession()
         let message = MSMessage(session: session)
         message.layout = layout
-        // Friends without the app get a link that opens today's dive in their browser.
-        message.url = KrillionLink.url(for: state)
-        message.summaryText = "\(model.displayName) finished \(state.title). Your turn!"
+        // Friends without the app get a link that opens the game's site in their browser.
+        message.url = GameLink.url(for: state)
+        message.summaryText = "\(model.displayName) \(state.game.playedVerb) \(state.title). Your turn!"
 
         conversation.send(message) { [weak self] error in
             guard error != nil else { return }

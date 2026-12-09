@@ -2,72 +2,132 @@ import Messages
 import SwiftUI
 import WebKit
 
-private let abyss = Color(red: 0.03, green: 0.09, blue: 0.18)
-private let glow = Color(red: 0.36, green: 0.89, blue: 0.95)
-private let coral = Color(red: 1.0, green: 0.42, blue: 0.55)
-private let gold = Color(red: 1.0, green: 0.80, blue: 0.28)
+private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+    .system(size: size, weight: weight, design: .rounded)
+}
 
 struct RootView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [abyss, Color(red: 0.01, green: 0.03, blue: 0.08)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            Backdrop(colors: backdropColors)
             switch model.screen {
-            case .diving where model.presentationStyle == .expanded:
-                DiveView(model: model)
-            case .diving:
-                CompactDivingView(model: model)
+            case .playing where model.presentationStyle == .expanded:
+                PlayView(model: model)
+            case .playing:
+                CompactPlayingView(model: model)
             case .scores:
                 ScoresView(model: model)
             case .home:
                 HomeView(model: model)
             }
         }
-        .preferredColorScheme(.dark)
+        .foregroundStyle(Palette.ink)
+        .preferredColorScheme(.light)
+    }
+
+    private var backdropColors: [Color] {
+        model.screen == .home ? [Palette.cream, Palette.lilac] : model.current.wash
     }
 }
 
-// MARK: - Home (compact drawer)
+// MARK: - Background
+
+/// Pastel wash with bubbles and sparkles drifting up.
+private struct Backdrop: View {
+    var colors: [Color]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                FloatingBits(phase: context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000), count: 12)
+            }
+        }
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.4), value: colors)
+    }
+}
+
+/// A mascot that gently bobs and wiggles.
+struct BouncyMascot: View {
+    var game: Game
+    var size: CGFloat
+    @State private var up = false
+
+    var body: some View {
+        Mascot(game: game, size: size)
+            .offset(y: up ? -size * 0.06 : size * 0.02)
+            .rotationEffect(.degrees(up ? -3 : 3))
+            .scaleEffect(x: up ? 0.98 : 1.03, y: up ? 1.03 : 0.98, anchor: .bottom)
+            .onAppear {
+                let delay = Double(Game.allCases.firstIndex(of: game) ?? 0) * 0.25
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true).delay(delay)) { up = true }
+            }
+    }
+}
+
+// MARK: - Home: pick today's game
 
 private struct HomeView: View {
     @ObservedObject var model: AppModel
     @FocusState private var nameFocused: Bool
 
+    private var expanded: Bool { model.presentationStyle == .expanded }
+    /// The tapped bubble's game, when it's your turn on it.
+    private var invite: GameState? {
+        guard let game = model.game, !game.players.isEmpty, !model.hasPlayedThisGame else { return nil }
+        return game
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
-            Text("KRILLION")
-                .font(.system(size: 26, weight: .heavy, design: .monospaced))
-                .foregroundStyle(glow)
-                .shadow(color: glow.opacity(0.6), radius: 8)
-
-            if let game = model.game, !game.players.isEmpty {
-                Text("\(names(game)) dove into \(game.title). Your turn!")
-                    .font(.system(.footnote, design: .monospaced))
+        VStack(spacing: expanded ? 16 : 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("Daily Doodle Club")
+                    .font(rounded(expanded ? 30 : 21, .heavy))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Sparkle().fill(Palette.butter).frame(width: 14, height: 14)
+                Spacer(minLength: 4)
+                TextField("Your name", text: $model.name)
+                    .focused($nameFocused)
+                    .autocorrectionDisabled()
+                    .font(rounded(14))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.vertical, 6).padding(.horizontal, 10)
+                    .frame(width: 120)
+                    .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
+            }
+
+            if let invite {
+                Text("\(names(invite)) \(invite.game.playedVerb) \(invite.title). Your turn!")
+                    .font(rounded(14, .bold))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 6).padding(.horizontal, 12)
+                    .background(DoodleCard(fill: invite.game.tint.opacity(0.45), seed: 7, corner: 16))
             } else {
-                Text("Play today's dive, then send your depth. Friends take their turn and the scores show once everyone's done.")
-                    .font(.system(.footnote, design: .monospaced))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.7))
+                HowToSteps(expanded: expanded)
             }
 
-            TextField("Your name", text: $model.name)
-                .focused($nameFocused)
-                .autocorrectionDisabled()
-                .font(.system(.body, design: .monospaced))
-                .padding(10)
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-
-            Button { model.dive() } label: {
-                Label("Play today's dive", systemImage: "water.waves").frame(maxWidth: .infinity)
+            let cards = ForEach(Game.allCases) { game in
+                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game) { model.play(game) }
             }
-            .buttonStyle(DiveButtonStyle(fill: coral))
+            if expanded {
+                VStack(spacing: 14) { cards }
+            } else {
+                HStack(spacing: 10) { cards }
+            }
+
+            #if DEBUG
+            Toggle(isOn: $model.debugFriend) { Text("Debug: play as Sam").font(rounded(11)) }
+                .toggleStyle(.switch).controlSize(.mini)
+                .frame(maxWidth: 220)
+            #endif
+            if expanded { Spacer(minLength: 0) }
         }
-        .padding(16)
-        .frame(maxWidth: 460)
+        .padding(.horizontal, 16)
+        .padding(.vertical, expanded ? 20 : 10)
+        .frame(maxWidth: 520)
         // Typing in the compact drawer is cramped; expand when the name field is tapped.
         .onChange(of: nameFocused) { _, focused in
             if focused { model.requestStyle(.expanded) }
@@ -80,74 +140,278 @@ private struct HomeView: View {
     }
 }
 
-// MARK: - Diving
+private struct GameCard: View {
+    var game: Game
+    var expanded: Bool
+    var highlighted: Bool
+    var action: () -> Void
 
-private struct DiveView: View {
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if expanded {
+                    HStack(spacing: 16) {
+                        BouncyMascot(game: game, size: 86)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(game.name).font(rounded(24, .heavy))
+                            Text(game.tagline).font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
+                        }
+                        Spacer()
+                        Image(systemName: "play.circle.fill").font(.system(size: 34)).foregroundStyle(Palette.ink.opacity(0.75))
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                } else {
+                    VStack(spacing: 2) {
+                        BouncyMascot(game: game, size: 64)
+                        Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .padding(.vertical, 10).padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .background(
+                DoodleCard(fill: .white.opacity(0.0), seed: Double(game.hashValue % 7))
+                    .background(LinearGradient(colors: game.wash, startPoint: .top, endPoint: .bottom),
+                                in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            )
+            .overlay(alignment: .topTrailing) {
+                if highlighted {
+                    Text("your turn!")
+                        .font(rounded(10, .heavy))
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(Palette.butter, in: Capsule())
+                        .overlay(Capsule().stroke(Palette.ink.opacity(0.5), lineWidth: 1.2))
+                        .rotationEffect(.degrees(8))
+                        .offset(x: 4, y: -6)
+                }
+            }
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel("Play \(game.name)")
+    }
+}
+
+// MARK: - Playing
+
+private struct PlayView: View {
     @ObservedObject var model: AppModel
     @State private var askingForScore = false
     @State private var typedScore = ""
+    @State private var showTips = true
 
     var body: some View {
+        let game = model.current
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Button { model.close() } label: { Image(systemName: "xmark").font(.headline) }
-                    .foregroundStyle(.white.opacity(0.8))
-                    .accessibilityLabel("Close Krillion")
-                if model.isLoading { ProgressView().tint(glow) }
-                Spacer()
-                if let result = model.captured {
-                    Button { model.send(result) } label: {
-                        Label("Send \((result.score * 10).formatted()) m to chat", systemImage: "paperplane.fill")
+            HStack(spacing: 8) {
+                Button { model.goHome() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold, design: .rounded))
+                        .padding(8)
+                }
+                .accessibilityLabel("Back to games")
+                Mascot(game: game, size: 34)
+                Text(game.name).font(rounded(18, .heavy))
+                if model.isLoading { ProgressView().controlSize(.small).tint(Palette.ink) }
+                Spacer(minLength: 4)
+                #if DEBUG
+                Button("Fake share") { model.debugFakeShare() }
+                    .font(rounded(11, .bold))
+                    .buttonStyle(.bordered).controlSize(.mini)
+                #endif
+                if let capture = model.captured, capture.game == game {
+                    Button { model.send(capture) } label: {
+                        Label("Send \(game.format(capture.score))", systemImage: "paperplane.fill").lineLimit(1)
                     }
-                    .buttonStyle(DiveButtonStyle(fill: coral))
+                    .buttonStyle(PillStyle(fill: Palette.blush))
+                    .transition(.scale.combined(with: .opacity))
                 } else {
-                    Button("Done? Send score") { askingForScore = true }
-                        .buttonStyle(DiveButtonStyle(fill: glow.opacity(0.25)))
+                    Button("Enter score") { askingForScore = true }
+                        .buttonStyle(PillStyle(fill: .white.opacity(0.85)))
+                        .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(abyss)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(LinearGradient(colors: game.wash, startPoint: .leading, endPoint: .trailing))
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.15)).frame(height: 1) }
+            .animation(.spring(response: 0.4, dampingFraction: 0.6), value: model.captured)
+
+            if let capture = model.captured, capture.game == game {
+                GotItBanner(game: game, capture: capture) { model.send(capture) }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if showTips {
+                TipBanner(game: game) { withAnimation(.spring) { showTips = false } }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
 
             WebViewContainer(webView: model.webView)
                 .ignoresSafeArea(edges: .bottom)
+                .overlay {
+                    if model.loadFailed { LoadFailedView(model: model) }
+                }
         }
-        .alert("Send your score", isPresented: $askingForScore) {
-            TextField("Points (e.g. 375)", text: $typedScore).keyboardType(.numberPad)
+        .alert("Send your \(game.name) score", isPresented: $askingForScore) {
+            TextField(game.manualPrompt, text: $typedScore).keyboardType(.numberPad)
             Button("Send") {
-                if let points = Int(typedScore.filter(\.isNumber)), points > 0 {
-                    model.send(.init(dive: nil, score: points))
+                if let score = Int(typedScore.filter(\.isNumber)), score >= 0, score <= (game.maxScore ?? .max),
+                   score > 0 || game == .kabloom {
+                    model.send(Capture(game: game, day: nil, score: score))
                 }
                 typedScore = ""
             }
             Button("Cancel", role: .cancel) { typedScore = "" }
         } message: {
-            Text("Tip: tap Krillion's Share button on your results and the score is picked up for you.")
+            Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
         }
     }
 }
 
-private struct CompactDivingView: View {
+/// The three steps, as doodled numbered chips.
+private struct HowToSteps: View {
+    var expanded: Bool
+
+    private let steps: [(String, String)] = [
+        ("gamecontroller.fill", "Play today's game"),
+        ("square.and.arrow.up", "Tap its Share / Copy"),
+        ("paperplane.fill", "Send it here"),
+    ]
+
+    var body: some View {
+        HStack(spacing: expanded ? 8 : 5) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                HStack(spacing: 4) {
+                    Text("\(i + 1)")
+                        .font(rounded(expanded ? 12 : 10, .heavy))
+                        .frame(width: expanded ? 18 : 15, height: expanded ? 18 : 15)
+                        .background(Palette.confetti[i * 2 % Palette.confetti.count], in: Circle())
+                        .overlay(Circle().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
+                    Text(expanded ? step.1 : ["Play", "Share", "Send"][i])
+                        .font(rounded(expanded ? 12 : 12, .bold))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if i < steps.count - 1 {
+                    Image(systemName: "arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(Palette.softInk)
+                }
+            }
+        }
+        .padding(.vertical, 5).padding(.horizontal, 10)
+        .background(DoodleCard(fill: .white.opacity(0.6), stroke: Palette.ink.opacity(0.35), seed: 11, corner: 14))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("How to play: play today's game, tap its Share or Copy button, then send it here.")
+    }
+}
+
+/// While playing: what to tap at the end of this game.
+private struct TipBanner: View {
+    var game: Game
+    var dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "lightbulb.fill").foregroundStyle(Palette.butter)
+                .shadow(color: Palette.ink.opacity(0.35), radius: 0, x: 1, y: 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("When you finish, tap \(game.name)'s").font(rounded(12, .medium))
+                HStack(spacing: 4) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .font(rounded(11, .heavy))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.white, in: Capsule())
+                        .overlay(Capsule().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
+                    Text("(\(game.shareButtonHint)), then Send.").font(rounded(12, .medium))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).padding(6) }
+                .accessibilityLabel("Hide tip")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(game.wash[0].opacity(0.9))
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1) }
+    }
+}
+
+/// A happy confirmation once the game's share has been picked up.
+private struct GotItBanner: View {
+    var game: Game
+    var capture: Capture
+    var send: () -> Void
+    @State private var pop = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Mascot(game: game, size: 40)
+                .rotationEffect(.degrees(pop ? -6 : 6))
+                .scaleEffect(pop ? 1.08 : 0.92)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(game.gotIt(capture.score)).font(rounded(17, .heavy))
+                Text("Tap Send to drop it in the chat").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+            }
+            Spacer(minLength: 0)
+            Button(action: send) { Label("Send", systemImage: "paperplane.fill") }
+                .buttonStyle(PillStyle(fill: Palette.blush))
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(
+            ZStack {
+                LinearGradient(colors: [Palette.butter.opacity(0.5), game.wash[0]], startPoint: .leading, endPoint: .trailing)
+                FloatingBits(phase: 1, count: 6)
+            }
+        )
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1) }
+        .onAppear {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.4).repeatCount(3, autoreverses: true)) { pop = true }
+        }
+    }
+}
+
+/// Shown over the page when the game's site can't be reached.
+private struct LoadFailedView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(spacing: 12) {
-            if let result = model.captured {
-                Text("\((result.score * 10).formatted()) m")
-                    .font(.system(size: 28, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(gold)
-                Button { model.send(result) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
-                    .buttonStyle(DiveButtonStyle(fill: coral))
-            } else {
-                Text("Mid-dive")
-                    .font(.system(.headline, design: .monospaced))
-                    .foregroundStyle(glow)
+        let game = model.current
+        ZStack {
+            LinearGradient(colors: game.wash, startPoint: .top, endPoint: .bottom)
+            FloatingBits(phase: 3, count: 10)
+            VStack(spacing: 14) {
+                BouncyMascot(game: game, size: 120)
+                Text("Couldn't reach \(game.host)").font(rounded(20, .heavy))
+                Text("Check your connection and try again. Already played? Tap Enter score.")
+                    .font(rounded(14, .medium)).foregroundStyle(Palette.softInk)
+                    .multilineTextAlignment(.center)
+                Button { model.reload() } label: { Label("Try again", systemImage: "arrow.clockwise") }
+                    .buttonStyle(PillStyle(fill: game.tint))
             }
-            HStack {
-                Button("Back to dive") { model.requestStyle(.expanded) }
-                    .buttonStyle(DiveButtonStyle(fill: glow.opacity(0.25)))
-                Button("Close") { model.close() }
-                    .buttonStyle(DiveButtonStyle(fill: Color.white.opacity(0.08)))
+            .padding(30)
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+}
+
+private struct CompactPlayingView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let game = model.current
+        HStack(spacing: 16) {
+            BouncyMascot(game: game, size: 90)
+            VStack(alignment: .leading, spacing: 10) {
+                if let capture = model.captured, capture.game == game {
+                    Text(game.format(capture.score)).font(rounded(30, .heavy))
+                    Button { model.send(capture) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
+                        .buttonStyle(PillStyle(fill: Palette.blush))
+                } else {
+                    Text("Mid-\(game.name)…").font(rounded(20, .heavy))
+                }
+                HStack {
+                    Button("Back to game") { model.requestStyle(.expanded) }
+                        .buttonStyle(PillStyle(fill: game.tint))
+                    Button("Close") { model.close() }
+                        .buttonStyle(PillStyle(fill: .white.opacity(0.8)))
+                }
             }
         }
         .padding(16)
@@ -163,31 +427,113 @@ private struct ScoresView: View {
         if let game = model.game {
             let expected = max(model.chatSize, game.players.count)
             let waiting = game.waitingCount(expected: expected)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(game.title.uppercased())
-                        .font(.system(size: 22, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(glow)
-                    ForEach(Array(game.ranked.enumerated()), id: \.element.id) { index, player in
-                        HStack {
-                            Text(index == 0 && waiting == 0 ? "🏆" : "\(index + 1).").frame(width: 32, alignment: .leading)
-                            Text(player.id == model.localID ? "\(player.name) (you)" : player.name)
+            let done = waiting == 0
+            let winners = Set(game.winners.map(\.id))
+            ZStack {
+                ScrollView {
+                    VStack(spacing: 10) {
+                        HStack(spacing: 12) {
+                            BouncyMascot(game: game.game, size: 70)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(game.title).font(rounded(22, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                                Text(done ? game.winnerLine : "Waiting for \(waiting) more…")
+                                    .font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
+                            }
                             Spacer()
-                            Text("\(player.meters.formatted()) m")
-                                .foregroundStyle(index == 0 ? gold : .white)
                         }
-                        .font(.system(.body, design: .monospaced).weight(.semibold))
-                        .foregroundStyle(.white)
+                        VStack(spacing: 6) {
+                            ForEach(Array(game.ranked.enumerated()), id: \.element.id) { index, player in
+                                HStack(spacing: 8) {
+                                    Group {
+                                        if done && winners.contains(player.id) {
+                                            Image(systemName: "crown.fill").foregroundStyle(Palette.butter)
+                                                .shadow(color: Palette.ink.opacity(0.3), radius: 0, x: 1, y: 1)
+                                        } else {
+                                            Text("\(index + 1)").font(rounded(15, .heavy)).foregroundStyle(Palette.softInk)
+                                        }
+                                    }
+                                    .frame(width: 26)
+                                    Text(player.id == model.localID ? "\(player.name) (you)" : player.name)
+                                        .font(rounded(17, .bold)).lineLimit(1)
+                                    Spacer()
+                                    Text(game.game.format(player.score)).font(rounded(17, .heavy))
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))
+                            }
+                            ForEach(0..<min(waiting, 6), id: \.self) { i in
+                                WaitingRow(seed: Double(i))
+                            }
+                        }
+                        Button { model.goHome() } label: { Label("Play another game", systemImage: "sparkles") }
+                            .buttonStyle(PillStyle(fill: game.game.tint))
+                            .padding(.top, 4)
                     }
-                    Text(waiting == 0 ? "Everyone has surfaced." : "Waiting for \(waiting) more…")
-                        .font(.system(.footnote, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.top, 4)
+                    .padding(16)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(16)
-                .frame(maxWidth: 460, alignment: .leading)
+                if done { Confetti().allowsHitTesting(false) }
             }
         }
+    }
+}
+
+private struct WaitingRow: View {
+    var seed: Double
+    @State private var pulse = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "bubble.left.fill").foregroundStyle(.white).frame(width: 26)
+                .shadow(color: Palette.ink.opacity(0.25), radius: 0, x: 1, y: 1)
+            Text("waiting…").font(rounded(16, .semibold)).foregroundStyle(Palette.softInk)
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(0..<3) { i in
+                    Circle().fill(Palette.softInk).frame(width: 6, height: 6)
+                        .opacity(pulse ? 1 : 0.3)
+                        .animation(.easeInOut(duration: 0.6).repeatForever().delay(Double(i) * 0.2), value: pulse)
+                }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(DoodleCard(fill: .white.opacity(0.4), stroke: Palette.ink.opacity(0.3), seed: seed + 5, corner: 18))
+        .onAppear { pulse = true }
+    }
+}
+
+/// A short burst of pastel confetti and sparkles.
+private struct Confetti: View {
+    @State private var start = Date()
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSince(start)
+            Canvas { ctx, size in
+                guard t < 6 else { return }
+                for i in 0..<60 {
+                    let d = Double(i)
+                    let x0 = (sin(d * 12.99) * 0.5 + 0.5) * size.width
+                    let speed = 120 + (sin(d * 4.1) * 0.5 + 0.5) * 160
+                    let delay = (sin(d * 7.7) * 0.5 + 0.5) * 1.2
+                    let tt = max(0, t - delay)
+                    let y = -20 + tt * speed
+                    let x = x0 + sin(tt * 3 + d) * 18
+                    let color = Palette.confetti[i % Palette.confetti.count]
+                    let rect = CGRect(x: x, y: y, width: 9, height: 6)
+                    var piece = ctx
+                    piece.translateBy(x: rect.midX, y: rect.midY)
+                    piece.rotate(by: .radians(tt * 4 + d))
+                    piece.opacity = t > 4.5 ? max(0, (6 - t) / 1.5) : 1
+                    let shape = i % 4 == 0
+                        ? Sparkle().path(in: CGRect(x: -6, y: -6, width: 12, height: 12))
+                        : Path(roundedRect: CGRect(x: -4.5, y: -3, width: 9, height: 6), cornerRadius: 2)
+                    piece.fill(shape, with: .color(i % 4 == 0 ? Palette.butter : color))
+                }
+            }
+        }
+        .onAppear { start = Date() }
     }
 }
 
@@ -199,15 +545,27 @@ private struct WebViewContainer: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
-private struct DiveButtonStyle: ButtonStyle {
+/// Chunky rounded pill with a doodled outline.
+private struct PillStyle: ButtonStyle {
     var fill: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .monospaced).weight(.bold))
-            .foregroundStyle(.white)
-            .padding(.vertical, 10)
+            .font(rounded(14, .heavy))
+            .foregroundStyle(Palette.ink)
+            .padding(.vertical, 9)
             .padding(.horizontal, 14)
-            .background(fill, in: RoundedRectangle(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .background(fill, in: Capsule())
+            .overlay(Capsule().stroke(Palette.ink.opacity(0.55), lineWidth: 1.8))
+            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.5), value: configuration.isPressed)
+    }
+}
+
+/// Cards squish a little when pressed.
+private struct SquishStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(x: configuration.isPressed ? 1.04 : 1, y: configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.45), value: configuration.isPressed)
     }
 }
