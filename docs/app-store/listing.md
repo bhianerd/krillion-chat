@@ -4,7 +4,7 @@
 - Subtitle: Daily games with your chat
 - Category: Games (Word, Trivia); secondary Social Networking
 - Price: free, all territories
-- Copyright: 2026 [legal name, Abs to confirm]
+- Copyright: 2026 Captain Squiggles (pseudonym)
 - Keywords: imessage,group chat,daily,puzzle,trivia,map,friends,scores,leaderboard,word
 
 ## Description
