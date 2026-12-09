@@ -37,9 +37,16 @@ play both sides of a chat for every game. Neither exists in Release (TestFlight)
 three games (it mentions Krillion, Kabloom or MapTap's "Final score") skips the iOS share sheet,
 so the sheet doesn't cover the Send button. The manual "Enter score" fallback stays for every game.
 
-**Krillion:** unchanged: "375 pts" or "3,750 m" (1 point = 10 m) and the "#70" dive number.
+**Krillion: read from krillion.io's own share code.** The daily share is "Krillion #146 🦐", then
+the score in points on its own line, a blank line, seven tier squares, and optionally
+"https://krillion.io". The bare number is points (the site shows it as −3,750 m). Archive
+("Krillion ⟲ #12"), Shuffle and Unlimited shares are ignored because they aren't the daily dive.
+The old "375 pts" / "3,750 m" forms still work as a fallback. Krillion's Copy button copies
+through a hidden textarea and `execCommand('copy')`, removing it straight away, so the copy
+hook now reads the textarea's selection at the moment of the copy instead of a tick later.
 
-**MapTap:** reused from the MapTap Chat project (~/Desktop/iOS/maptap-chat, the "MapTap Chat"
+**MapTap:** checked against Abs's real share ("www.maptap.gg December 8 / 85💫 68🙂 65😐 80🤗 47😨 /
+Final score: 664"): score 664, rounds 85, 68, 65, 80, 47, day "December 8". Parser reused from the MapTap Chat project (~/Desktop/iOS/maptap-chat, the "MapTap Chat"
 TestFlight build): the daily share is a host line plus the date ("www.maptap.gg December 7"),
 five round scores with emoji, then "Final score: 812" (out of 1000). The day key is the share's
 "December 7"; shares without a date (player maps, Best Of) are ignored.
@@ -49,6 +56,13 @@ network's security filter on the build Mac, and no public copy of its share text
 The parser accepts a share that mentions Kabloom and has "N/7", "N out of 7", or a row of seven
 ✅/❌-style marks, with an optional "#N" or ISO date as the day. Anything else falls back to
 typing the score (0–7). Check this the first time someone shares a real Kabloom result.
+
+## Instructions in the app
+
+**Three steps everywhere.** The home screen shows "1 Play → 2 Share → 3 Send" as doodled chips,
+and each game opens with a tip naming that game's own button ("Share your score after round 5"
+for MapTap, "Share or Copy under your dive log" for Krillion). When a share is picked up the tip
+turns into a bouncing "Got it! 664 points" banner with its own Send button.
 
 ## Look: art is original
 
@@ -62,8 +76,12 @@ pink curled krill with big eyes and antennae (Krillion), a smiling globe (MapTap
 volcano with rosy cheeks and a cloud puff (Kabloom). No logos, colours, fonts or artwork from
 the games themselves are used; the games' sites appear only inside the web view.
 
+**A generic icon, so it fits any game we add.** The app and drawer icon is a smiling doodled chat
+bubble with a die, a star and sparkles on a pastel wash. No game mascots, so adding a fourth game
+doesn't need a new icon. (Build 2 first had the three mascots on it; Abs asked for something generic.)
+
 **Icons are rendered from the same code.** `scripts/make-icons.sh` compiles `Art.swift` for macOS
-and draws the app icon and every iMessage icon size (the trio of mascots), plus sample bubble
+and draws the app icon and every iMessage icon size, plus sample bubble
 cards in `docs/cards/`. The 1024 icons are flattened onto an opaque background (no alpha), as
 App Store Connect requires.
 
@@ -73,3 +91,13 @@ App Store Connect requires.
 Info.plists, so `CFBundleVersion`, `CFBundleShortVersionString` and `CFBundlePackageType` are now
 set explicitly in `project.yml` (build 2 had first archived as version 1 without this).
 `scripts/archive.sh` archives and exports with the App Store Connect API key.
+
+## Testing
+
+**Scripted simulator run, checked from logs, not screenshots.** Debug and Release builds write one
+log line per captured share and per sent bubble (`Logger`, subsystem `com.bhianerd.krillionchat`,
+category `events`), e.g. `sent title=MapTap · Dec 8 players=Sam:712,Abs:664 waiting=0 winner=Sam
+wins MapTap · Dec 8`. The run streams these with `simctl spawn … log stream` and checks them,
+while `simctl io recordVideo` records the clip and a few checkpoint screenshots are saved for the PR.
+This keeps test runs cheap: nobody has to look at every screen to know it worked. The parsers are
+also checked on the Mac against the real share texts above.

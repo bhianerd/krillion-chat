@@ -70,6 +70,9 @@ final class MessagesViewController: MSMessagesAppViewController {
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
 
+        let roster = state.ranked.map { "\($0.name):\($0.score)" }.joined(separator: ",")
+        testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(waiting == 0 ? state.winnerLine : "-", privacy: .public)")
+
         let layout = MSMessageTemplateLayout()
         layout.image = ScoreCard.image(state: state, expected: expected)
         if waiting == 0 {

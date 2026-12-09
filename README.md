@@ -18,8 +18,9 @@ web games with friends and comparing scores in the chat:
 Turn-based, nobody has to be online at the same time:
 
 1. In a chat, open the app drawer, pick **Daily Doodle Club**, enter your name once and pick today's game.
-2. The game's own site opens inside Messages. When you finish, tap the game's own **Share** button;
-   the app picks up your score and shows **Send 4,200 m** (or **Enter score** lets you type it).
+2. The game's own site opens inside Messages, with a tip naming that game's share button. When you
+   finish, tap the game's own **Share** or **Copy**; the app says **Got it! 664 points** and shows
+   **Send** (or **Enter score** lets you type it).
 3. A bubble goes to the chat with the game's mascot: your name with a tick, hidden scores (• • •)
    and a "waiting…" bubble for each friend who hasn't played.
 4. Each friend taps the bubble, plays the same game and sends. The same bubble updates in place.
@@ -35,7 +36,8 @@ Friends without the app (or on a Mac) get a link that opens the game in their br
   `navigator.clipboard.writeText` and copy events), with one parser per game.
 - The game (which game, day, names, scores) is stored in the bubble's link, so there is no server.
   Old Krillion Chat bubbles still open.
-- All art (three mascots, icons, the bubble card) is original and drawn in SwiftUI.
+- All art (three mascots, the generic chat-bubble icon, the bubble card) is original and drawn in SwiftUI.
+- Screenshots of a scripted run are in [docs/screens](docs/screens).
 - Debug builds only: **play as Sam** and **Fake share** let one simulator play both sides.
 
 See [docs/DECISIONS.md](docs/DECISIONS.md) for why it's built this way.

@@ -63,6 +63,24 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// What the game's own share button is called on its results, for the how-to hint.
+    var shareButtonHint: String {
+        switch self {
+        case .krillion: return "Share or Copy under your dive log"
+        case .maptap: return "Share your score after round 5"
+        case .kabloom: return "Share on your results"
+        }
+    }
+
+    /// "Got it! 664 points"
+    func gotIt(_ score: Int) -> String {
+        switch self {
+        case .krillion: return "Got it! \((score * 10).formatted()) m deep"
+        case .maptap: return "Got it! \(score.formatted()) points"
+        case .kabloom: return "Got it! \(score) out of 7"
+        }
+    }
+
     var manualPrompt: String {
         switch self {
         case .krillion: return "Points (e.g. 375)"
@@ -230,14 +248,30 @@ struct GameState: Codable, Equatable {
 
 /// Reads scores out of the text each game shares or copies at the end of a round.
 enum ShareParser {
-    /// Krillion: "375 pts" or "3,750 m" and the "#70" dive number.
+    /// Krillion's daily share (from krillion.io's own share code):
+    ///
+    ///     Krillion #146 🦐
+    ///     375
+    ///
+    ///     🟦🟩🟨🟦🟥🟦🟪
+    ///
+    ///     https://krillion.io        (only with the "share link" setting)
+    ///
+    /// The number is points (1 point = 10 m of depth). Archive ("Krillion ⟲ #12"), Shuffle and
+    /// Unlimited shares are not the daily dive, so they're ignored.
     static func krillion(_ text: String) -> Capture? {
-        let dive = firstInt(text, #"#\s?(\d{1,5})"#)
-        let day = dive.map { "#\($0)" }
+        if let m = match(text, #"Krillion\s+#\s?(\d{1,5})[^\n]*\n[ \t]*([\d,]+)[ \t]*(pts|points|m)?\b"#),
+           let dive = Int(m.groups[0]), var score = Int(m.groups[1].replacingOccurrences(of: ",", with: "")) {
+            if m.groups.count > 2, m.groups[2].lowercased() == "m" { score /= 10 }
+            return Capture(game: .krillion, day: "#\(dive)", score: score)
+        }
+        // Older or hand-written shares: "375 pts" or "3,750 m" somewhere, with an optional "#70".
+        guard text.range(of: "krillion", options: .caseInsensitive) != nil,
+              text.range(of: #"Krillion\s*(⟲|Shuffle|∞)"#, options: .regularExpression) == nil else { return nil }
+        let day = firstInt(text, #"#\s?(\d{1,5})"#).map { "#\($0)" }
         if let points = firstInt(text, #"(\d[\d,]*)\s*(?:pts|points|pt)\b"#) {
             return Capture(game: .krillion, day: day, score: points)
         }
-        // Depth instead of points: 1 point = 10 meters.
         if let meters = firstInt(text, #"(\d[\d,]*)\s*m\b"#) {
             return Capture(game: .krillion, day: day, score: meters / 10)
         }

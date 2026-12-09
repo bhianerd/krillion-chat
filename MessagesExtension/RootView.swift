@@ -106,9 +106,7 @@ private struct HomeView: View {
                     .padding(.vertical, 6).padding(.horizontal, 12)
                     .background(DoodleCard(fill: invite.game.tint.opacity(0.45), seed: 7, corner: 16))
             } else {
-                Text("Pick today's game")
-                    .font(rounded(expanded ? 17 : 14, .medium))
-                    .foregroundStyle(Palette.softInk)
+                HowToSteps(expanded: expanded)
             }
 
             let cards = ForEach(Game.allCases) { game in
@@ -201,6 +199,7 @@ private struct PlayView: View {
     @ObservedObject var model: AppModel
     @State private var askingForScore = false
     @State private var typedScore = ""
+    @State private var showTips = true
 
     var body: some View {
         let game = model.current
@@ -238,6 +237,14 @@ private struct PlayView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.15)).frame(height: 1) }
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: model.captured)
 
+            if let capture = model.captured, capture.game == game {
+                GotItBanner(game: game, capture: capture) { model.send(capture) }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if showTips {
+                TipBanner(game: game) { withAnimation(.spring) { showTips = false } }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             WebViewContainer(webView: model.webView)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay {
@@ -256,6 +263,106 @@ private struct PlayView: View {
             Button("Cancel", role: .cancel) { typedScore = "" }
         } message: {
             Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
+        }
+    }
+}
+
+/// The three steps, as doodled numbered chips.
+private struct HowToSteps: View {
+    var expanded: Bool
+
+    private let steps: [(String, String)] = [
+        ("gamecontroller.fill", "Play today's game"),
+        ("square.and.arrow.up", "Tap its Share / Copy"),
+        ("paperplane.fill", "Send it here"),
+    ]
+
+    var body: some View {
+        HStack(spacing: expanded ? 8 : 5) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                HStack(spacing: 4) {
+                    Text("\(i + 1)")
+                        .font(rounded(expanded ? 12 : 10, .heavy))
+                        .frame(width: expanded ? 18 : 15, height: expanded ? 18 : 15)
+                        .background(Palette.confetti[i * 2 % Palette.confetti.count], in: Circle())
+                        .overlay(Circle().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
+                    Text(expanded ? step.1 : ["Play", "Share", "Send"][i])
+                        .font(rounded(expanded ? 12 : 12, .bold))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if i < steps.count - 1 {
+                    Image(systemName: "arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(Palette.softInk)
+                }
+            }
+        }
+        .padding(.vertical, 5).padding(.horizontal, 10)
+        .background(DoodleCard(fill: .white.opacity(0.6), stroke: Palette.ink.opacity(0.35), seed: 11, corner: 14))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("How to play: play today's game, tap its Share or Copy button, then send it here.")
+    }
+}
+
+/// While playing: what to tap at the end of this game.
+private struct TipBanner: View {
+    var game: Game
+    var dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "lightbulb.fill").foregroundStyle(Palette.butter)
+                .shadow(color: Palette.ink.opacity(0.35), radius: 0, x: 1, y: 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("When you finish, tap \(game.name)'s").font(rounded(12, .medium))
+                HStack(spacing: 4) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .font(rounded(11, .heavy))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.white, in: Capsule())
+                        .overlay(Capsule().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
+                    Text("(\(game.shareButtonHint)), then Send.").font(rounded(12, .medium))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).padding(6) }
+                .accessibilityLabel("Hide tip")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(game.wash[0].opacity(0.9))
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1) }
+    }
+}
+
+/// A happy confirmation once the game's share has been picked up.
+private struct GotItBanner: View {
+    var game: Game
+    var capture: Capture
+    var send: () -> Void
+    @State private var pop = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Mascot(game: game, size: 40)
+                .rotationEffect(.degrees(pop ? -6 : 6))
+                .scaleEffect(pop ? 1.08 : 0.92)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(game.gotIt(capture.score)).font(rounded(17, .heavy))
+                Text("Tap Send to drop it in the chat").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+            }
+            Spacer(minLength: 0)
+            Button(action: send) { Label("Send", systemImage: "paperplane.fill") }
+                .buttonStyle(PillStyle(fill: Palette.blush))
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(
+            ZStack {
+                LinearGradient(colors: [Palette.butter.opacity(0.5), game.wash[0]], startPoint: .leading, endPoint: .trailing)
+                FloatingBits(phase: 1, count: 6)
+            }
+        )
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1) }
+        .onAppear {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.4).repeatCount(3, autoreverses: true)) { pop = true }
         }
     }
 }

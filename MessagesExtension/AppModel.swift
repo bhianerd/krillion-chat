@@ -1,6 +1,10 @@
 import Foundation
 import Messages
 import WebKit
+import os
+
+/// Plain-text events the scripted simulator test reads back (no screenshots needed).
+let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
@@ -96,7 +100,10 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     fileprivate func received(sharedText: String) {
-        if let capture = current.parse(sharedText) { captured = capture }
+        if let capture = current.parse(sharedText) {
+            captured = capture
+            testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public)")
+        }
     }
 
     #if DEBUG
@@ -113,12 +120,11 @@ final class AppModel: NSObject, ObservableObject {
     static func sampleShare(for game: Game) -> String {
         switch game {
         case .krillion:
-            return "Krillion #71 🦐\nI dove \(Int.random(in: 120...480) * 10) m today!\nkrillion.io"
+            let tiers = (0..<7).map { _ in ["🟦", "🟩", "🟨", "🟪", "🟥"].randomElement()! }.joined()
+            return "Krillion #146 🦐\n\(Int.random(in: 120...480))\n\n\(tiers)\n\nhttps://krillion.io"
         case .maptap:
-            let rounds = (0..<5).map { _ in Int.random(in: 20...100) }
-            let emoji = ["🎉", "👍", "😐", "🔥", "😬"]
-            let row = zip(rounds, emoji).map { "\($0)\($1)" }.joined(separator: " ")
-            return "www.maptap.gg \(Game.maptap.todayKey())\n\(row)\nFinal score: \(rounds.reduce(0, +) * 2)"
+            // A real MapTap share (Abs's, December 8), dated today.
+            return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .kabloom:
             let n = Int.random(in: 2...7)
             return "Kabloom \(Game.kabloom.todayKey()) 🌋\n\(String(repeating: "✅", count: n))\(String(repeating: "❌", count: 7 - n))\n\(n)/7 kabloom.io"
@@ -179,8 +185,16 @@ final class AppModel: NSObject, ObservableObject {
           };
         }
       } catch (e) {}
-      document.addEventListener('copy', function () {
-        setTimeout(function () { report(String(window.getSelection())); }, 0);
+      // Some games copy through a hidden textarea and document.execCommand('copy'), then remove it
+      // straight away, so read the selection now rather than later.
+      document.addEventListener('copy', function (e) {
+        var t = '';
+        try {
+          var a = (e.target && typeof e.target.value === 'string') ? e.target : document.activeElement;
+          if (a && typeof a.value === 'string' && a.selectionEnd > a.selectionStart) t = a.value.substring(a.selectionStart, a.selectionEnd);
+        } catch (x) {}
+        if (!t) t = String(window.getSelection());
+        report(t);
       }, true);
     })();
     """

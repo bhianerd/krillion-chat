@@ -328,23 +328,94 @@ struct Mascot: View {
     }
 }
 
-/// The three mascots together on a pastel blob: the app and drawer icon.
+// MARK: - Club icon (generic: no game mascots, so it fits any game we add)
+
+/// A wobbly speech bubble with a tail, drawn in a 100×100 space.
+struct SpeechBubbleShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let sx = r.width / 100, sy = r.height / 100
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * sx, y: r.minY + y * sy) }
+        var path = Path()
+        path.move(to: p(22, 12))
+        path.addCurve(to: p(80, 13), control1: p(38, 7), control2: p(64, 6))
+        path.addCurve(to: p(95, 44), control1: p(93, 18), control2: p(97, 32))
+        path.addCurve(to: p(74, 74), control1: p(94, 60), control2: p(88, 72))
+        path.addCurve(to: p(46, 77), control1: p(64, 77), control2: p(55, 78))
+        path.addQuadCurve(to: p(24, 94), control: p(34, 88))      // the tail
+        path.addQuadCurve(to: p(30, 74), control: p(30, 84))
+        path.addCurve(to: p(5, 44), control1: p(13, 70), control2: p(4, 58))
+        path.addCurve(to: p(22, 12), control1: p(6, 28), control2: p(11, 16))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A doodled five-point star.
+struct DoodleStar: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = CGPoint(x: r.midX, y: r.midY)
+        let outer = min(r.width, r.height) / 2, inner = outer * 0.48
+        var path = Path()
+        for i in 0..<10 {
+            let a = -Double.pi / 2 + Double(i) * .pi / 5
+            let rad = i % 2 == 0 ? outer : inner
+            let pt = CGPoint(x: c.x + rad * CGFloat(cos(a)), y: c.y + rad * CGFloat(sin(a)))
+            if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A little rounded die showing five.
+struct DoodleDie: View {
+    var size: CGFloat
+    var body: some View {
+        let dot = size * 0.16
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(.white)
+            WobblyRect(corner: size * 0.24, seed: 3).stroke(outline, style: StrokeStyle(lineWidth: size * 0.06, lineCap: .round))
+            ForEach(Array([(-1.0, -1.0), (1, -1), (0, 0), (-1, 1), (1, 1)].enumerated()), id: \.offset) { _, d in
+                Circle().fill(Palette.ink).frame(width: dot, height: dot)
+                    .offset(x: CGFloat(d.0) * size * 0.24, y: CGFloat(d.1) * size * 0.24)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// The app and drawer icon: a friendly doodled chat bubble with a die, a star and sparkles.
 struct IconArt: View {
     var width: CGFloat = 1024
     var height: CGFloat = 1024
 
     var body: some View {
         let s = min(width, height)
+        let line = s * 0.018
         ZStack {
-            LinearGradient(colors: [Color(red: 1.0, green: 0.86, blue: 0.90), Color(red: 0.86, green: 0.84, blue: 1.0)],
+            LinearGradient(colors: [Color(red: 1.0, green: 0.84, blue: 0.89), Color(red: 0.84, green: 0.84, blue: 1.0)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            WobblyBlob(seed: 2, wobble: 0.05).fill(.white.opacity(0.55))
-                .frame(width: s * 0.86, height: s * 0.74)
-                .offset(y: s * 0.04)
-            FloatingBits(phase: 0, count: 10, tint: .white)
-            Mascot(game: .maptap, size: s * 0.40).offset(x: -s * 0.25, y: -s * 0.12)
-            Mascot(game: .kabloom, size: s * 0.40).offset(x: s * 0.27, y: -s * 0.15)
-            Mascot(game: .krillion, size: s * 0.52).offset(x: -s * 0.02, y: s * 0.18)
+            WobblyBlob(seed: 4, wobble: 0.05).fill(Palette.butter.opacity(0.35))
+                .frame(width: s * 0.9, height: s * 0.8).offset(x: s * 0.05, y: s * 0.06)
+            FloatingBits(phase: 2, count: 9, tint: .white)
+            // The bubble, drawn twice for a sketchy outline.
+            ZStack {
+                SpeechBubbleShape().fill(.white)
+                SpeechBubbleShape().stroke(outline, style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
+                SpeechBubbleShape().stroke(outline.opacity(0.3), style: StrokeStyle(lineWidth: line * 0.5, lineCap: .round))
+                    .offset(x: s * 0.006, y: -s * 0.005)
+                Face(eyeGap: 30, eyeSize: 22, cheek: Palette.blush)
+                    .scaleEffect(s / 200)
+                    .offset(y: -s * 0.05)
+            }
+            .frame(width: s * 0.66, height: s * 0.62)
+            .offset(x: -s * 0.02, y: s * 0.02)
+            DoodleDie(size: s * 0.2).rotationEffect(.degrees(-14)).offset(x: s * 0.3, y: s * 0.27)
+            DoodleStar().fill(Palette.butter).overlay(DoodleStar().stroke(outline, style: StrokeStyle(lineWidth: line * 0.8, lineJoin: .round)))
+                .frame(width: s * 0.2, height: s * 0.2).rotationEffect(.degrees(12)).offset(x: s * 0.31, y: -s * 0.3)
+            Sparkle().fill(Palette.mint).frame(width: s * 0.1, height: s * 0.1).offset(x: -s * 0.36, y: -s * 0.3)
+            Sparkle().fill(Palette.sky).frame(width: s * 0.07, height: s * 0.07).offset(x: -s * 0.34, y: s * 0.32)
+            Circle().fill(Palette.blush).frame(width: s * 0.05, height: s * 0.05).offset(x: s * 0.12, y: -s * 0.4)
         }
         .frame(width: width, height: height)
     }
