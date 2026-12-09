@@ -168,13 +168,15 @@ struct Capture: Equatable {
     var rounds: [Int]? = nil
     /// Each round's emoji, in order: MapTap "💫🙂😐🤗😨", Krillion's squares, Kabloom's ✅/❌.
     var marks: String? = nil
-    /// MapTap only: each round's city and how far off the guess was, "Tokyo~120|Lima~2300".
+    /// MapTap: each round's city and km off, "Tokyo~120|Lima~2300".
+    /// Krillion: each round's answer and its points, "dolphin~10|Mars~40".
     var guesses: String? = nil
 }
 
-/// A compact list of guesses, "Tokyo~120|Lima~2300" (place, then km off).
+/// A compact list of guesses: "Tokyo~120|Lima~2300" (MapTap: place, km off) or
+/// "dolphin~10|Mars~40" (Krillion: answer, points).
 enum Guesses {
-    static let maxLength = 160
+    static let maxLength = 200
 
     static func encode(_ items: [(place: String, km: Int?)]) -> String? {
         let parts = items.prefix(8).map { item -> String in
@@ -195,9 +197,12 @@ enum Guesses {
     }
 
     /// "Tokyo · 120 km"
-    static func label(_ g: (place: String, km: Int?)) -> String {
-        guard let km = g.km else { return g.place }
-        return km == 0 ? "\(g.place) · spot on" : "\(g.place) · \(km.formatted()) km"
+    static func label(_ g: (place: String, km: Int?), game: Game = .maptap) -> String {
+        guard let n = g.km else { return g.place }
+        switch game {
+        case .krillion: return g.place == "—" ? "— missed" : "\(g.place) · +\(n)"
+        default: return n == 0 ? "\(g.place) · spot on" : "\(g.place) · \(n.formatted()) km"
+        }
     }
 }
 

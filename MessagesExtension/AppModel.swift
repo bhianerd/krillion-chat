@@ -111,7 +111,7 @@ final class AppModel: NSObject, ObservableObject {
         if var capture = current.parse(sharedText) {
             capture.guesses = guesses
             #if DEBUG
-            if capture.guesses == nil, capture.game == .maptap, let sample = debugGuesses { capture.guesses = sample }
+            if capture.guesses == nil, let sample = debugGuesses { capture.guesses = sample }
             #endif
             captured = capture
             testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public) marks=\(capture.marks ?? "-", privacy: .public) guesses=\(capture.guesses ?? "-", privacy: .public)")
@@ -126,8 +126,16 @@ final class AppModel: NSObject, ObservableObject {
 
     func debugFakeShare() {
         let text = sampleShare(for: current)
-        debugGuesses = debugFriend ? "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400"
-                                   : "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900"
+        switch current {
+        case .maptap:
+            debugGuesses = debugFriend ? "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400"
+                                       : "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900"
+        case .krillion:
+            debugGuesses = debugFriend ? "penguin~60|Saturn~25|—~0|lasagna~40|tuba~60|Oslo~25|kiwi~10"
+                                       : "dolphin~10|Mars~10|haiku~40|pizza~10|violin~25|Paris~10|mango~25"
+        case .kabloom:
+            debugGuesses = nil
+        }
         let js = "navigator.clipboard.writeText(\(Self.jsString(text))).catch(function(){})"
         webView.evaluateJavaScript(js) { _, _ in }
         // Also parse directly, in case the page isn't loaded or swallows the clipboard call.
@@ -209,17 +217,35 @@ final class AppModel: NSObject, ObservableObject {
     (function () {
       if (window.__kcHooked) return; window.__kcHooked = true;
       // MapTap keeps each round's city and distance (km) in localStorage; send them along with the result.
+      function clip(v) { return String(v == null ? '' : v).replace(/[|~]/g, ' ').trim().slice(0, 18); }
+      function krillionAnswers() {
+        // Krillion saves today's run as krillion:game:v1 (maybe behind an account prefix):
+        // results[] holds each round's answer and the points it earned.
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (!key || !/krillion:game:v1$/.test(key)) continue;
+          var g = JSON.parse(localStorage.getItem(key) || 'null');
+          var rs = (g && g.results) || [];
+          if (!rs.length) continue;
+          return rs.map(function (r) {
+            var a = clip(r.displayAnswer || r.answer || r.rawAnswer) || '—';
+            return a + '~' + (Number(r.score) || 0);
+          }).join('|').slice(0, 200);
+        }
+        return '';
+      }
       function guesses() {
         try {
+          if (/krillion/.test(location.hostname)) return krillionAnswers();
           if (!/maptap/.test(location.hostname)) return '';
           var h = JSON.parse(localStorage.getItem('maptap_history') || '{}');
           var k = (typeof getTodayKey === 'function') ? getTodayKey() : null;
           var e = (k && h[k]) || h[Object.keys(h).pop()];
           var rd = (e && (e.roundData || e.rounds)) || [];
           return rd.map(function (r) {
-            var n = String(r.cityName || r.targetCity || '').replace(/[|~]/g, ' ').slice(0, 18);
+            var n = clip(r.cityName || r.targetCity);
             var d = Number(r.distance); return isFinite(d) ? n + '~' + Math.round(d) : n;
-          }).join('|').slice(0, 160);
+          }).join('|').slice(0, 200);
         } catch (x) { return ''; }
       }
       function report(t) { try { if (t) window.webkit.messageHandlers.shared.postMessage({ text: String(t), guesses: guesses() }); } catch (e) {} }

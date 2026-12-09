@@ -470,7 +470,7 @@ private struct ScoresView: View {
                                                 .lineLimit(1).minimumScaleFactor(0.7)
                                         }
                                         if done, !Guesses.decode(player.guesses).isEmpty {
-                                            Text(Guesses.decode(player.guesses).map(Guesses.label).joined(separator: "  ·  "))
+                                            Text(Guesses.decode(player.guesses).map { Guesses.label($0, game: game.game) }.joined(separator: "  ·  "))
                                                 .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
