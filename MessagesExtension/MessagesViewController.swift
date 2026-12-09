@@ -65,12 +65,12 @@ final class MessagesViewController: MSMessagesAppViewController {
         // Add to the tapped game if it's the same game and day; otherwise this starts a new one.
         let continuing = tapped?.day == day
         var state = continuing ? tapped! : GameState(game: capture.game, day: day)
-        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds))
+        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks))
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
 
-        let roster = state.ranked.map { "\($0.name):\($0.score)" }.joined(separator: ",")
+        let roster = state.ranked.map { "\($0.name):\($0.score)\($0.marks.map { ":" + $0 } ?? "")" }.joined(separator: ",")
         testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(waiting == 0 ? state.winnerLine : "-", privacy: .public)")
 
         let layout = MSMessageTemplateLayout()

@@ -101,3 +101,10 @@ wins MapTap · Dec 8`. The run streams these with `simctl spawn … log stream` 
 while `simctl io recordVideo` records the clip and a few checkpoint screenshots are saved for the PR.
 This keeps test runs cheap: nobody has to look at every screen to know it worked. The parsers are
 also checked on the Mac against the real share texts above.
+
+## Round emojis (build 3)
+- Each player keeps `rounds` (MapTap per-round scores) and `marks`, a compact string of the share's emoji row (MapTap 💫🙂…, Krillion's coloured squares, Kabloom ✅/❌). Both are optional, so older bubbles still decode.
+- The scores screen shows a chip per round; when 2+ players have played, the best score in each round gets a butter highlight.
+- The bubble card shows the emoji row under each name once everyone has played (up to 3 rows; more rows would crowd the card). While anyone is still waiting, it shows "• • •" so nothing is spoiled.
+- Sample cards: docs/cards/v3-*.png (rendered by scripts/make-icons.sh). Clip: docs/demo-v3.mp4.
+- Verified by a scripted simulator run asserted from the `events` log: Abs captured 664 💫🙂😐🤗😨 → sent waiting=1; Sam captured 712 🎯😐🙂🤩😬 → sent waiting=0, "Sam wins MapTap · Dec 8".
