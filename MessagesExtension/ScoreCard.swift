@@ -51,7 +51,13 @@ enum ScoreCard {
                                     }
                                 }
                                 .frame(width: 32)
-                                Text(player.name).lineLimit(1)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(player.name).lineLimit(1)
+                                    // Each round's emoji, only once everyone has played.
+                                    if done, rows.count <= 3, !player.markList.isEmpty {
+                                        RoundChips(player: player, best: state.bestPerRound, size: 15, showScores: false)
+                                    }
+                                }
                                 Spacer(minLength: 6)
                                 Text(done ? state.game.format(player.score) : "• • •")
                                     .foregroundStyle(done ? Palette.ink : Palette.softInk)
@@ -88,5 +94,42 @@ enum ScoreCard {
             .frame(width: 600, height: 400)
             .environment(\.colorScheme, .light)
         }
+    }
+}
+
+/// One player's rounds: "85💫 68🙂 …" for MapTap, or just the emoji row (Krillion squares, Kabloom marks).
+/// With numbered rounds, the best score of each round across players gets a butter highlight.
+struct RoundChips: View {
+    let player: GameState.Player
+    let best: [Int]
+    var size: CGFloat = 13
+    var showScores = true
+
+    var body: some View {
+        let marks = player.markList
+        let rounds = player.rounds ?? []
+        let count = max(marks.count, rounds.count)
+        HStack(spacing: size * 0.25) {
+            ForEach(0..<count, id: \.self) { i in
+                let score = i < rounds.count ? rounds[i] : nil
+                let top = score != nil && i < best.count && score == best[i]
+                HStack(spacing: 0) {
+                    if showScores, let score { Text("\(score)").font(.system(size: size, weight: .bold, design: .rounded)) }
+                    if i < marks.count { Text(marks[i]).font(.system(size: size)) }
+                }
+                .padding(.horizontal, showScores ? size * 0.25 : 0)
+                .padding(.vertical, showScores ? 1 : 0)
+                .background {
+                    if top && showScores {
+                        Capsule().fill(Palette.butter.opacity(0.85))
+                            .overlay(Capsule().stroke(Palette.ink.opacity(0.4), lineWidth: 1))
+                    }
+                }
+            }
+        }
+        .foregroundStyle(Palette.ink)
+        .accessibilityLabel("Rounds: " + (0..<count).map { i in
+            [i < rounds.count ? "\(rounds[i])" : nil, i < marks.count ? marks[i] : nil].compactMap { $0 }.joined(separator: " ")
+        }.joined(separator: ", "))
     }
 }

@@ -28,19 +28,23 @@ struct IconGen {
             write(art, width: w, height: h, to: "\(stickerDir)/\(name)", renderScale: 1 / scale)
         }
         if let previewDir {
-            for state in sampleStates() {
-                write(ScoreCard.CardView(state: state.0, expected: state.1), width: 1200, height: 800,
-                      to: "\(previewDir)/card-\(state.0.game.rawValue)-\(state.0.players.count)of\(state.1).png", renderScale: 2)
+            for (name, state, expected) in sampleStates() {
+                write(ScoreCard.CardView(state: state, expected: expected), width: 1200, height: 800,
+                      to: "\(previewDir)/\(name).png", renderScale: 2)
             }
         }
     }
 
-    static func sampleStates() -> [(GameState, Int)] {
-        let p = { (id: String, n: String, s: Int) in GameState.Player(id: id, name: n, score: s) }
+    static func sampleStates() -> [(String, GameState, Int)] {
+        let abs = GameState.Player(id: "a", name: "Abs", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨")
+        let sam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 60], marks: "🎯😐🙂🤩😬")
         return [
-            (GameState(game: .krillion, day: "#71", players: [p("a", "Abs", 412)]), 3),
-            (GameState(game: .maptap, day: "December 8", players: [p("a", "Abs", 812), p("b", "Sam", 760)]), 2),
-            (GameState(game: .kabloom, day: "2026-12-08", players: [p("a", "Abs", 5), p("b", "Sam", 6), p("c", "Riya", 6)]), 3),
+            ("v3-maptap-waiting", GameState(game: .maptap, day: "December 8", players: [abs]), 2),
+            ("v3-maptap-done", GameState(game: .maptap, day: "December 8", players: [abs, sam]), 2),
+            ("v3-krillion-done", GameState(game: .krillion, day: "#146", players: [
+                GameState.Player(id: "a", name: "Abs", score: 375, marks: "🟦🟩🟨🟦🟥🟦🟪"),
+                GameState.Player(id: "b", name: "Sam", score: 1042, marks: "🟩🟩🟦🟨🟩🟦🟩")]), 2),
+            ("v3-kabloom-done", GameState(game: .kabloom, day: "2026-12-08", players: [GameState.Player(id: "a", name: "Abs", score: 5, marks: "✅✅❌✅✅❌✅"), GameState.Player(id: "b", name: "Sam", score: 6, marks: "✅✅✅✅❌✅✅"), GameState.Player(id: "c", name: "Riya", score: 6, marks: "✅❌✅✅✅✅✅")]), 3),
         ]
     }
 

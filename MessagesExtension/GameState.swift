@@ -157,6 +157,8 @@ struct Capture: Equatable {
     var day: String?        // nil for a typed-in score
     var score: Int
     var rounds: [Int]? = nil
+    /// Each round's emoji, in order: MapTap "💫🙂😐🤗😨", Krillion's squares, Kabloom's ✅/❌.
+    var marks: String? = nil
 }
 
 /// One chat's game for one day: which game, who has played and what they scored.
@@ -166,6 +168,11 @@ struct GameState: Codable, Equatable {
         var name: String
         var score: Int      // Krillion points, MapTap final score, Kabloom correct answers
         var rounds: [Int]?
+        /// Each round's emoji as one short string (keeps the bubble's link small). Missing in old bubbles.
+        var marks: String?
+
+        /// The emoji one by one.
+        var markList: [String] { (marks ?? "").map(String.init) }
     }
 
     var v = 2
@@ -197,6 +204,16 @@ struct GameState: Codable, Equatable {
         case 0: return title
         case 1: return "\(names[0]) wins \(title)"
         default: return "\(names.dropLast().joined(separator: ", ")) and \(names.last!) tie \(title)"
+        }
+    }
+
+    /// The best score in each round across players (MapTap's numbered rounds), for highlighting.
+    var bestPerRound: [Int] {
+        let all = players.compactMap(\.rounds)
+        guard let n = all.map(\.count).max(), n > 0 else { return [] }
+        return (0..<n).map { i in
+            let vals = all.compactMap { i < $0.count ? $0[i] : nil }
+            return (game.higherIsBetter ? vals.max() : vals.min()) ?? 0
         }
     }
 
@@ -263,7 +280,11 @@ enum ShareParser {
         if let m = match(text, #"Krillion\s+#\s?(\d{1,5})[^\n]*\n[ \t]*([\d,]+)[ \t]*(pts|points|m)?\b"#),
            let dive = Int(m.groups[0]), var score = Int(m.groups[1].replacingOccurrences(of: ",", with: "")) {
             if m.groups.count > 2, m.groups[2].lowercased() == "m" { score /= 10 }
-            return Capture(game: .krillion, day: "#\(dive)", score: score)
+            // The row of coloured squares after the score: one per prompt.
+            let after = String(text[m.range.upperBound...])
+            let row = after.split(separator: "\n").map { emojiOnly(String($0)) }
+                .first { !$0.isEmpty && $0.count <= 12 && $0.count == $0.filter { $0.unicodeScalars.first!.properties.isEmoji }.count }
+            return Capture(game: .krillion, day: "#\(dive)", score: score, marks: row)
         }
         // Older or hand-written shares: "375 pts" or "3,750 m" somewhere, with an optional "#70".
         guard text.range(of: "krillion", options: .caseInsensitive) != nil,
@@ -295,9 +316,13 @@ enum ShareParser {
               let dayNumber = Int(dateMatch.groups[1]), (1...31).contains(dayNumber) else { return nil }
         let month = dateMatch.groups[0].prefix(1).uppercased() + dateMatch.groups[0].dropFirst().lowercased()
         let between = String(text[dateMatch.range.upperBound..<scoreMatch.range.lowerBound])
-        let rounds = allInts(between, #"(\d{1,3})(?=[^\d\s,.])"#)
+        // "85💫 68🙂 65😐 80🤗 47😨": a number, then its emoji.
+        let pairs = allMatches(between, #"(\d{1,3})([^\d\s,.]+)"#)
+        let rounds = pairs.compactMap { Int($0[0]) }
+        let marks = pairs.map { emojiOnly($0[1]) }.joined()
+        let ok = rounds.count == 5
         return Capture(game: .maptap, day: "\(month) \(dayNumber)", score: score,
-                       rounds: rounds.count == 5 ? rounds : nil)
+                       rounds: ok ? rounds : nil, marks: ok && !marks.isEmpty ? marks : nil)
     }
 
     /// Kabloom: seven questions a day. kabloom.io couldn't be opened from the build machine, so
@@ -308,16 +333,36 @@ enum ShareParser {
         guard text.range(of: "kabloom", options: .caseInsensitive) != nil else { return nil }
         let number = firstInt(text, #"#\s?(\d{1,5})"#)
         let day = number.map { "#\($0)" } ?? isoDate(in: text)
-        if let n = firstInt(text, #"\b([0-7])\s*(?:/|out of|of)\s*7\b"#) {
-            return Capture(game: .kabloom, day: day, score: n)
-        }
         let good: Set<Character> = ["✅", "🟩", "💥", "🌋", "🔥", "⭐", "🎉"]
         let bad: Set<Character> = ["❌", "🟥", "⬛", "⬜", "💨", "🫥"]
-        let marks = text.filter { good.contains($0) || bad.contains($0) }
-        if marks.count == 7 {
-            return Capture(game: .kabloom, day: day, score: marks.filter { good.contains($0) }.count)
+        // The line holding exactly seven marks (a "🌋" in the title line doesn't count).
+        var row: String? = nil
+        for line in text.split(separator: "\n") {
+            let found: [Character] = line.filter { (c: Character) -> Bool in good.contains(c) || bad.contains(c) }
+            if found.count == 7 { row = String(found); break }
+        }
+        if let n = firstInt(text, #"\b([0-7])\s*(?:/|out of|of)\s*7\b"#) {
+            return Capture(game: .kabloom, day: day, score: n, marks: row)
+        }
+        if let row {
+            return Capture(game: .kabloom, day: day, score: row.filter { good.contains($0) }.count, marks: row)
         }
         return nil
+    }
+
+    /// Keeps only emoji (drops letters, digits and spaces), e.g. " 💫 " -> "💫".
+    static func emojiOnly(_ s: String) -> String {
+        String(s.filter { ch in
+            guard let first = ch.unicodeScalars.first else { return false }
+            return first.properties.isEmoji && (first.value > 0x238C || ch.unicodeScalars.count > 1)
+        })
+    }
+
+    private static func allMatches(_ text: String, _ pattern: String) -> [[String]] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { m in
+            (1..<m.numberOfRanges).compactMap { Range(m.range(at: $0), in: text).map { String(text[$0]) } }
+        }
     }
 
     private static func isoDate(in text: String) -> String? {

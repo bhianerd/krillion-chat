@@ -102,7 +102,7 @@ final class AppModel: NSObject, ObservableObject {
     fileprivate func received(sharedText: String) {
         if let capture = current.parse(sharedText) {
             captured = capture
-            testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public)")
+            testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public) marks=\(capture.marks ?? "-", privacy: .public)")
         }
     }
 
@@ -110,20 +110,21 @@ final class AppModel: NSObject, ObservableObject {
     /// Debug only: pretend the game's Share button was tapped, by copying a sample result through
     /// the page's own clipboard API, so it goes through the same hook as a real share.
     func debugFakeShare() {
-        let text = Self.sampleShare(for: current)
+        let text = sampleShare(for: current)
         let js = "navigator.clipboard.writeText(\(Self.jsString(text))).catch(function(){})"
         webView.evaluateJavaScript(js) { _, _ in }
         // Also parse directly, in case the page isn't loaded or swallows the clipboard call.
         received(sharedText: text)
     }
 
-    static func sampleShare(for game: Game) -> String {
+    func sampleShare(for game: Game) -> String {
         switch game {
         case .krillion:
             let tiers = (0..<7).map { _ in ["🟦", "🟩", "🟨", "🟪", "🟥"].randomElement()! }.joined()
             return "Krillion #146 🦐\n\(Int.random(in: 120...480))\n\n\(tiers)\n\nhttps://krillion.io"
         case .maptap:
-            // A real MapTap share (Abs's, December 8), dated today.
+            // A real MapTap share (Abs's, December 8), dated today; "Sam" gets a second one.
+            if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .kabloom:
             let n = Int.random(in: 2...7)

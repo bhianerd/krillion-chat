@@ -20,3 +20,5 @@ AuthKey_*
 # Large media / scratch
 *.mp4
 sim.png
+*.mov
+*.sb-*

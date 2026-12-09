@@ -453,8 +453,14 @@ private struct ScoresView: View {
                                         }
                                     }
                                     .frame(width: 26)
-                                    Text(player.id == model.localID ? "\(player.name) (you)" : player.name)
-                                        .font(rounded(17, .bold)).lineLimit(1)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(player.id == model.localID ? "\(player.name) (you)" : player.name)
+                                            .font(rounded(17, .bold)).lineLimit(1)
+                                        if !player.markList.isEmpty || player.rounds != nil {
+                                            RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
+                                                .lineLimit(1).minimumScaleFactor(0.7)
+                                        }
+                                    }
                                     Spacer()
                                     Text(game.game.format(player.score)).font(rounded(17, .heavy))
                                 }
