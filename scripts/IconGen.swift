@@ -41,6 +41,15 @@ struct IconGen {
         return [
             ("v3-maptap-waiting", GameState(game: .maptap, day: "December 8", players: [abs]), 2),
             ("v3-maptap-done", GameState(game: .maptap, day: "December 8", players: [abs, sam]), 2),
+            ("v4-maptap-done-club", {
+                var s = GameState(game: .maptap, day: "December 9", players: [sam, abs])
+                var club = Club(w: "2026-12-07")
+                for (g, d, w) in [(Game.maptap, "December 8", "Sam"), (.krillion, "#146", "Abs"), (.kabloom, "2026-12-08", "Sam"), (.maptap, "December 9", "Sam")] {
+                    club.add(.init(game: g, day: d, winners: [w], players: ["Sam", "Abs"]))
+                }
+                s.club = club
+                return s
+            }(), 2),
             ("v3-krillion-done", GameState(game: .krillion, day: "#146", players: [
                 GameState.Player(id: "a", name: "Abs", score: 375, marks: "🟦🟩🟨🟦🟥🟦🟪"),
                 GameState.Player(id: "b", name: "Sam", score: 1042, marks: "🟩🟩🟦🟨🟩🟦🟩")]), 2),

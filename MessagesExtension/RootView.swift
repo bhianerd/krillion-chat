@@ -21,6 +21,8 @@ struct RootView: View {
                 ScoresView(model: model)
             case .home:
                 HomeView(model: model)
+            case .club:
+                ClubView(model: model)
             }
         }
         .foregroundStyle(Palette.ink)
@@ -89,6 +91,13 @@ private struct HomeView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Sparkle().fill(Palette.butter).frame(width: 14, height: 14)
                 Spacer(minLength: 4)
+                Button { model.showClub() } label: {
+                    Text("🏆").font(.system(size: expanded ? 20 : 16))
+                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
+                        .background(Circle().fill(Palette.butter.opacity(0.6)))
+                }
+                .buttonStyle(SquishStyle())
+                .accessibilityLabel("Club leaderboard")
                 TextField("Your name", text: $model.name)
                     .focused($nameFocused)
                     .autocorrectionDisabled()
@@ -460,6 +469,11 @@ private struct ScoresView: View {
                                             RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
                                                 .lineLimit(1).minimumScaleFactor(0.7)
                                         }
+                                        if done, !Guesses.decode(player.guesses).isEmpty {
+                                            Text(Guesses.decode(player.guesses).map(Guesses.label).joined(separator: "  ·  "))
+                                                .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
                                     }
                                     Spacer()
                                     Text(game.game.format(player.score)).font(rounded(17, .heavy))
@@ -471,9 +485,17 @@ private struct ScoresView: View {
                                 WaitingRow(seed: Double(i))
                             }
                         }
-                        Button { model.goHome() } label: { Label("Play another game", systemImage: "sparkles") }
-                            .buttonStyle(PillStyle(fill: game.game.tint))
-                            .padding(.top, 4)
+                        if !done, game.players.contains(where: { $0.guesses != nil }) {
+                            Text("🤫 Guesses are revealed once everyone has played")
+                                .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+                        }
+                        HStack(spacing: 10) {
+                            Button { model.goHome() } label: { Label("Play another", systemImage: "sparkles") }
+                                .buttonStyle(PillStyle(fill: game.game.tint))
+                            Button { model.showClub() } label: { Label("Leaderboard", systemImage: "trophy.fill") }
+                                .buttonStyle(PillStyle(fill: Palette.butter))
+                        }
+                        .padding(.top, 4)
                     }
                     .padding(16)
                     .frame(maxWidth: 520)
@@ -481,6 +503,79 @@ private struct ScoresView: View {
                 }
                 if done { Confetti().allowsHitTesting(false) }
             }
+        }
+    }
+}
+
+// MARK: - Club: this week's leaderboard for this chat
+
+private struct ClubView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let saved = model.club
+        let table = saved?.club.standings ?? []
+        let leaders = Set((saved?.club.leaders ?? []).map(\.name))
+        let days = Club.daysUntilReset()
+        ScrollView {
+            VStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    Text("🏆").font(.system(size: 44))
+                        .rotationEffect(.degrees(-8))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Club Leaderboard").font(rounded(24, .heavy))
+                        Text("This week · resets in \(days) day\(days == 1 ? "" : "s")")
+                            .font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
+                    }
+                    Spacer()
+                }
+                if let last = saved?.lastChampion {
+                    Text("Last week: \(last) 👑")
+                        .font(rounded(14, .bold))
+                        .padding(.vertical, 6).padding(.horizontal, 12)
+                        .background(DoodleCard(fill: Palette.butter.opacity(0.5), seed: 3, corner: 14))
+                }
+                if table.isEmpty {
+                    VStack(spacing: 6) {
+                        Text("No winners yet this week").font(rounded(17, .bold))
+                        Text("Finish a game with everyone in this chat and the wins land here.")
+                            .font(rounded(13)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity)
+                    .background(DoodleCard(fill: .white.opacity(0.7), seed: 5, corner: 18))
+                } else {
+                    VStack(spacing: 6) {
+                        ForEach(Array(table.enumerated()), id: \.element.name) { index, row in
+                            HStack(spacing: 10) {
+                                Text(leaders.contains(row.name) ? "🏆" : "\(index + 1)")
+                                    .font(rounded(17, .heavy)).foregroundStyle(Palette.softInk)
+                                    .frame(width: 28)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.name).font(rounded(17, .bold)).lineLimit(1)
+                                    Text(Game.allCases.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
+                                        .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+                                }
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 0) {
+                                    Text("\(row.wins)").font(rounded(22, .heavy))
+                                    Text("win\(row.wins == 1 ? "" : "s") · \(row.played) played")
+                                        .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                                }
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(DoodleCard(fill: (leaders.contains(row.name) ? Palette.butter.opacity(0.45) : .white.opacity(0.75)),
+                                                   seed: Double(index), corner: 18))
+                        }
+                    }
+                }
+                Button { model.goHome() } label: { Label("Pick a game", systemImage: "sparkles") }
+                    .buttonStyle(PillStyle(fill: Palette.lavender))
+                    .padding(.top, 4)
+            }
+            .padding(16)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
     }
 }

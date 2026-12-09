@@ -47,11 +47,46 @@ final class MessagesViewController: MSMessagesAppViewController {
         model.presentationStyle = presentationStyle
     }
 
+    override func didTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
+        super.didTransition(to: presentationStyle)
+        // A drag inside the game page (e.g. spinning MapTap's globe) gets read by Messages as
+        // "pull the sheet down". If we were mid-game and the drag started in the page, put it back.
+        if presentationStyle == .compact, model.screen == .playing,
+           let drag = model.lastDragInPage, Date().timeIntervalSince(drag) < 1.5 {
+            testLog.notice("collapse from in-game drag; re-expanding")
+            requestPresentationStyle(.expanded)
+        }
+    }
+
     private func load(_ conversation: MSConversation, message: MSMessage?) {
         model.deviceID = conversation.localParticipantIdentifier.uuidString
         model.chatSize = conversation.remoteParticipantIdentifiers.count + 1
-        model.showGame(message?.url.flatMap(GameLink.state(from:)))
+        let state = message?.url.flatMap(GameLink.state(from:))
+        loadClub(conversation, opened: state)
+        model.showGame(state)
         if message != nil && model.screen == .scores { requestPresentationStyle(.expanded) }
+    }
+
+    // MARK: - Club leaderboard
+
+    private func loadClub(_ conversation: MSConversation, opened state: GameState?) {
+        let store = ClubStore(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
+                                                     remote: conversation.remoteParticipantIdentifiers))
+        model.clubStore = store
+        var saved = store.load()
+        if let state {
+            if let club = state.club { saved = store.merge(club) }
+            if state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0 {
+                saved = store.add(Club.Result(state: state))
+            }
+        }
+        model.club = saved
+        logClub(saved)
+    }
+
+    private func logClub(_ saved: ClubStore.Saved) {
+        let table = saved.club.standings.map { "\($0.name):\($0.wins)/\($0.played)" }.joined(separator: ",")
+        testLog.notice("club week=\(saved.club.w, privacy: .public) games=\(saved.club.r.count, privacy: .public) table=\(table, privacy: .public) headline=\(saved.club.headline ?? "-", privacy: .public) last=\(saved.lastChampion ?? "-", privacy: .public)")
     }
 
     // MARK: - Sending
@@ -65,10 +100,18 @@ final class MessagesViewController: MSMessagesAppViewController {
         // Add to the tapped game if it's the same game and day; otherwise this starts a new one.
         let continuing = tapped?.day == day
         var state = continuing ? tapped! : GameState(game: capture.game, day: day)
-        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks))
+        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses))
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
+
+        // Carry this week's leaderboard (with this game, once it's finished) in the bubble.
+        if let store = model.clubStore {
+            let saved = waiting == 0 ? store.add(Club.Result(state: state)) : store.load()
+            state.club = saved.club
+            model.club = saved
+            logClub(saved)
+        }
 
         let roster = state.ranked.map { "\($0.name):\($0.score)\($0.marks.map { ":" + $0 } ?? "")" }.joined(separator: ",")
         testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(waiting == 0 ? state.winnerLine : "-", privacy: .public)")
@@ -77,7 +120,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         layout.image = ScoreCard.image(state: state, expected: expected)
         if waiting == 0 {
             layout.caption = state.winnerLine
-            layout.subcaption = "Tap to see everyone's scores"
+            layout.subcaption = state.club?.headline.map { "🏆 \($0) · tap for scores" } ?? "Tap to see everyone's scores"
         } else {
             layout.caption = "\(state.title) · \(state.players.count) of \(expected) played"
             layout.subcaption = "Haven't played? Tap to take your turn"

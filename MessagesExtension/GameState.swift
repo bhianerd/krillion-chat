@@ -3,6 +3,15 @@ import SwiftUI
 
 /// The daily games the club can play. Each one runs on its own website inside the app.
 enum Game: String, Codable, CaseIterable, Identifiable {
+    /// A one-glyph badge for tight spots (the leaderboard).
+    var emoji: String {
+        switch self {
+        case .krillion: return "🦐"
+        case .maptap: return "🌍"
+        case .kabloom: return "🌋"
+        }
+    }
+
     case krillion, maptap, kabloom
 
     var id: String { rawValue }
@@ -159,6 +168,37 @@ struct Capture: Equatable {
     var rounds: [Int]? = nil
     /// Each round's emoji, in order: MapTap "💫🙂😐🤗😨", Krillion's squares, Kabloom's ✅/❌.
     var marks: String? = nil
+    /// MapTap only: each round's city and how far off the guess was, "Tokyo~120|Lima~2300".
+    var guesses: String? = nil
+}
+
+/// A compact list of guesses, "Tokyo~120|Lima~2300" (place, then km off).
+enum Guesses {
+    static let maxLength = 160
+
+    static func encode(_ items: [(place: String, km: Int?)]) -> String? {
+        let parts = items.prefix(8).map { item -> String in
+            let place = String(item.place.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: "~", with: "-").prefix(18))
+                .trimmingCharacters(in: .whitespaces)
+            return item.km.map { "\(place)~\($0)" } ?? place
+        }
+        let joined = parts.joined(separator: "|")
+        return joined.isEmpty ? nil : String(joined.prefix(maxLength))
+    }
+
+    static func decode(_ s: String?) -> [(place: String, km: Int?)] {
+        guard let s, !s.isEmpty else { return [] }
+        return s.split(separator: "|").map { part in
+            let bits = part.split(separator: "~", maxSplits: 1).map(String.init)
+            return (bits[0], bits.count > 1 ? Int(bits[1]) : nil)
+        }
+    }
+
+    /// "Tokyo · 120 km"
+    static func label(_ g: (place: String, km: Int?)) -> String {
+        guard let km = g.km else { return g.place }
+        return km == 0 ? "\(g.place) · spot on" : "\(g.place) · \(km.formatted()) km"
+    }
 }
 
 /// One chat's game for one day: which game, who has played and what they scored.
@@ -170,6 +210,8 @@ struct GameState: Codable, Equatable {
         var rounds: [Int]?
         /// Each round's emoji as one short string (keeps the bubble's link small). Missing in old bubbles.
         var marks: String?
+        /// MapTap guesses (see `Guesses`). Shown only once everyone has played.
+        var guesses: String?
 
         /// The emoji one by one.
         var markList: [String] { (marks ?? "").map(String.init) }
@@ -180,6 +222,8 @@ struct GameState: Codable, Equatable {
     /// "#70" when the game has a number, otherwise a date ("December 7" or "2026-12-07").
     var day: String
     var players: [Player] = []
+    /// This week's club leaderboard, carried along so everyone's copy catches up.
+    var club: Club?
 
     var title: String { game.title(day: day) }
 
@@ -242,6 +286,7 @@ struct GameState: Codable, Equatable {
         game = try c.decodeIfPresent(Game.self, forKey: .game) ?? .krillion
         day = try c.decode(String.self, forKey: .day)
         players = try c.decodeIfPresent([Player].self, forKey: .players) ?? []
+        club = try? c.decodeIfPresent(Club.self, forKey: .club)
     }
 
     // MARK: URL-safe encoding

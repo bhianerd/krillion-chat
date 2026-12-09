@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores }
+    enum Screen { case home, playing, scores, club }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -24,6 +24,9 @@ final class AppModel: NSObject, ObservableObject {
     /// This device's id in the current chat, and how many people are in it (including you).
     @Published var deviceID = ""
     @Published var chatSize = 2
+    /// This chat's weekly leaderboard on this device.
+    @Published var club: ClubStore.Saved?
+    var clubStore: ClubStore?
 
     /// The score the game shared or copied at the end of a round, waiting to be sent.
     @Published var captured: Capture?
@@ -89,6 +92,11 @@ final class AppModel: NSObject, ObservableObject {
         screen = .home
     }
 
+    func showClub() {
+        screen = .club
+        requestStyle(.expanded)
+    }
+
     func close() {
         screen = hasPlayedThisGame ? .scores : .home
         requestStyle(.compact)
@@ -99,18 +107,27 @@ final class AppModel: NSObject, ObservableObject {
         sendScore(capture)
     }
 
-    fileprivate func received(sharedText: String) {
-        if let capture = current.parse(sharedText) {
+    fileprivate func received(sharedText: String, guesses: String? = nil) {
+        if var capture = current.parse(sharedText) {
+            capture.guesses = guesses
+            #if DEBUG
+            if capture.guesses == nil, capture.game == .maptap, let sample = debugGuesses { capture.guesses = sample }
+            #endif
             captured = capture
-            testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public) marks=\(capture.marks ?? "-", privacy: .public)")
+            testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public) marks=\(capture.marks ?? "-", privacy: .public) guesses=\(capture.guesses ?? "-", privacy: .public)")
         }
     }
 
     #if DEBUG
     /// Debug only: pretend the game's Share button was tapped, by copying a sample result through
     /// the page's own clipboard API, so it goes through the same hook as a real share.
+    /// Sample MapTap guesses for the fake share (a real page only has them after a real game).
+    private var debugGuesses: String?
+
     func debugFakeShare() {
         let text = sampleShare(for: current)
+        debugGuesses = debugFriend ? "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400"
+                                   : "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900"
         let js = "navigator.clipboard.writeText(\(Self.jsString(text))).catch(function(){})"
         webView.evaluateJavaScript(js) { _, _ in }
         // Also parse directly, in case the page isn't loaded or swallows the clipboard call.
@@ -139,6 +156,9 @@ final class AppModel: NSObject, ObservableObject {
     }
     #endif
 
+    /// When the player last dragged inside the game page.
+    private(set) var lastDragInPage: Date?
+
     private func makeWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
@@ -153,6 +173,19 @@ final class AppModel: NSObject, ObservableObject {
         view.navigationDelegate = self
         view.uiDelegate = self
         view.isOpaque = false
+        // Keep drags inside the game: without this, a drag on a page that doesn't scroll
+        // (MapTap's globe) is taken by Messages and collapses the sheet / moves the chat.
+        // Messages treats a downward drag on the sheet as "collapse", even when the drag is
+        // meant for the game (MapTap's globe). We note when a drag starts in the page so the
+        // view controller can undo that collapse (see MessagesViewController.didTransition).
+        view.scrollView.bounces = false
+        let hold = UIPanGestureRecognizer(target: self, action: #selector(heldDrag(_:)))
+        hold.cancelsTouchesInView = false
+        hold.delaysTouchesEnded = false
+        hold.delaysTouchesBegan = false
+        hold.delegate = self
+        view.addGestureRecognizer(hold)
+        view.configuration.userContentController.addUserScript(WKUserScript(source: Self.noOverscrollScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         view.backgroundColor = UIColor(red: 1.0, green: 0.97, blue: 0.96, alpha: 1)
         #if DEBUG
         if #available(iOS 16.4, *) { view.isInspectable = true }
@@ -164,10 +197,32 @@ final class AppModel: NSObject, ObservableObject {
         return view
     }
 
+    @objc private func heldDrag(_ g: UIPanGestureRecognizer) {
+        if g.state == .began || g.state == .changed { lastDragInPage = Date() }
+    }
+
+    private static let noOverscrollScript = """
+    (function(){var s=document.createElement('style');s.textContent='html,body{overscroll-behavior:none !important;}';(document.head||document.documentElement).appendChild(s);})();
+    """
+
     private static let shareHookScript = """
     (function () {
       if (window.__kcHooked) return; window.__kcHooked = true;
-      function report(t) { try { if (t) window.webkit.messageHandlers.shared.postMessage(String(t)); } catch (e) {} }
+      // MapTap keeps each round's city and distance (km) in localStorage; send them along with the result.
+      function guesses() {
+        try {
+          if (!/maptap/.test(location.hostname)) return '';
+          var h = JSON.parse(localStorage.getItem('maptap_history') || '{}');
+          var k = (typeof getTodayKey === 'function') ? getTodayKey() : null;
+          var e = (k && h[k]) || h[Object.keys(h).pop()];
+          var rd = (e && (e.roundData || e.rounds)) || [];
+          return rd.map(function (r) {
+            var n = String(r.cityName || r.targetCity || '').replace(/[|~]/g, ' ').slice(0, 18);
+            var d = Number(r.distance); return isFinite(d) ? n + '~' + Math.round(d) : n;
+          }).join('|').slice(0, 160);
+        } catch (x) { return ''; }
+      }
+      function report(t) { try { if (t) window.webkit.messageHandlers.shared.postMessage({ text: String(t), guesses: guesses() }); } catch (e) {} }
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           var write = navigator.clipboard.writeText.bind(navigator.clipboard);
@@ -203,8 +258,10 @@ final class AppModel: NSObject, ObservableObject {
 
 extension AppModel: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let text = message.body as? String else { return }
-        received(sharedText: text)
+        if let text = message.body as? String { return received(sharedText: text) }
+        guard let body = message.body as? [String: Any], let text = body["text"] as? String else { return }
+        let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        received(sharedText: text, guesses: guesses)
     }
 }
 
@@ -246,4 +303,9 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(controller, didReceive: message)
     }
+}
+
+extension AppModel: UIGestureRecognizerDelegate {
+    // Let the page's own gestures (globe drag, scrolling) run alongside our drag claim.
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

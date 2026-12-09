@@ -82,7 +82,12 @@ enum ScoreCard {
                         Spacer(minLength: 0)
                         HStack(spacing: 6) {
                             Sparkle().fill(Palette.butter).frame(width: 16, height: 16)
-                            Text("Daily Doodle Club").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                            if waiting == 0, let headline = state.club?.headline {
+                                Text("🏆 \(headline)").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                                    .lineLimit(1).minimumScaleFactor(0.6)
+                            } else {
+                                Text("Daily Doodle Club").font(font(18, .bold)).foregroundStyle(Palette.softInk)
+                            }
                         }
                     }
                     .padding(.top, 22)
