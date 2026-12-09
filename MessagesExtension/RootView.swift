@@ -452,34 +452,8 @@ private struct ScoresView: View {
                         }
                         VStack(spacing: 6) {
                             ForEach(Array(game.ranked.enumerated()), id: \.element.id) { index, player in
-                                HStack(spacing: 8) {
-                                    Group {
-                                        if done && winners.contains(player.id) {
-                                            Image(systemName: "crown.fill").foregroundStyle(Palette.butter)
-                                                .shadow(color: Palette.ink.opacity(0.3), radius: 0, x: 1, y: 1)
-                                        } else {
-                                            Text("\(index + 1)").font(rounded(15, .heavy)).foregroundStyle(Palette.softInk)
-                                        }
-                                    }
-                                    .frame(width: 26)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(player.id == model.localID ? "\(player.name) (you)" : player.name)
-                                            .font(rounded(17, .bold)).lineLimit(1)
-                                        if !player.markList.isEmpty || player.rounds != nil {
-                                            RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
-                                                .lineLimit(1).minimumScaleFactor(0.7)
-                                        }
-                                        if done, !Guesses.decode(player.guesses).isEmpty {
-                                            Text(Guesses.decode(player.guesses).map { Guesses.label($0, game: game.game) }.joined(separator: "  ·  "))
-                                                .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
-                                    }
-                                    Spacer()
-                                    Text(game.game.format(player.score)).font(rounded(17, .heavy))
-                                }
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))
+                                PlayerScoreRow(game: game, player: player, index: index, done: done,
+                                               isWinner: winners.contains(player.id), isYou: player.id == model.localID)
                             }
                             ForEach(0..<min(waiting, 6), id: \.self) { i in
                                 WaitingRow(seed: Double(i))
