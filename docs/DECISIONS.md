@@ -38,7 +38,7 @@ three games (it mentions Krillion, Kabloom or MapTap's "Final score") skips the 
 so the sheet doesn't cover the Send button. The manual "Enter score" fallback stays for every game.
 
 **Krillion: read from krillion.io's own share code.** The daily share is "Krillion #146 🦐", then
-the score in points on its own line, a blank line, seven tier squares, and optionally
+the score in points on its own line, a blank line, seven tier emoji (🫧 Plankton 10, 🤡 Too Clever 15, 🐟 Schooler 30, 🦑 Rare 60, 🏮 Deep Cut 85, 🌟 One in a Krillion 100, ⬛ miss), and optionally
 "https://krillion.io". The bare number is points (the site shows it as −3,750 m). Archive
 ("Krillion ⟲ #12"), Shuffle and Unlimited shares are ignored because they aren't the daily dive.
 The old "375 pts" / "3,750 m" forms still work as a fallback. Krillion's Copy button copies
@@ -103,7 +103,7 @@ This keeps test runs cheap: nobody has to look at every screen to know it worked
 also checked on the Mac against the real share texts above.
 
 ## Round emojis (build 3)
-- Each player keeps `rounds` (MapTap per-round scores) and `marks`, a compact string of the share's emoji row (MapTap 💫🙂…, Krillion's coloured squares, Kabloom ✅/❌). Both are optional, so older bubbles still decode.
+- Each player keeps `rounds` (MapTap per-round scores) and `marks`, a compact string of the share's emoji row (MapTap 💫🙂…, Krillion's tier creatures 🫧🤡🐟🦑🏮🌟⬛, Kabloom ✅/❌). Both are optional, so older bubbles still decode.
 - The scores screen shows a chip per round; when 2+ players have played, the best score in each round gets a butter highlight.
 - The bubble card shows the emoji row under each name once everyone has played (up to 3 rows; more rows would crowd the card). While anyone is still waiting, it shows "• • •" so nothing is spoiled.
 - Sample cards: docs/cards/v3-*.png (rendered by scripts/make-icons.sh). Clip: docs/demo-v3.mp4.

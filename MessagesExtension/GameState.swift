@@ -166,7 +166,7 @@ struct Capture: Equatable {
     var day: String?        // nil for a typed-in score
     var score: Int
     var rounds: [Int]? = nil
-    /// Each round's emoji, in order: MapTap "💫🙂😐🤗😨", Krillion's squares, Kabloom's ✅/❌.
+    /// Each round's emoji, in order: MapTap "💫🙂😐🤗😨", Krillion's tier creatures "🫧🐟🦑…", Kabloom's ✅/❌.
     var marks: String? = nil
     /// MapTap: each round's city and km off, "Tokyo~120|Lima~2300".
     /// Krillion: each round's answer and its points, "dolphin~10|Mars~40".
@@ -320,7 +320,7 @@ enum ShareParser {
     ///     Krillion #146 🦐
     ///     375
     ///
-    ///     🟦🟩🟨🟦🟥🟦🟪
+    ///     🫧🐟🦑🫧🤡🐟🌟            (one tier emoji per round: 🫧 🤡 🐟 🦑 🏮 🌟, ⬛ = miss)
     ///
     ///     https://krillion.io        (only with the "share link" setting)
     ///

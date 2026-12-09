@@ -33,7 +33,7 @@ struct IconGen {
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
             for (name, state, expected) in scoresScreens() {
-                write(ScoresPreview(state: state, expected: expected), width: 804, height: 840,
+                write(ScoresPreview(state: state, expected: expected), width: 804, height: 1040,
                       to: "\(previewDir)/../screens/\(name).png", renderScale: 2)
             }
         }
@@ -72,20 +72,25 @@ struct IconGen {
                 Spacer(minLength: 0)
             }
             .padding(18)
-            .frame(width: 402, height: 420)
+            .frame(width: 402, height: 520)
             .background(LinearGradient(colors: state.game.wash, startPoint: .top, endPoint: .bottom))
             .foregroundStyle(Palette.ink)
         }
     }
 
     static func scoresScreens() -> [(String, GameState, Int)] {
-        let abs = GameState.Player(id: "a", name: "Abs", score: 226, marks: "🟦🟦🟨🟦🟩🟦🟨",
-                                   guesses: "Dolphin~10|Mars~10|Haiku~40|Pizza~10|Violin~25|Paris~10|Mango~25")
-        let sam = GameState.Player(id: "b", name: "Sam", score: 255, marks: "🟪🟨⬛🟨🟪🟩🟦",
-                                   guesses: "Penguin~60|Saturn~25|—~0|Lasagna~40|Tuba~60|Oslo~25|Kiwi~10")
+        let abs = GameState.Player(id: "a", name: "Abs", score: 255, marks: "🫧🐟🦑🫧🤡🐟🌟",
+                                   guesses: "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100")
+        let sam = GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟",
+                                   guesses: "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30")
+        let mAbs = GameState.Player(id: "a", name: "Abs", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨",
+                                    guesses: "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900")
+        let mSam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 60], marks: "🎯😐🙂🤩😬",
+                                    guesses: "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400")
         return [
-            ("v4-krillion-hidden", GameState(game: .krillion, day: "#147", players: [abs]), 2),
-            ("v4-krillion-answers", GameState(game: .krillion, day: "#147", players: [abs, sam]), 2),
+            ("v5-krillion-hidden", GameState(game: .krillion, day: "#147", players: [abs]), 2),
+            ("v5-krillion-answers", GameState(game: .krillion, day: "#147", players: [abs, sam]), 2),
+            ("v5-maptap-answers", GameState(game: .maptap, day: "December 9", players: [mAbs, mSam]), 2),
         ]
     }
 
@@ -104,9 +109,9 @@ struct IconGen {
                 s.club = club
                 return s
             }(), 2),
-            ("v3-krillion-done", GameState(game: .krillion, day: "#146", players: [
-                GameState.Player(id: "a", name: "Abs", score: 375, marks: "🟦🟩🟨🟦🟥🟦🟪"),
-                GameState.Player(id: "b", name: "Sam", score: 1042, marks: "🟩🟩🟦🟨🟩🟦🟩")]), 2),
+            ("v5-krillion-card", GameState(game: .krillion, day: "#146", players: [
+                GameState.Player(id: "a", name: "Abs", score: 255, marks: "🫧🐟🦑🫧🤡🐟🌟"),
+                GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟")]), 2),
             ("v3-kabloom-done", GameState(game: .kabloom, day: "2026-12-08", players: [GameState.Player(id: "a", name: "Abs", score: 5, marks: "✅✅❌✅✅❌✅"), GameState.Player(id: "b", name: "Sam", score: 6, marks: "✅✅✅✅❌✅✅"), GameState.Player(id: "c", name: "Riya", score: 6, marks: "✅❌✅✅✅✅✅")]), 3),
         ]
     }
