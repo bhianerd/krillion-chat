@@ -31,6 +31,10 @@ check(log.playedToday(.krillion, by: "me") == nil, "Krillion's new puzzle opens 
 clock = clock.addingTimeInterval(86_400)
 check(log.record(p("me", 70), game: .maptap, day: "December 11", opened: nil).players.map(\.score) == [70], "a new day starts fresh")
 
+defaults.set(Data("not json".utf8), forKey: "games.broken")
+let broken = GameLog(chatKey: "broken", defaults: defaults, now: { clock })
+check(broken.playedToday(.maptap, by: "me") == nil && broken.record(p("me", 5), game: .maptap, day: "December 11", opened: nil).players.count == 1, "damaged saved games don't break anything")
+
 // Krillion: what the player typed. Field names are from krillion.io's own save-file check.
 let js = JSContext()!
 js.evaluateScript("""

@@ -124,3 +124,8 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Krillion's "today" follows New York midnight, like the site.
 - Krillion chips show `rawAnswer` (typed). The site doesn't save tries it turns down, so the page script notes them as the site answers. Up to 3 per round show crossed out on the scores screen, once everyone has played. They're dropped first if a bubble's link gets too long.
 - `scripts/test.sh` runs the logic tests on the Mac without a simulator.
+
+## Build 7 (1.1.0): loading
+- "Loaded" means the game's text is on screen. WebKit's own loading flag also waits for ads and trackers, and Krillion's ad scripts sometimes kept it on.
+- If nothing shows in 10 seconds, a card offers Try again and Open in Safari. A page iOS shuts down is loaded again.
+- From here on: semantic versions, CHANGELOG.md, and a git tag for each uploaded build.

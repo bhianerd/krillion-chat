@@ -16,6 +16,10 @@ final class AppModel: NSObject, ObservableObject {
     @Published var isLoading = false
     /// Set when the game's site can't be reached, so the page shows a friendly retry card.
     @Published var loadFailed = false
+    /// Set when the game still isn't on screen after a while.
+    @Published var loadStalled = false
+    private var pageReady = false
+    private var watchdog: Task<Void, Never>?
 
     /// The game in the bubble that was tapped, if any.
     @Published var game: GameState?
@@ -94,14 +98,38 @@ final class AppModel: NSObject, ObservableObject {
         if current != game { captured = nil }
         current = game
         screen = .playing
-        if webView.url.map(game.isOwn) != true || loadFailed { reload() }
+        if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
         requestStyle(.expanded)
     }
 
     func reload() {
         loadFailed = false
+        webView.stopLoading()
+        startWatchdog()
         webView.load(URLRequest(url: current.home))
     }
+
+    /// Gives the page 10 seconds to appear before offering to try again.
+    private func startWatchdog() {
+        pageReady = false
+        loadStalled = false
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard !Task.isCancelled, let self, !self.pageReady, !self.loadFailed else { return }
+            testLog.notice("load stalled game=\(self.current.rawValue, privacy: .public)")
+            self.loadStalled = true
+        }
+    }
+
+    fileprivate func pageIsReady() {
+        pageReady = true
+        loadStalled = false
+        isLoading = false
+        watchdog?.cancel()
+    }
+
+    func openInSafari() { openExternally(current.home) }
 
     func goHome() {
         screen = .home
@@ -210,13 +238,17 @@ final class AppModel: NSObject, ObservableObject {
         hold.delegate = self
         view.addGestureRecognizer(hold)
         view.configuration.userContentController.addUserScript(WKUserScript(source: Self.noOverscrollScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: PageReady.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         view.backgroundColor = UIColor(red: 1.0, green: 0.97, blue: 0.96, alpha: 1)
         #if DEBUG
         if #available(iOS 16.4, *) { view.isInspectable = true }
         #endif
         loadingObservation = view.observe(\.isLoading, options: [.new]) { [weak self] view, _ in
             let loading = view.isLoading
-            Task { @MainActor in self?.isLoading = loading }
+            Task { @MainActor in
+                guard let self else { return }
+                self.isLoading = loading && !self.pageReady
+            }
         }
         return view
     }
@@ -253,10 +285,13 @@ final class AppModel: NSObject, ObservableObject {
         if (/krillion/.test(location.hostname) && window.fetch) {
           var realFetch = window.fetch;
           window.fetch = function (u, o) {
-            var sent = realFetch.apply(this, arguments);
-            if (isSubmit(u && u.url || u, o)) {
-              sent.then(function (r) { if (r.ok) r.clone().json().then(function (d) { noteTry(o, d); }).catch(function () {}); }, function () {});
-            }
+            // The game's request always goes out untouched; only then do we look at it.
+            var sent = realFetch.apply(window, arguments);
+            try {
+              if (isSubmit(u && u.url || u, o)) {
+                sent.then(function (r) { if (r.ok) return r.clone().json().then(function (d) { noteTry(o, d); }); }).catch(function () {});
+              }
+            } catch (e) {}
             return sent;
           };
         }
@@ -298,7 +333,9 @@ final class AppModel: NSObject, ObservableObject {
 extension AppModel: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         if let text = message.body as? String { return received(sharedText: text) }
-        guard let body = message.body as? [String: Any], let text = body["text"] as? String else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        if body["ready"] != nil { return pageIsReady() }
+        guard let text = body["text"] as? String else { return }
         let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         received(sharedText: text, guesses: guesses)
     }
@@ -306,7 +343,26 @@ extension AppModel: WKScriptMessageHandler {
 
 extension AppModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if (error as NSError).code != NSURLErrorCancelled { loadFailed = true }
+        // A navigation that was replaced or called off leaves the page as it was.
+        let code = (error as NSError).code
+        if code == NSURLErrorCancelled { return }
+        if code == 102 { return pageIsReady() }   // WebKit: handed off elsewhere (e.g. to Safari)
+        watchdog?.cancel()
+        loadFailed = true
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        startWatchdog()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageIsReady()
+    }
+
+    /// iOS shut the page down (usually to save memory): load it again rather than leave it blank.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        testLog.notice("page was shut down; loading again")
+        if screen == .playing { reload() } else { loadFailed = true }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

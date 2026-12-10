@@ -266,7 +266,7 @@ private struct PlayView: View {
             WebViewContainer(webView: model.webView)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay {
-                    if model.loadFailed { LoadFailedView(model: model) }
+                    if model.loadFailed || model.loadStalled { LoadFailedView(model: model) }
                 }
         }
         .alert("Send your \(game.name) score", isPresented: $askingForScore) {
@@ -396,12 +396,16 @@ private struct LoadFailedView: View {
             FloatingBits(phase: 3, count: 10)
             VStack(spacing: 14) {
                 BouncyMascot(game: game, size: 120)
-                Text("Couldn't reach \(game.host)").font(rounded(20, .heavy))
+                Text(model.loadFailed ? "Couldn't reach \(game.host)" : "Taking a while…").font(rounded(20, .heavy))
                 Text("Check your connection and try again. Already played? Tap Enter score.")
                     .font(rounded(14, .medium)).foregroundStyle(Palette.softInk)
                     .multilineTextAlignment(.center)
-                Button { model.reload() } label: { Label("Try again", systemImage: "arrow.clockwise") }
-                    .buttonStyle(PillStyle(fill: game.tint))
+                HStack(spacing: 10) {
+                    Button { model.reload() } label: { Label("Try again", systemImage: "arrow.clockwise") }
+                        .buttonStyle(PillStyle(fill: game.tint))
+                    Button { model.openInSafari() } label: { Label("Open in Safari", systemImage: "safari") }
+                        .buttonStyle(PillStyle(fill: .white))
+                }
             }
             .padding(30)
         }
