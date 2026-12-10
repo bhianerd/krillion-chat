@@ -155,7 +155,7 @@ struct IconGen {
             ("v5-krillion-card", GameState(game: .krillion, day: "#146", players: [
                 GameState.Player(id: "a", name: "Abs", score: 255, marks: "🫧🐟🦑🫧🤡🐟🌟"),
                 GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟")]), 2),
-            ("v3-kabloom-done", GameState(game: .kabloom, day: "2026-12-08", players: [GameState.Player(id: "a", name: "Abs", score: 5, marks: "✅✅❌✅✅❌✅"), GameState.Player(id: "b", name: "Sam", score: 6, marks: "✅✅✅✅❌✅✅"), GameState.Player(id: "c", name: "Riya", score: 6, marks: "✅❌✅✅✅✅✅")]), 3),
+            ("v3-kabloom-done", GameState(game: .kabloom, day: "2026-12-08", players: [GameState.Player(id: "a", name: "Abs", score: 5, marks: "✅✅❌✅✅❌✅", outOf: 7), GameState.Player(id: "b", name: "Sam", score: 6, marks: "✅✅✅✅❌✅✅", outOf: 7), GameState.Player(id: "c", name: "Riya", score: 6, marks: "✅❌✅✅✅✅✅", outOf: 7)]), 3),
         ]
     }
 

@@ -69,6 +69,19 @@ let link = GameLink.url(for: crowd)
 check(link.absoluteString.count <= 5000 && GameLink.state(from: link)?.players.count == 12, "a big group's link stays under 5,000 (\(link.absoluteString.count))")
 check(js.exception == nil, "Krillion script runs cleanly")
 
+// Kabloom's share text.
+func kabloom(_ s: String) -> String { ShareParser.kabloom(s).map { "\($0.day ?? "-") \($0.score)/\($0.outOf ?? 0) \($0.marks ?? "-")" } ?? "nil" }
+check(kabloom("Kabloom #46 · 2/8\n🟩🟩💥⬛⬛⬛⬛⬛\nkabloom.io") == "#46 2/8 🟩🟩💥⬛⬛⬛⬛⬛", "Kabloom squares")
+check(kabloom("Kabloom #46 · 8/8 on the 2nd try\n🟩💥⬛⬛⬛⬛⬛⬛\n🟩🟩🟩🟩🟩🟩🟩🟩\nkabloom.io") == "#46 8/8 🟩🟩🟩🟩🟩🟩🟩🟩", "Kabloom second try")
+check(kabloom("Kabloom #46 · Golden Summit · 1,240 m · 8 of 8 · kabloom.io") == "#46 8/8 -", "Kabloom Golden Summit")
+check(kabloom("Kabloom #46 · 5 of 8 · kabloom.io") == "#46 5/8 -", "Kabloom picture share")
+check(kabloom("Kabloom #40 · 5 out of 7") == "#40 5/7 -" && kabloom("Kabloom #50 · 10/12") == "#50 10/12 -", "any number of questions up to 12")
+check(kabloom("Kabloom #46 🌋\n🟩🟩💥⬛⬛⬛⬛⬛") == "#46 2/8 🟩🟩💥⬛⬛⬛⬛⬛", "squares alone; a miss isn't a point")
+check(kabloom("Kabloom 12/10/2026") == "nil" && kabloom("Add me on Kabloom!") == "nil" && kabloom("5/8") == "nil", "other text isn't a score")
+check(Game.kabloom.format(6, outOf: 8) == "6/8" && Game.kabloom.format(6) == "6 right", "Kabloom score shown with its total")
+let older = try! JSONDecoder().decode(GameState.Player.self, from: Data(#"{"id":"a","name":"A","score":5}"#.utf8))
+check(older.outOf == nil && older.stamps == nil, "players from older versions still open")
+
 // All-time leaderboard.
 do {
     defaults.removePersistentDomain(forName: suite)
@@ -127,7 +140,9 @@ check(play(b, game(.kabloom, 1)) == [.tripleThreat], "Triple Threat")
 b = fresh(); play(b, game(.maptap, 899)); check(play(b, game(.maptap, 900, day: "e")) == [.globetrotter], "Globetrotter")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.firstSplash, .oneInAKrillion], "One in a Krillion")
 check(play(b, game(.krillion, 1, day: "e", marks: "🏮🏮🫧🌟")) == [.deepDiver], "Deep Diver")
-b = fresh(); play(b, game(.kabloom, 6)); check(play(b, game(.kabloom, 7, day: "e")) == [.cleanSweep], "Clean Sweep")
+func kab(_ n: Int, _ of: Int?, day: String) -> GameState { var s = game(.kabloom, n, day: day); s.players[0].outOf = of; return s }
+b = fresh(); play(b, kab(7, 8, day: "d")); play(b, kab(8, nil, day: "x")); check(b.earned[.cleanSweep] == nil, "7 of 8 isn't a Clean Sweep")
+check(play(b, kab(8, 8, day: "e")) == [.cleanSweep], "Clean Sweep")
 b = fresh(); at("2026-12-10T12:00:00Z"); play(b, game(.maptap, 1, 50)); at("2026-12-11T12:00:00Z")
 check(play(b, game(.krillion, 90, 10)) == [.comebackKid], "Comeback Kid")
 b = fresh(); play(b, game(.maptap, 1, 50)); at("2026-12-12T12:00:00Z"); check(play(b, game(.krillion, 90, 10)).isEmpty, "two days later isn't a comeback")

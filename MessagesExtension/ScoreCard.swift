@@ -59,7 +59,7 @@ enum ScoreCard {
                                     }
                                 }
                                 Spacer(minLength: 6)
-                                Text(done ? state.game.format(player.score) : "• • •")
+                                Text(done ? state.game.format(player.score, outOf: player.outOf) : "• • •")
                                     .foregroundStyle(done ? Palette.ink : Palette.softInk)
                             }
                             .font(font(26, .heavy))
@@ -177,7 +177,7 @@ struct PlayerScoreRow: View {
                 }
             }
             Spacer()
-            Text(game.game.format(player.score)).font(rounded(17, .heavy))
+            Text(game.game.format(player.score, outOf: player.outOf)).font(rounded(17, .heavy))
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))

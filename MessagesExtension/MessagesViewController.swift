@@ -111,7 +111,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         let log = model.gameLog ?? GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
                                                                   remote: conversation.remoteParticipantIdentifiers))
         // A typed-in score has no day of its own: keep the tapped game's day, or let the log pick today's.
-        let state = log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses),
+        let state = log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses, outOf: capture.outOf),
                         game: capture.game, day: capture.day ?? tapped?.day, opened: tapped)
         if model.earnsStamps {
             let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0

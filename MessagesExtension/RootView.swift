@@ -133,7 +133,7 @@ private struct HomeView: View {
 
             let cards = ForEach(Game.allCases) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
-                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID }?.score }) {
+                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
                     if let played { model.openToday(played) } else { model.play(game) }
                 }
             }
@@ -171,7 +171,7 @@ private struct GameCard: View {
     var highlighted: Bool
     /// Today's game when you've already played it, and your score in it.
     var played: GameState?
-    var score: Int?
+    var score: String?
     var action: () -> Void
 
     var body: some View {
@@ -182,7 +182,7 @@ private struct GameCard: View {
                         BouncyMascot(game: game, size: 86)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(rounded(24, .heavy))
-                            Text(score.map { "You already played today's \(game.name): \(game.format($0))" } ?? game.tagline)
+                            Text(score.map { "You already played today's \(game.name): \($0)" } ?? game.tagline)
                                 .font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
                                 .multilineTextAlignment(.leading)
                             if played != nil { Text("Open today's game").font(rounded(13, .heavy)) }
@@ -195,7 +195,7 @@ private struct GameCard: View {
                     VStack(spacing: 2) {
                         BouncyMascot(game: game, size: 64)
                         Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(score.map { "Played: \(game.format($0))" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                        Text(score.map { "Played: \($0)" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .padding(.vertical, 10).padding(.horizontal, 6)
@@ -252,7 +252,7 @@ private struct PlayView: View {
                 #endif
                 if let capture = model.captured, capture.game == game {
                     Button { model.send(capture) } label: {
-                        Label("Send \(game.format(capture.score))", systemImage: "paperplane.fill").lineLimit(1)
+                        Label("Send \(game.format(capture.score, outOf: capture.outOf))", systemImage: "paperplane.fill").lineLimit(1)
                     }
                     .buttonStyle(PillStyle(fill: Palette.blush))
                     .transition(.scale.combined(with: .opacity))
@@ -377,7 +377,7 @@ private struct GotItBanner: View {
                 .rotationEffect(.degrees(pop ? -6 : 6))
                 .scaleEffect(pop ? 1.08 : 0.92)
             VStack(alignment: .leading, spacing: 0) {
-                Text(game.gotIt(capture.score)).font(rounded(17, .heavy))
+                Text(game.gotIt(capture.score, outOf: capture.outOf)).font(rounded(17, .heavy))
                 Text("Tap Send to drop it in the chat").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
             }
             Spacer(minLength: 0)
@@ -435,7 +435,7 @@ private struct CompactPlayingView: View {
             BouncyMascot(game: game, size: 90)
             VStack(alignment: .leading, spacing: 10) {
                 if let capture = model.captured, capture.game == game {
-                    Text(game.format(capture.score)).font(rounded(30, .heavy))
+                    Text(game.format(capture.score, outOf: capture.outOf)).font(rounded(30, .heavy))
                     Button { model.send(capture) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
                         .buttonStyle(PillStyle(fill: Palette.blush))
                 } else {

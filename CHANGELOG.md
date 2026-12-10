@@ -3,6 +3,7 @@
 ## 1.2.0 (build 8)
 - The leaderboard has an All time tab: total wins and weekly crowns that never reset.
 - Opening an old bubble no longer adds its win to this week.
+- Kabloom scores work again now that it has eight questions.
 - New stamp book with 16 stamps to unlock.
 - Friends see your newest stamp next to your name, and your stamp count on the bubble.
 

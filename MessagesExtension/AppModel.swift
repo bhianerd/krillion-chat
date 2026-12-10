@@ -213,8 +213,8 @@ final class AppModel: NSObject, ObservableObject {
             if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .kabloom:
-            let n = Int.random(in: 2...7)
-            return "Kabloom \(Game.kabloom.todayKey()) 🌋\n\(String(repeating: "✅", count: n))\(String(repeating: "❌", count: 7 - n))\n\(n)/7 kabloom.io"
+            let n = Int.random(in: 2...8)
+            return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
         }
     }
 

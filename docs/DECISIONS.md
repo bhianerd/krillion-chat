@@ -134,3 +134,4 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - 16 stamps, worked out on the device from games you send and bubbles you open (`StampBook`). No App Group: the app has no screen outside Messages, so its own storage already lasts through updates.
 - Your stamp count and newest stamp travel with your score ("5🎩").
 - All-time totals: each bubble carries totals up to the start of the week; this week's games are added on top. Copies from the same week merge by taking the higher count. Starts counting from build 8. A finished bubble from an earlier week no longer counts again.
+- Kabloom's question count isn't fixed (it went from seven to eight), so the score carries its own total. 💥 in Kabloom's rows is a miss. Share formats were read from the site's code.

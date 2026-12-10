@@ -114,7 +114,7 @@ struct StampBook {
             if marks.filter({ $0 == "🌟" || $0 == "🏮" }).count >= 3 { win(.deepDiver) }
             if Guesses.decode(mine.guesses).contains(where: { ($0.km ?? 0) > 0 && $0.tries.count >= 3 }) { win(.neverGaveUp) }
         case .kabloom:
-            if let max = Game.kabloom.maxScore, mine.score >= max, !marks.contains("❌") { win(.cleanSweep) }
+            if let total = mine.outOf, mine.score == total { win(.cleanSweep) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
