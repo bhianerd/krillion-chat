@@ -109,6 +109,27 @@ do {
     check(old.allTime.isEmpty, "bubbles from older versions still open")
 }
 
+// Krillion clears its saved game when a dive ends and keeps the answers in its stats.
+js.evaluateScript("""
+localStorage = mk(); sessionStorage = mk(); kcTried = {};
+localStorage.setItem('krillion:account:u1:krillion:stats:v1', JSON.stringify({gamesPlayed:2,history:{
+ '2026-12-08':{score:10,tiers:['plankton'],results:[{promptId:'x',rawAnswer:'old',answer:'old',tier:'plankton',score:10}]},
+ '2026-12-09':{score:40,tiers:['plankton','miss','rare'],results:[
+  {promptId:'a',rawAnswer:'nyc',answer:'new york city',displayAnswer:'New York City',tier:'plankton',score:10},
+  {promptId:'b',rawAnswer:null,answer:null,tier:null,score:0},
+  {promptId:'c',rawAnswer:'Oslo',answer:'oslo',tier:'rare',score:30}]},
+ '2026-12-07':{score:5}}}));
+""")
+check(js.evaluateScript("krillionAnswers()").toString() == "nyc~10|—~0|Oslo~30", "Krillion answers after the dive has ended")
+js.evaluateScript("localStorage.setItem('krillion:game:v1', JSON.stringify({date:'2026-12-08',results:[{promptId:'x',rawAnswer:'half',score:10}]}));")
+check(js.evaluateScript("krillionAnswers()").toString() == "nyc~10|—~0|Oslo~30", "an older unfinished dive doesn't win")
+let guessLog = GameLog(chatKey: "g", defaults: defaults, now: { clock })
+_ = guessLog.record(p("me", 255), game: .krillion, day: "#150", opened: nil)
+var again = p("me", 255); again.guesses = "nyc~10"
+check(guessLog.record(again, game: .krillion, day: "#150", opened: nil).players.first?.guesses == "nyc~10", "sharing again adds missing guesses")
+again.score = 300; again.guesses = "cat~30"
+check(guessLog.record(again, game: .krillion, day: "#150", opened: nil).players.first?.guesses == "nyc~10", "a different score doesn't change them")
+
 // Stamps: one check per rule, each with a fresh book.
 var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
 var when = Date()

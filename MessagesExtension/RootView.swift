@@ -487,7 +487,7 @@ private struct ScoresView: View {
                             }
                         }
                         if !done, game.players.contains(where: { $0.guesses != nil }) {
-                            Text("🤫 Guesses are revealed once everyone has played")
+                            Text("🤫 Everyone sees each other's guesses once the whole chat has played")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                         }
                         if model.canResend {

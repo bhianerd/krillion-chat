@@ -140,3 +140,4 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Stickers are our own mascots, drawn in scripts/StickerArt.swift and rendered by make-icons.sh to 408 px PNGs in MessagesExtension/Stickers. They show in Apple's own sticker browser.
 - The memes are the stamps: `Stamp` names are the sticker file names, and each sticker has its edition's border and tag drawn in. Version 1.2's stamps with the same rule carry over; the rest are dropped.
 - Cortisol spike leaves out Kabloom, where every score is within 5 points. YOLO and Crashed out use 3 wrong Krillion tries. No cap is MapTap 1,000 or every Kabloom question; Krillion has no top score.
+- Krillion removes `krillion:game:v1` when a dive ends, before Share. Finished answers are in `krillion:stats:v1` under `history[date].results`, so read both. Kabloom guesses aren't captured.

@@ -55,6 +55,8 @@ struct GameLog {
         if !entries[i].state.hasPlayed(player.id) {
             entries[i].state.record(player)
             entries[i].played[player.id] = game.puzzleDate(now())
+        } else {
+            entries[i].state.fillIn(from: player)
         }
         entries[i].touched = now()
         save(entries)
@@ -77,11 +79,21 @@ struct GameLog {
 extension GameState {
     func sameGame(as other: GameState) -> Bool { game == other.game && day == other.day }
 
+    /// Adds guesses we're missing from another copy of the same score.
+    mutating func fillIn(from p: Player) {
+        guard let i = players.firstIndex(where: { $0.id == p.id }), players[i].score == p.score else { return }
+        players[i].guesses = players[i].guesses ?? p.guesses
+        players[i].rounds = players[i].rounds ?? p.rounds
+        players[i].marks = players[i].marks ?? p.marks
+        players[i].outOf = players[i].outOf ?? p.outOf
+    }
+
     /// Adds players we don't have yet. Never changes or drops a score that's already here.
     mutating func merge(_ other: GameState) {
         guard sameGame(as: other) else { return }
         for p in other.players {
             record(p)
+            fillIn(from: p)
             if let s = p.stamps, let i = players.firstIndex(where: { $0.id == p.id }) { players[i].stamps = s }
         }
     }
@@ -123,11 +135,17 @@ enum KrillionScript {
         var best = null;
         for (var i = 0; i < localStorage.length; i++) {
           var key = localStorage.key(i);
-          if (!key || !/krillion:game:v1$/.test(key)) continue;
-          var g = null;
+          if (!key || !/krillion:(game|stats):v1$/.test(key)) continue;
+          var g = null, games = [];
           try { g = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-          if (!g || !g.results || !g.results.length) continue;
-          if (!best || String(g.date) > String(best.date)) best = g;
+          if (!g) continue;
+          // A finished dive is cleared from game:v1 and kept in the stats' history, by date.
+          if (g.history) { for (var d in g.history) games.push({ date: d, results: (g.history[d] || {}).results }); }
+          else games.push(g);
+          games.forEach(function (x) {
+            if (!x.results || !x.results.length) return;
+            if (!best || String(x.date) > String(best.date) || (x.date === best.date && x.results.length >= best.results.length)) best = x;
+          });
         }
         if (!best) return '';
         function build(max) {

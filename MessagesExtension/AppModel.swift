@@ -296,7 +296,8 @@ final class AppModel: NSObject, ObservableObject {
           var h = JSON.parse(localStorage.getItem('maptap_history') || '{}');
           var k = (typeof getTodayKey === 'function') ? getTodayKey() : null;
           var e = (k && h[k]) || h[Object.keys(h).pop()];
-          var rd = (e && (e.roundData || e.rounds)) || [];
+          var live = (typeof gameState !== 'undefined' && gameState && gameState.roundData) || [];
+          var rd = [e && e.roundData, live, e && e.rounds].filter(function (a) { return a && a.length; })[0] || [];
           return rd.map(function (r) {
             var n = clip(r.cityName || r.targetCity);
             var d = Number(r.distance); return isFinite(d) ? n + '~' + Math.round(d) : n;

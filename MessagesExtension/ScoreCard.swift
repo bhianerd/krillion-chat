@@ -140,7 +140,7 @@ struct RoundChips: View {
 }
 
 /// One player's line on the scores screen: place or crown, name, round chips, score, and
-/// (once everyone has played) their guesses.
+/// their guesses: yours straight away, everyone else's once the whole chat has played.
 struct PlayerScoreRow: View {
     let game: GameState
     let player: GameState.Player
@@ -167,7 +167,7 @@ struct PlayerScoreRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text((isYou ? "\(player.name) (you)" : player.name) + (player.stamps.map { " " + $0.drop(while: \.isASCII) } ?? ""))
                     .font(rounded(17, .bold)).lineLimit(1)
-                let guesses = done ? Guesses.decode(player.guesses) : []
+                let guesses = done || isYou ? Guesses.decode(player.guesses) : []
                 if !guesses.isEmpty {
                     // Each round's own emoji next to what was guessed in it.
                     GuessChips(game: game, player: player, guesses: guesses)
