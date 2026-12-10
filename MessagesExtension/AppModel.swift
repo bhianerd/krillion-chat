@@ -27,6 +27,10 @@ final class AppModel: NSObject, ObservableObject {
     /// This chat's weekly leaderboard on this device.
     @Published var club: ClubStore.Saved?
     var clubStore: ClubStore?
+    /// This chat's recent games on this device.
+    var gameLog: GameLog?
+    /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
+    @Published var canResend = false
 
     /// The score the game shared or copied at the end of a round, waiting to be sent.
     @Published var captured: Capture?
@@ -46,6 +50,7 @@ final class AppModel: NSObject, ObservableObject {
 
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
     var sendScore: (Capture) -> Void = { _ in }
+    var resend: (GameState) -> Void = { _ in }
     var openExternally: (URL) -> Void = { _ in }
 
     var localID: String {
@@ -69,10 +74,20 @@ final class AppModel: NSObject, ObservableObject {
     private var loadingObservation: NSKeyValueObservation?
 
     func showGame(_ state: GameState?) {
+        canResend = false
         game = state
         if let state { current = state.game }
         captured = nil
         screen = hasPlayedThisGame ? .scores : .home
+    }
+
+    /// Today's game, if you've already played it in this chat.
+    func playedToday(_ game: Game) -> GameState? { gameLog?.playedToday(game, by: localID) }
+
+    func openToday(_ state: GameState) {
+        showGame(state)
+        canResend = true
+        requestStyle(.expanded)
     }
 
     func play(_ game: Game) {
@@ -219,22 +234,7 @@ final class AppModel: NSObject, ObservableObject {
       if (window.__kcHooked) return; window.__kcHooked = true;
       // MapTap keeps each round's city and distance (km) in localStorage; send them along with the result.
       function clip(v) { return String(v == null ? '' : v).replace(/[|~]/g, ' ').trim().slice(0, 18); }
-      function krillionAnswers() {
-        // Krillion saves today's run as krillion:game:v1 (maybe behind an account prefix):
-        // results[] holds each round's answer and the points it earned.
-        for (var i = 0; i < localStorage.length; i++) {
-          var key = localStorage.key(i);
-          if (!key || !/krillion:game:v1$/.test(key)) continue;
-          var g = JSON.parse(localStorage.getItem(key) || 'null');
-          var rs = (g && g.results) || [];
-          if (!rs.length) continue;
-          return rs.map(function (r) {
-            var a = clip(r.displayAnswer || r.answer || r.rawAnswer) || '—';
-            return a + '~' + (Number(r.score) || 0);
-          }).join('|').slice(0, 200);
-        }
-        return '';
-      }
+    \(KrillionScript.source)
       function guesses() {
         try {
           if (/krillion/.test(location.hostname)) return krillionAnswers();
@@ -249,6 +249,12 @@ final class AppModel: NSObject, ObservableObject {
           }).join('|').slice(0, 200);
         } catch (x) { return ''; }
       }
+      try {
+        if (/krillion/.test(location.hostname) && window.fetch) {
+          var realFetch = window.fetch;
+          window.fetch = function (u, o) { noteTry(u && u.url || u, o); return realFetch.apply(this, arguments); };
+        }
+      } catch (e) {}
       function report(t) { try { if (t) window.webkit.messageHandlers.shared.postMessage({ text: String(t), guesses: guesses() }); } catch (e) {} }
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {

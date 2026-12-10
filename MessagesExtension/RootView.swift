@@ -119,7 +119,10 @@ private struct HomeView: View {
             }
 
             let cards = ForEach(Game.allCases) { game in
-                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game) { model.play(game) }
+                let played = invite?.game == game ? nil : model.playedToday(game)
+                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID }?.score }) {
+                    if let played { model.openToday(played) } else { model.play(game) }
+                }
             }
             if expanded {
                 VStack(spacing: 14) { cards }
@@ -153,6 +156,9 @@ private struct GameCard: View {
     var game: Game
     var expanded: Bool
     var highlighted: Bool
+    /// Today's game when you've already played it, and your score in it.
+    var played: GameState?
+    var score: Int?
     var action: () -> Void
 
     var body: some View {
@@ -163,17 +169,20 @@ private struct GameCard: View {
                         BouncyMascot(game: game, size: 86)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(rounded(24, .heavy))
-                            Text(game.tagline).font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
+                            Text(score.map { "You already played today's \(game.name): \(game.format($0))" } ?? game.tagline)
+                                .font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
+                                .multilineTextAlignment(.leading)
+                            if played != nil { Text("Open today's game").font(rounded(13, .heavy)) }
                         }
                         Spacer()
-                        Image(systemName: "play.circle.fill").font(.system(size: 34)).foregroundStyle(Palette.ink.opacity(0.75))
+                        Image(systemName: played == nil ? "play.circle.fill" : "checkmark.circle.fill").font(.system(size: 34)).foregroundStyle(Palette.ink.opacity(0.75))
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12)
                 } else {
                     VStack(spacing: 2) {
                         BouncyMascot(game: game, size: 64)
                         Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                        Text(score.map { "Played: \(game.format($0))" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .padding(.vertical, 10).padding(.horizontal, 6)
@@ -198,7 +207,7 @@ private struct GameCard: View {
             }
         }
         .buttonStyle(SquishStyle())
-        .accessibilityLabel("Play \(game.name)")
+        .accessibilityLabel(played == nil ? "Play \(game.name)" : "Open today's \(game.name)")
     }
 }
 
@@ -462,6 +471,10 @@ private struct ScoresView: View {
                         if !done, game.players.contains(where: { $0.guesses != nil }) {
                             Text("🤫 Guesses are revealed once everyone has played")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+                        }
+                        if model.canResend {
+                            Button { model.resend(game) } label: { Label("Send to chat again", systemImage: "paperplane.fill") }
+                                .buttonStyle(PillStyle(fill: Palette.blush))
                         }
                         HStack(spacing: 10) {
                             Button { model.goHome() } label: { Label("Play another", systemImage: "sparkles") }

@@ -1,0 +1,132 @@
+import Foundation
+
+/// This device's copy of each chat's recent games, so a new bubble for a game that's already under way
+/// today starts from everyone's scores instead of a blank one.
+struct GameLog {
+    struct Entry: Codable {
+        var state: GameState
+        /// Day this device last touched the game (for pruning), and which day each local player played.
+        var touched: Date
+        var played: [String: String] = [:]
+    }
+
+    let chatKey: String
+    var defaults: UserDefaults = .standard
+    var now: () -> Date = Date.init
+
+    private var storageKey: String { "games.\(chatKey)" }
+
+    private func load() -> [Entry] {
+        defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+    }
+
+    private func save(_ entries: [Entry]) {
+        let cutoff = now().addingTimeInterval(-30 * 86_400)   // MapTap's days have no year, so old ones must go
+        let kept = entries.filter { $0.touched > cutoff }.suffix(40)
+        if let data = try? JSONEncoder().encode(Array(kept)) { defaults.set(data, forKey: storageKey) }
+    }
+
+    /// Folds in a bubble's game and returns it with every score this device knows.
+    func merge(_ state: GameState) -> GameState {
+        var entries = load()
+        let i = index(of: state, in: &entries)
+        entries[i].state.merge(state)
+        entries[i].touched = now()
+        save(entries)
+        var merged = entries[i].state
+        merged.club = state.club
+        return merged
+    }
+
+    /// Adds a local player's score. A score already recorded for that game and day stays.
+    func record(_ player: GameState.Player, game: Game, day: String?, opened: GameState?) -> GameState {
+        // A typed score has no puzzle number; if this player already has a game today, it's that one.
+        let opened = opened?.game == game ? opened : nil
+        let day = day ?? opened?.day
+        let already = playedToday(game, by: player.id)
+        var target = day ?? game.todayKey(now())
+        if let already, day == nil || already.day == game.todayKey(now()) { target = already.day }
+
+        var base = GameState(game: game, day: target)
+        if let opened, opened.day == target { base.merge(opened) }
+        var entries = load()
+        let i = index(of: base, in: &entries)
+        entries[i].state.merge(base)
+        if !entries[i].state.hasPlayed(player.id) {
+            entries[i].state.record(player)
+            entries[i].played[player.id] = game.puzzleDate(now())
+        }
+        entries[i].touched = now()
+        save(entries)
+        return entries[i].state
+    }
+
+    /// Today's game, if this player's score is already in it.
+    func playedToday(_ game: Game, by id: String) -> GameState? {
+        let today = game.puzzleDate(now())
+        return load().last { $0.state.game == game && $0.played[id] == today }?.state
+    }
+
+    private func index(of state: GameState, in entries: inout [Entry]) -> Int {
+        if let i = entries.firstIndex(where: { $0.state.sameGame(as: state) }) { return i }
+        entries.append(Entry(state: GameState(game: state.game, day: state.day), touched: now()))
+        return entries.count - 1
+    }
+}
+
+extension GameState {
+    func sameGame(as other: GameState) -> Bool { game == other.game && day == other.day }
+
+    /// Adds players we don't have yet. Never changes or drops a score that's already here.
+    mutating func merge(_ other: GameState) {
+        guard sameGame(as: other) else { return }
+        for p in other.players { record(p) }
+    }
+}
+
+extension Game {
+    /// The calendar day of the current puzzle. Krillion changes at midnight in New York.
+    func puzzleDate(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        if self == .krillion { f.timeZone = TimeZone(identifier: "America/New_York") }
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+}
+
+/// Page script that reads what the player typed in each Krillion round.
+/// Krillion saves its own name for an answer (`answer`/`displayAnswer`) next to what was typed (`rawAnswer`),
+/// and doesn't save tries it turned down, so those are noted as they're submitted.
+enum KrillionScript {
+    static let source = """
+      var kcTried = {};
+      try { kcTried = JSON.parse(sessionStorage.getItem('kc:tried') || '{}'); } catch (e) {}
+      function noteTry(url, opts) {
+        try {
+          if (!/\\/api\\/submit$/.test(String(url)) || !opts || typeof opts.body !== 'string') return;
+          var b = JSON.parse(opts.body);
+          if (!b.promptId || !b.answer) return;
+          kcTried[b.promptId] = String(b.answer);
+          sessionStorage.setItem('kc:tried', JSON.stringify(kcTried));
+        } catch (e) {}
+      }
+      function krillionAnswers() {
+        var best = null;
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (!key || !/krillion:game:v1$/.test(key)) continue;
+          var g = null;
+          try { g = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+          if (!g || !g.results || !g.results.length) continue;
+          if (!best || String(g.date) > String(best.date)) best = g;
+        }
+        if (!best) return '';
+        return best.results.map(function (r) {
+          var typed = r.rawAnswer || kcTried[r.promptId] || r.displayAnswer || r.answer;
+          return (clip(typed) || '—') + '~' + (Number(r.score) || 0);
+        }).join('|').slice(0, 200);
+      }
+    """
+}

@@ -270,12 +270,9 @@ struct GameState: Codable, Equatable {
 
     func waitingCount(expected: Int) -> Int { max(0, expected - players.count) }
 
+    /// Adds a player's score. Their first score for the day is the one that counts.
     mutating func record(_ player: Player) {
-        if let i = players.firstIndex(where: { $0.id == player.id }) {
-            players[i] = player
-        } else {
-            players.append(player)
-        }
+        if !hasPlayed(player.id) { players.append(player) }
     }
 
     init(game: Game, day: String, players: [Player] = []) {
