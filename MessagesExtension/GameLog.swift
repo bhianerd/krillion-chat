@@ -98,17 +98,21 @@ extension Game {
 
 /// Page script that reads what the player typed in each Krillion round.
 /// Krillion saves its own name for an answer (`answer`/`displayAnswer`) next to what was typed (`rawAnswer`),
-/// and doesn't save tries it turned down, so those are noted as they're submitted.
+/// and doesn't save tries it turned down, so those are noted as they're answered.
 enum KrillionScript {
     static let source = """
       var kcTried = {};
       try { kcTried = JSON.parse(sessionStorage.getItem('kc:tried') || '{}'); } catch (e) {}
-      function noteTry(url, opts) {
+      function isSubmit(url, opts) { return /\\/api\\/submit$/.test(String(url)) && !!opts && typeof opts.body === 'string'; }
+      // A try counts as wrong only if the site turned it down (not when it suggests a spelling).
+      function noteTry(opts, result) {
         try {
-          if (!/\\/api\\/submit$/.test(String(url)) || !opts || typeof opts.body !== 'string') return;
-          var b = JSON.parse(opts.body);
-          if (!b.promptId || !b.answer) return;
-          kcTried[b.promptId] = String(b.answer);
+          if (!result || result.accepted || result.correction || result.checkSpelling) return;
+          var b = JSON.parse(opts.body), word = clip(b.answer);
+          if (!b.promptId || !word) return;
+          var list = Array.isArray(kcTried[b.promptId]) ? kcTried[b.promptId] : [];
+          if (!list.some(function (w) { return w.toLowerCase() === word.toLowerCase(); })) list.push(word);
+          kcTried[b.promptId] = list.slice(-4);
           sessionStorage.setItem('kc:tried', JSON.stringify(kcTried));
         } catch (e) {}
       }
@@ -123,10 +127,19 @@ enum KrillionScript {
           if (!best || String(g.date) > String(best.date)) best = g;
         }
         if (!best) return '';
-        return best.results.map(function (r) {
-          var typed = r.rawAnswer || kcTried[r.promptId] || r.displayAnswer || r.answer;
-          return (clip(typed) || '—') + '~' + (Number(r.score) || 0);
-        }).join('|').slice(0, 200);
+        function build(max) {
+          return best.results.map(function (r) {
+            var wrong = (kcTried[r.promptId] || []).slice();
+            var typed = clip(r.rawAnswer) || (Number(r.score) ? clip(r.displayAnswer || r.answer) : wrong.pop()) || '—';
+            wrong = wrong.filter(function (w) { return w.toLowerCase() !== typed.toLowerCase(); })
+              .slice(-3).slice(0, max).map(function (w) { return w.length > 10 ? w.slice(0, 9) + '…' : w; });
+            return [typed, Number(r.score) || 0].concat(wrong).join('~');
+          }).join('|');
+        }
+        // Keep the bubble's link small: show fewer tries per round if it's long.
+        var max = 3;
+        while (max > 0 && build(max).length > 320) max--;
+        return build(max);
       }
     """
 }

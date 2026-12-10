@@ -44,10 +44,25 @@ localStorage.setItem('krillion:game:v1', JSON.stringify({date:'2026-12-09',resul
  {promptId:'b',rawAnswer:null,answer:null,tier:null,score:0},
  {promptId:'c',rawAnswer:'blorp',answer:null,tier:null,score:0},
  {promptId:'d',rawAnswer:null,answer:null,tier:null,score:0}]}));
-noteTry('/api/submit', {body: JSON.stringify({promptId:'b',answer:'unicorn'})});
-noteTry('/api/other', {body: JSON.stringify({promptId:'d',answer:'nope'})});
+function tryIt(id, word, result) { noteTry({body: JSON.stringify({promptId: id, answer: word})}, result); }
+tryIt('a', 'whale', {accepted: false}); tryIt('a', 'Whale', {accepted: false}); tryIt('a', 'shark|fin', {accepted: false});
+tryIt('a', 'nycc', {correction: 'nyc'}); tryIt('a', 'nyc', {accepted: true});
+tryIt('b', 'dragon', {accepted: false}); tryIt('b', 'unicorn', {accepted: false});
+tryIt('c', 'blorp', {accepted: false});
 """)
-check(js.evaluateScript("krillionAnswers()").toString() == "nyc~10|unicorn~0|blorp~0|—~0", "Krillion shows what was typed, not its official answer")
+let krill = js.evaluateScript("krillionAnswers()").toString()!
+check(krill == "nyc~10~whale~shark fin|unicorn~0~dragon|blorp~0|—~0", "Krillion shows what was typed, with wrong tries")
+js.evaluateScript("for (var id of ['a','b','c','d']) for (var i = 0; i < 5; i++) tryIt(id, 'extraordinarily' + i, {accepted: false});")
+let long = js.evaluateScript("krillionAnswers()").toString()!
+check(Guesses.decode(long).allSatisfy { $0.tries.count <= 3 && $0.tries.allSatisfy { $0.count <= 10 } }, "at most 3 tries a round, long words cut")
+let d = Guesses.decode(krill)
+check(d[0].place == "nyc" && d[0].km == 10 && d[0].tries == ["whale", "shark fin"] && d[2].tries.isEmpty, "wrong tries read back")
+check(Guesses.decode("Osaka~150|Perth~0")[0].km == 150, "MapTap guesses still read")
+check(Guesses.withoutTries(krill) == "nyc~10|unicorn~0|blorp~0|—~0", "wrong tries can be dropped")
+let heavy = String(repeating: "extraordinary word~100~elephants~crocodile~butterfly|", count: 7)
+let crowd = GameState(game: .krillion, day: "#147", players: (0..<12).map { .init(id: UUID().uuidString, name: "Player \($0)", score: 500, marks: "🫧🐟🦑🫧🤡🐟🌟", guesses: String(heavy.dropLast())) })
+let link = GameLink.url(for: crowd)
+check(link.absoluteString.count <= 5000 && GameLink.state(from: link)?.players.count == 12, "a big group's link stays under 5,000 (\(link.absoluteString.count))")
 check(js.exception == nil, "Krillion script runs cleanly")
 
 defaults.removePersistentDomain(forName: suite)

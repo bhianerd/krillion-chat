@@ -188,19 +188,30 @@ enum Guesses {
         return joined.isEmpty ? nil : String(joined.prefix(maxLength))
     }
 
-    static func decode(_ s: String?) -> [(place: String, km: Int?)] {
+    /// "Saturn~60~Whale~Shark": the guess, its number, then any wrong tries (Krillion only).
+    typealias Guess = (place: String, km: Int?, tries: [String])
+
+    static func decode(_ s: String?) -> [Guess] {
         guard let s, !s.isEmpty else { return [] }
         return s.split(separator: "|").map { part in
-            let bits = part.split(separator: "~", maxSplits: 1).map(String.init)
-            return (bits[0], bits.count > 1 ? Int(bits[1]) : nil)
+            let bits = part.split(separator: "~", omittingEmptySubsequences: false).map(String.init)
+            return (bits[0], bits.count > 1 ? Int(bits[1]) : nil, bits.dropFirst(2).filter { !$0.isEmpty })
         }
     }
 
+    /// The same guesses without the wrong tries, for when a bubble's link gets too long.
+    static func withoutTries(_ s: String) -> String {
+        s.split(separator: "|").map { $0.split(separator: "~").prefix(2).joined(separator: "~") }.joined(separator: "|")
+    }
+
     /// "Tokyo · 120 km"
-    static func label(_ g: (place: String, km: Int?), game: Game = .maptap) -> String {
+    static func label(_ g: Guess, game: Game = .maptap) -> String {
         guard let n = g.km else { return g.place }
         switch game {
-        case .krillion: return g.place == "—" ? "— missed" : "\(g.place) · +\(n)"
+        case .krillion:
+            let tried = g.tries.isEmpty ? "" : "tried \(g.tries.joined(separator: ", ")), then "
+            if n == 0 { return g.place == "—" ? "\(tried)missed" : "\(tried)\(g.place), missed" }
+            return "\(tried)\(g.place) · +\(n)"
         default: return n == 0 ? "\(g.place) · spot on" : "\(g.place) · \(n.formatted()) km"
         }
     }

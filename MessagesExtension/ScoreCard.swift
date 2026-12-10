@@ -189,13 +189,15 @@ struct PlayerScoreRow: View {
 struct GuessChips: View {
     let game: GameState
     let player: GameState.Player
-    let guesses: [(place: String, km: Int?)]
+    let guesses: [Guesses.Guess]
 
     var body: some View {
         let marks = player.markList
         let rounds = player.rounds ?? []
         let best = game.players.count > 1 ? game.bestPerRound : []
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 4, alignment: .leading), GridItem(.flexible(), spacing: 4, alignment: .leading)], alignment: .leading, spacing: 4) {
+        // Wrong tries need the whole line.
+        let columns = guesses.contains { !$0.tries.isEmpty } ? 1 : 2
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .leading), count: columns), alignment: .leading, spacing: 4) {
             ForEach(0..<guesses.count, id: \.self) { i in
                 let g = guesses[i]
                 let isBest = i < rounds.count && i < best.count && rounds[i] == best[i]
@@ -204,7 +206,7 @@ struct GuessChips: View {
                         Text("\(rounds[i])").font(.system(size: 12, weight: .heavy, design: .rounded))
                     }
                     if i < marks.count { Text(marks[i]).font(.system(size: 13)) }
-                    Text(detail(g)).font(.system(size: 11, weight: .semibold, design: .rounded))
+                    (tried(g) + Text(detail(g))).font(.system(size: 11, weight: .semibold, design: .rounded))
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 .padding(.horizontal, 6).padding(.vertical, 3)
@@ -217,10 +219,17 @@ struct GuessChips: View {
         .accessibilityLabel(guesses.map { Guesses.label($0, game: game.game) }.joined(separator: ", "))
     }
 
-    private func detail(_ g: (place: String, km: Int?)) -> String {
+    /// Crossed-out wrong tries. A missed round's last answer was wrong too.
+    private func tried(_ g: Guesses.Guess) -> Text {
+        var wrong = g.tries
+        if game.game == .krillion, g.km == 0, g.place != "—" { wrong.append(g.place) }
+        return wrong.reduce(Text("")) { $0 + Text($1).strikethrough().foregroundColor(Palette.ink.opacity(0.5)) + Text("  ") }
+    }
+
+    private func detail(_ g: Guesses.Guess) -> String {
         guard let n = g.km else { return g.place }
         switch game.game {
-        case .krillion: return g.place == "—" ? "missed" : "\(g.place) +\(n)"
+        case .krillion: return n == 0 ? "missed" : "\(g.place) +\(n)"
         default: return n == 0 ? "\(g.place) spot on" : "\(g.place) \(n.formatted()) km"
         }
     }

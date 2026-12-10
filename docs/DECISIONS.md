@@ -122,5 +122,5 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Each device keeps its chat's recent games (`GameLog`). A new bubble for the same game and day starts from those scores. A player's first score counts; later ones are ignored.
 - A game you've already played today opens its scores instead of the game, with a button to send the bubble again.
 - Krillion's "today" follows New York midnight, like the site.
-- Krillion chips show `rawAnswer` (typed). The site doesn't save tries it turns down, so the page script notes the last one per round for rounds that end as a miss.
+- Krillion chips show `rawAnswer` (typed). The site doesn't save tries it turns down, so the page script notes them as the site answers. Up to 3 per round show crossed out on the scores screen, once everyone has played. They're dropped first if a bubble's link gets too long.
 - `scripts/test.sh` runs the logic tests on the Mac without a simulator.

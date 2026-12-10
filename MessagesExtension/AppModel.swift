@@ -252,7 +252,13 @@ final class AppModel: NSObject, ObservableObject {
       try {
         if (/krillion/.test(location.hostname) && window.fetch) {
           var realFetch = window.fetch;
-          window.fetch = function (u, o) { noteTry(u && u.url || u, o); return realFetch.apply(this, arguments); };
+          window.fetch = function (u, o) {
+            var sent = realFetch.apply(this, arguments);
+            if (isSubmit(u && u.url || u, o)) {
+              sent.then(function (r) { if (r.ok) r.clone().json().then(function (d) { noteTry(o, d); }).catch(function () {}); }, function () {});
+            }
+            return sent;
+          };
         }
       } catch (e) {}
       function report(t) { try { if (t) window.webkit.messageHandlers.shared.postMessage({ text: String(t), guesses: guesses() }); } catch (e) {} }
