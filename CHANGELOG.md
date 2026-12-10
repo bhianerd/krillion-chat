@@ -1,7 +1,9 @@
 # Changelog
 
 ## 1.3.0 (build 9)
-- 20 new stickers of our mascots, in a Gen Z Edition and a Millennial Edition. Tap one to send it, or hold and drop it on a bubble.
+- Stamps are now memes: earn one and you unlock its sticker. There are 2 starters, 9 in the Gen Z Edition and 9 in the Millennial Edition.
+- These replace version 1.2's stamps. Ones with a matching meme carry over.
+- New Stickers screen for the ones you've unlocked. Tap one to send it, or hold and drop it on a bubble.
 
 ## 1.2.0 (build 8)
 - The leaderboard has an All time tab: total wins and weekly crowns that never reset.

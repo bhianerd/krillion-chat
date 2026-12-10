@@ -534,27 +534,12 @@ private struct RoundButton: View {
 
 private struct StickersView: View {
     @ObservedObject var model: AppModel
-    @State private var edition = StickerEdition.genZ
+    @State private var edition = Stamp.Edition.starter
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Button { model.goHome() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold, design: .rounded)).padding(8)
-                }
-                .accessibilityLabel("Back to games")
-                Text("Stickers").font(rounded(20, .heavy))
-                Spacer()
-                Text("Tap, or hold and drop on a bubble").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            Picker("Edition", selection: $edition) {
-                ForEach(StickerEdition.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 12).padding(.bottom, 6)
-            StickerDrawer(edition: edition).id(edition)
+        StickersPanel(edition: $edition, earned: Set(model.stampBook.earned.keys),
+                      back: { model.goHome() }, openBook: { model.showStamps() }) { stamps in
+            StickerDrawer(stamps: stamps).id(stamps)   // a new browser when the set changes
         }
     }
 }
@@ -570,9 +555,9 @@ private struct StampBookView: View {
             StampBookTitle(count: earned.count).padding(.horizontal, 20).padding(.top, 14)
             GeometryReader { geo in
                 TabView {
-                    ForEach(0..<StampPage.pages, id: \.self) { page in
+                    ForEach(Stamp.Edition.allCases) { edition in
                         ScrollView {
-                            StampPage(page: page, earned: earned, width: min(380, geo.size.width - 28))
+                            StampPage(edition: edition, earned: earned, width: min(380, geo.size.width - 28))
                                 .frame(maxWidth: .infinity).padding(.bottom, 44)
                         }
                     }

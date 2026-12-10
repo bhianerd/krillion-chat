@@ -1,16 +1,9 @@
 import SwiftUI
 
 /// The sticker pack: our own mascots, drawn in a 200 × 200 box. Rendered to PNGs on the Mac.
-enum Sticker: String, CaseIterable, Identifiable {
-    // Gen Z Edition, then Millennial Edition.
-    case cooked, lockedIn, crashedOut, mogged, noCap, glazing, cortisol, bedRotting, unc, whimsy
-    case avocado, adulting, yolo, onFleek, cantEven, squadGoals, rawr, pumpkin, ermahgerd, keepCalm
+typealias Sticker = Stamp
 
-    static var genZ: [Sticker] { Array(allCases.prefix(10)) }
-    static var millennial: [Sticker] { Array(allCases.dropFirst(10)) }
-
-    var id: String { rawValue }
-
+extension Stamp {
     var caption: String {
         switch self {
         case .cooked: return "I'm cooked"
@@ -38,10 +31,10 @@ enum Sticker: String, CaseIterable, Identifiable {
 }
 
 private extension View {
-    /// The white die-cut edge of a sticker.
-    func dieCut(_ w: CGFloat = 3) -> some View {
-        shadow(color: .white, radius: 0, x: w).shadow(color: .white, radius: 0, x: -w)
-            .shadow(color: .white, radius: 0, y: w).shadow(color: .white, radius: 0, y: -w)
+    /// A sticker's die-cut edge.
+    func dieCut(_ w: CGFloat = 3, _ color: Color = .white) -> some View {
+        shadow(color: color, radius: 0, x: w).shadow(color: color, radius: 0, x: -w)
+            .shadow(color: color, radius: 0, y: w).shadow(color: color, radius: 0, y: -w)
     }
 }
 
@@ -60,8 +53,18 @@ struct StickerView: View {
                 .frame(width: 184).position(x: 100, y: 177)
         }
         .frame(width: 200, height: 200)
+        .scaleEffect(0.91)
         .compositingGroup()
         .dieCut()
+        .compositingGroup()
+        .dieCut(2.5, sticker.edition.border)
+        .overlay(alignment: .topLeading) {
+            Text(sticker.edition.tag).font(.system(size: 11, weight: .black, design: .rounded)).foregroundStyle(.white)
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(Capsule().fill(sticker.edition.tagColor))
+                .overlay(Capsule().stroke(.white, lineWidth: 1.5))
+                .padding(.leading, 5).padding(.top, 5)
+        }
         .shadow(color: Palette.ink.opacity(0.3), radius: 1.5, y: 1.5)
     }
 

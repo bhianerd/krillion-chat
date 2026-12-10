@@ -32,21 +32,39 @@ struct IconGen {
                 write(ScoreCard.CardView(state: state, expected: expected), width: 1200, height: 800,
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
-            let mixed = Dictionary(uniqueKeysWithValues: Stamp.allCases.enumerated().filter { $0.offset % 8 < 5 }.map { ($0.element, Date(timeIntervalSince1970: 1_796_900_000)) })
-            write(HStack(alignment: .top, spacing: 16) {
-                ForEach(0..<2, id: \.self) { page in
-                    VStack(spacing: 12) {
-                        if page == 0 { StampBookTitle(count: mixed.count) } else { Color.clear.frame(height: 48) }
-                        StampPage(page: page, earned: mixed, width: 350)
-                    }
+            for sticker in Sticker.allCases {
+                let renderer = ImageRenderer(content: StickerView(sticker: sticker).environment(\.colorScheme, .light))
+                renderer.scale = 2.04   // 408 px, see-through
+                guard let image = renderer.cgImage,
+                      let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(previewDir)/../../MessagesExtension/Stickers/\(sticker.rawValue).png") as CFURL, UTType.png.identifier as CFString, 1, nil)
+                else { fatalError("sticker failed: \(sticker)") }
+                CGImageDestinationAddImage(dest, image, nil)
+                CGImageDestinationFinalize(dest)
+            }
+            let today = Date(timeIntervalSince1970: 1_796_900_000)
+            let mixed = Dictionary(uniqueKeysWithValues: [Stamp.whimsy, .avocado, .cooked, .lockedIn, .noCap, .glazing, .unc, .yolo, .onFleek, .rawr, .pumpkin].map { ($0, today) })
+            write(VStack(spacing: 12) {
+                StampBookTitle(count: mixed.count)
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(Stamp.Edition.allCases) { StampPage(edition: $0, earned: mixed, width: 362) }
                 }
-            }.padding(20).frame(width: 756, height: 860).foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+            }.padding(20).frame(width: 1158, height: 720).foregroundStyle(Palette.ink)
                 .background(LinearGradient(colors: [Palette.cream, Palette.lilac], startPoint: .top, endPoint: .bottom)),
-                  width: 1512, height: 1720, to: "\(previewDir)/../screens/v8-stamp-book.png", renderScale: 2)
-            write(LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 4), spacing: 18) {
-                ForEach(Stamp.allCases) { StampView(stamp: $0, earned: Date(timeIntervalSince1970: 1_796_900_000), width: 146) }
-            }.padding(20).frame(width: 720, height: 900).background(Palette.cream),
-                  width: 1440, height: 1800, to: "\(previewDir)/../screens/v8-stamps-close.png", renderScale: 2)
+                  width: 2316, height: 1440, to: "\(previewDir)/../screens/v9-stamp-book.png", renderScale: 2)
+            // The app uses Apple's sticker browser here; this grid stands in for it.
+            write(HStack(spacing: 16) {
+                ForEach(Stamp.Edition.allCases) { edition in
+                    StickersPanel(edition: .constant(edition), earned: Set(mixed.keys), back: {}, openBook: {}) { stamps in
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
+                            ForEach(stamps) { StickerImage(stamp: $0).frame(width: 112, height: 112) }
+                        }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                    }
+                    .frame(width: 390, height: 440).background(Palette.lilac, in: RoundedRectangle(cornerRadius: 16))
+                }
+            }.padding(16).background(.white),
+                  width: 2468, height: 944, to: "\(previewDir)/../screens/v9-stickers-tab.png", renderScale: 2)
             var club = Club(w: "2026-12-07", a: ["Abs": [31, 52, 4], "Sam": [27, 54, 3], "Riya": [12, 40, 1]])
             club.add(.init(game: .maptap, day: "December 10", winners: ["Sam"], players: ["Sam", "Abs", "Riya"]))
             write(VStack(spacing: 12) {
@@ -66,19 +84,10 @@ struct IconGen {
                 Spacer(minLength: 0)
             }.padding(18).frame(width: 402, height: 380).foregroundStyle(Palette.ink).background(Palette.lilac),
                   width: 804, height: 760, to: "\(previewDir)/../screens/v8-all-time.png", renderScale: 2)
-            write(StampUnlock(stamp: .hatTrick, size: 150).frame(width: 402, height: 400).background(Palette.lilac),
-                  width: 804, height: 800, to: "\(previewDir)/../screens/v8-stamp-unlock.png", renderScale: 2)
-            for sticker in Sticker.allCases {
-                let renderer = ImageRenderer(content: StickerView(sticker: sticker).environment(\.colorScheme, .light))
-                renderer.scale = 2.04   // 408 px, see-through
-                guard let image = renderer.cgImage,
-                      let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(previewDir)/../../MessagesExtension/Stickers/\(sticker.rawValue).png") as CFURL, UTType.png.identifier as CFString, 1, nil)
-                else { fatalError("sticker failed: \(sticker)") }
-                CGImageDestinationAddImage(dest, image, nil)
-                CGImageDestinationFinalize(dest)
-            }
-            write(StickerSheet(stickers: Sticker.millennial), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-millennial.png", renderScale: 2)
-            write(StickerSheet(stickers: Sticker.genZ), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
+            write(StampUnlock(stamp: .cooked, size: 150).frame(width: 402, height: 400).background(Palette.lilac),
+                  width: 804, height: 800, to: "\(previewDir)/../screens/v9-stamp-unlock.png", renderScale: 2)
+            write(StickerSheet(stickers: [.avocado] + Stamp.Edition.millennial.stamps), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-millennial.png", renderScale: 2)
+            write(StickerSheet(stickers: [.whimsy] + Stamp.Edition.genZ.stamps), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,
