@@ -68,6 +68,7 @@ struct IconGen {
                   width: 804, height: 760, to: "\(previewDir)/../screens/v8-all-time.png", renderScale: 2)
             write(StampUnlock(stamp: .hatTrick, size: 150).frame(width: 402, height: 400).background(Palette.lilac),
                   width: 804, height: 800, to: "\(previewDir)/../screens/v8-stamp-unlock.png", renderScale: 2)
+            write(StickerSheet(), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,

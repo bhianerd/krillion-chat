@@ -157,7 +157,19 @@ struct FloatingBits: View {
 
 private let outline = Palette.ink.opacity(0.8)
 
+/// What a mascot's face is doing (for stickers).
+enum MascotMood { case happy, worried, focused, dizzy, smug, sleepy }
+
+private struct MascotMoodKey: EnvironmentKey { static let defaultValue = MascotMood.happy }
+extension EnvironmentValues {
+    var mascotMood: MascotMood {
+        get { self[MascotMoodKey.self] }
+        set { self[MascotMoodKey.self] = newValue }
+    }
+}
+
 struct Face: View {
+    @Environment(\.mascotMood) private var mood
     var eyeGap: CGFloat = 14
     var eyeSize: CGFloat = 13
     var cheek: Color = Palette.blush
@@ -168,16 +180,45 @@ struct Face: View {
                 ZStack {
                     Circle().fill(.white)
                     Circle().stroke(outline, lineWidth: 1.6)
-                    Circle().fill(Palette.ink).frame(width: eyeSize * 0.6, height: eyeSize * 0.6).offset(x: 1, y: 1.2)
-                    Circle().fill(.white).frame(width: eyeSize * 0.22, height: eyeSize * 0.22).offset(x: -0.6, y: -1.4)
+                    if mood == .dizzy {
+                        Path { p in
+                            let a = eyeSize * 0.28, b = eyeSize * 0.72
+                            p.move(to: CGPoint(x: a, y: a)); p.addLine(to: CGPoint(x: b, y: b))
+                            p.move(to: CGPoint(x: b, y: a)); p.addLine(to: CGPoint(x: a, y: b))
+                        }.stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    } else {
+                        let pupil = mood == .worried ? eyeSize * 0.4 : eyeSize * 0.6
+                        Circle().fill(Palette.ink).frame(width: pupil, height: pupil).offset(x: 1, y: 1.2)
+                        Circle().fill(.white).frame(width: eyeSize * 0.22, height: eyeSize * 0.22).offset(x: -0.6, y: -1.4)
+                    }
+                    if mood == .smug || mood == .sleepy {   // heavy eyelids
+                        Circle().trim(from: 0.5, to: 1).fill(cheek)
+                        Circle().trim(from: 0.5, to: 1).stroke(outline, lineWidth: 1.6)
+                        Rectangle().fill(outline).frame(height: 1.6)
+                    }
+                    if mood == .worried || mood == .focused {   // eyebrows
+                        Capsule().fill(Palette.ink).frame(width: eyeSize * 0.85, height: 2.2)
+                            .rotationEffect(.degrees(side * (mood == .focused ? -20 : 20)))
+                            .offset(y: -eyeSize * (mood == .focused ? 0.5 : 0.75))
+                    }
                 }
                 .frame(width: eyeSize, height: eyeSize)
                 .offset(x: side * eyeGap / 2 * 1.0)
                 Ellipse().fill(cheek.opacity(0.75)).frame(width: 9, height: 5.5)
                     .offset(x: side * (eyeGap / 2 + 9), y: 10)
             }
-            Smile().stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 9, height: 4.5).offset(y: 11)
+            switch mood {
+            case .happy, .smug:
+                Smile().stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .frame(width: 9, height: 4.5).rotationEffect(.degrees(mood == .smug ? -16 : 0)).offset(x: mood == .smug ? 2 : 0, y: 11)
+            case .worried:
+                Smile().stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .frame(width: 9, height: 4.5).rotationEffect(.degrees(180)).offset(y: 12)
+            case .focused, .sleepy:
+                Capsule().fill(Palette.ink).frame(width: 9, height: 2).offset(y: 12)
+            case .dizzy:
+                Ellipse().fill(Palette.ink).frame(width: 9, height: 11).offset(y: 14)
+            }
         }
     }
 }

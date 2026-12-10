@@ -6,7 +6,7 @@ private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font
 
 // MARK: - Drawing helpers (every doodle is drawn in a 100 × 100 box)
 
-private struct Pen {
+struct Pen {
     var ctx: GraphicsContext
     let ink = Palette.ink
 
