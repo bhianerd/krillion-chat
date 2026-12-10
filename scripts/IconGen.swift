@@ -32,6 +32,42 @@ struct IconGen {
                 write(ScoreCard.CardView(state: state, expected: expected), width: 1200, height: 800,
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
+            let mixed = Dictionary(uniqueKeysWithValues: Stamp.allCases.enumerated().filter { $0.offset % 8 < 5 }.map { ($0.element, Date(timeIntervalSince1970: 1_796_900_000)) })
+            write(HStack(alignment: .top, spacing: 16) {
+                ForEach(0..<2, id: \.self) { page in
+                    VStack(spacing: 12) {
+                        if page == 0 { StampBookTitle(count: mixed.count) } else { Color.clear.frame(height: 48) }
+                        StampPage(page: page, earned: mixed, width: 350)
+                    }
+                }
+            }.padding(20).frame(width: 756, height: 860).foregroundStyle(Palette.ink)
+                .background(LinearGradient(colors: [Palette.cream, Palette.lilac], startPoint: .top, endPoint: .bottom)),
+                  width: 1512, height: 1720, to: "\(previewDir)/../screens/v8-stamp-book.png", renderScale: 2)
+            write(LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 4), spacing: 18) {
+                ForEach(Stamp.allCases) { StampView(stamp: $0, earned: Date(timeIntervalSince1970: 1_796_900_000), width: 146) }
+            }.padding(20).frame(width: 720, height: 900).background(Palette.cream),
+                  width: 1440, height: 1800, to: "\(previewDir)/../screens/v8-stamps-close.png", renderScale: 2)
+            var club = Club(w: "2026-12-07", a: ["Abs": [31, 52, 4], "Sam": [27, 54, 3], "Riya": [12, 40, 1]])
+            club.add(.init(game: .maptap, day: "December 10", winners: ["Sam"], players: ["Sam", "Abs", "Riya"]))
+            write(VStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    Text("🏆").font(.system(size: 44)).rotationEffect(.degrees(-8))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Club Leaderboard").font(.system(size: 24, weight: .heavy, design: .rounded))
+                        Text("All time · never resets").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Palette.softInk)
+                    }
+                    Spacer()
+                }
+                HStack(spacing: 0) {
+                    Text("This week").frame(maxWidth: .infinity)
+                    Text("All time").bold().frame(maxWidth: .infinity).padding(.vertical, 6).background(.white, in: RoundedRectangle(cornerRadius: 7))
+                }.font(.system(size: 13)).padding(2).background(Color.black.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                AllTimeBoard(rows: club.allTime)
+                Spacer(minLength: 0)
+            }.padding(18).frame(width: 402, height: 380).foregroundStyle(Palette.ink).background(Palette.lilac),
+                  width: 804, height: 760, to: "\(previewDir)/../screens/v8-all-time.png", renderScale: 2)
+            write(StampUnlock(stamp: .hatTrick, size: 150).frame(width: 402, height: 400).background(Palette.lilac),
+                  width: 804, height: 800, to: "\(previewDir)/../screens/v8-stamp-unlock.png", renderScale: 2)
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,

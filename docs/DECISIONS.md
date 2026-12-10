@@ -129,3 +129,8 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - "Loaded" means the game's text is on screen. WebKit's own loading flag also waits for ads and trackers, and Krillion's ad scripts sometimes kept it on.
 - If nothing shows in 10 seconds, a card offers Try again and Open in Safari. A page iOS shuts down is loaded again.
 - From here on: semantic versions, CHANGELOG.md, and a git tag for each uploaded build.
+
+## Build 8 (1.2.0): stamp book
+- 16 stamps, worked out on the device from games you send and bubbles you open (`StampBook`). No App Group: the app has no screen outside Messages, so its own storage already lasts through updates.
+- Your stamp count and newest stamp travel with your score ("5🎩").
+- All-time totals: each bubble carries totals up to the start of the week; this week's games are added on top. Copies from the same week merge by taking the higher count. Starts counting from build 8. A finished bubble from an earlier week no longer counts again.

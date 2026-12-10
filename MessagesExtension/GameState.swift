@@ -228,6 +228,8 @@ struct GameState: Codable, Equatable {
         var marks: String?
         /// MapTap guesses (see `Guesses`). Shown only once everyone has played.
         var guesses: String?
+        /// Stamp count and newest stamp, "5🎩".
+        var stamps: String?
 
         /// The emoji one by one.
         var markList: [String] { (marks ?? "").map(String.init) }

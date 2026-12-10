@@ -67,6 +67,15 @@ final class MessagesViewController: MSMessagesAppViewController {
         model.gameLog = log
         let state = message?.url.flatMap(GameLink.state(from:)).map(log.merge)
         loadClub(conversation, opened: state)
+        if model.earnsStamps {
+            let champions = model.club?.lastChampion?.components(separatedBy: " & ") ?? []
+            // Until you've picked a name, everyone is "Player".
+            if model.displayName != "Player", champions.contains(model.displayName) { model.newStamps += model.stampBook.wonTheWeek() }
+            if let state {
+                let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0
+                model.newStamps += model.stampBook.saw(state, me: model.localID, chat: log.chatKey, finished: finished)
+            }
+        }
         model.showGame(state)
         if message != nil && model.screen == .scores { requestPresentationStyle(.expanded) }
     }
@@ -80,7 +89,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         var saved = store.load()
         if let state {
             if let club = state.club { saved = store.merge(club) }
-            if state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0 {
+            // A bubble from an earlier week must not count again this week.
+            if state.club?.w == saved.club.w, state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0 {
                 saved = store.add(Club.Result(state: state))
             }
         }
@@ -101,13 +111,22 @@ final class MessagesViewController: MSMessagesAppViewController {
         let log = model.gameLog ?? GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
                                                                   remote: conversation.remoteParticipantIdentifiers))
         // A typed-in score has no day of its own: keep the tapped game's day, or let the log pick today's.
-        send(log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses),
-                        game: capture.game, day: capture.day ?? tapped?.day, opened: tapped))
+        let state = log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses),
+                        game: capture.game, day: capture.day ?? tapped?.day, opened: tapped)
+        if model.earnsStamps {
+            let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0
+            model.newStamps += model.stampBook.played(state, me: model.localID, chat: log.chatKey, finished: finished)
+        }
+        send(state)
     }
 
     private func send(_ game: GameState) {
         guard let conversation = activeConversation else { return }
         var state = game
+        if model.earnsStamps, let i = state.players.firstIndex(where: { $0.id == model.localID }) {
+            state.players[i].stamps = model.stampBook.tag
+            _ = model.gameLog?.merge(state)
+        }
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
@@ -131,6 +150,10 @@ final class MessagesViewController: MSMessagesAppViewController {
         } else {
             layout.caption = "\(state.title) · \(state.players.count) of \(expected) played"
             layout.subcaption = "Haven't played? Tap to take your turn"
+        }
+
+        if let tag = state.players.first(where: { $0.id == model.localID })?.stamps, let n = Int(tag.prefix(while: \.isNumber)) {
+            layout.trailingSubcaption = "📖 \(n) stamp\(n == 1 ? "" : "s")"
         }
 
         // Same session = the bubble updates in place instead of stacking up.

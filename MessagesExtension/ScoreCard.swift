@@ -165,7 +165,7 @@ struct PlayerScoreRow: View {
             }
             .frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(isYou ? "\(player.name) (you)" : player.name)
+                Text((isYou ? "\(player.name) (you)" : player.name) + (player.stamps.map { " " + $0.drop(while: \.isASCII) } ?? ""))
                     .font(rounded(17, .bold)).lineLimit(1)
                 let guesses = done ? Guesses.decode(player.guesses) : []
                 if !guesses.isEmpty {

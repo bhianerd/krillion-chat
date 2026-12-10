@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club }
+    enum Screen { case home, playing, scores, club, stamps }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -33,6 +33,9 @@ final class AppModel: NSObject, ObservableObject {
     var clubStore: ClubStore?
     /// This chat's recent games on this device.
     var gameLog: GameLog?
+    let stampBook = StampBook()
+    /// Stamps just earned, waiting for their moment on screen.
+    @Published var newStamps: [Stamp] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
 
@@ -62,6 +65,15 @@ final class AppModel: NSObject, ObservableObject {
         if debugFriend { return Self.debugFriendID }
         #endif
         return deviceID
+    }
+
+    /// Stamps belong to this device's own player, not the debug friend.
+    var earnsStamps: Bool {
+        #if DEBUG
+        return !debugFriend
+        #else
+        return true
+        #endif
     }
 
     var hasPlayedThisGame: Bool { game?.hasPlayed(localID) ?? false }
@@ -137,6 +149,11 @@ final class AppModel: NSObject, ObservableObject {
 
     func showClub() {
         screen = .club
+        requestStyle(.expanded)
+    }
+
+    func showStamps() {
+        screen = .stamps
         requestStyle(.expanded)
     }
 
