@@ -68,7 +68,17 @@ struct IconGen {
                   width: 804, height: 760, to: "\(previewDir)/../screens/v8-all-time.png", renderScale: 2)
             write(StampUnlock(stamp: .hatTrick, size: 150).frame(width: 402, height: 400).background(Palette.lilac),
                   width: 804, height: 800, to: "\(previewDir)/../screens/v8-stamp-unlock.png", renderScale: 2)
-            write(StickerSheet(), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
+            for sticker in Sticker.allCases {
+                let renderer = ImageRenderer(content: StickerView(sticker: sticker).environment(\.colorScheme, .light))
+                renderer.scale = 2.04   // 408 px, see-through
+                guard let image = renderer.cgImage,
+                      let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(previewDir)/../../MessagesExtension/Stickers/\(sticker.rawValue).png") as CFURL, UTType.png.identifier as CFString, 1, nil)
+                else { fatalError("sticker failed: \(sticker)") }
+                CGImageDestinationAddImage(dest, image, nil)
+                CGImageDestinationFinalize(dest)
+            }
+            write(StickerSheet(stickers: Sticker.millennial), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-millennial.png", renderScale: 2)
+            write(StickerSheet(stickers: Sticker.genZ), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,

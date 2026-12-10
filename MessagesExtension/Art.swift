@@ -158,7 +158,7 @@ struct FloatingBits: View {
 private let outline = Palette.ink.opacity(0.8)
 
 /// What a mascot's face is doing (for stickers).
-enum MascotMood { case happy, worried, focused, dizzy, smug, sleepy }
+enum MascotMood { case happy, worried, focused, dizzy, smug, sleepy, starry }
 
 private struct MascotMoodKey: EnvironmentKey { static let defaultValue = MascotMood.happy }
 extension EnvironmentValues {
@@ -186,6 +186,9 @@ struct Face: View {
                             p.move(to: CGPoint(x: a, y: a)); p.addLine(to: CGPoint(x: b, y: b))
                             p.move(to: CGPoint(x: b, y: a)); p.addLine(to: CGPoint(x: a, y: b))
                         }.stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    } else if mood == .starry {
+                        Circle().fill(Palette.ink).padding(1.4)
+                        Sparkle().fill(Palette.butter).frame(width: eyeSize * 0.8, height: eyeSize * 0.8)
                     } else {
                         let pupil = mood == .worried ? eyeSize * 0.4 : eyeSize * 0.6
                         Circle().fill(Palette.ink).frame(width: pupil, height: pupil).offset(x: 1, y: 1.2)
@@ -216,7 +219,7 @@ struct Face: View {
                     .frame(width: 9, height: 4.5).rotationEffect(.degrees(180)).offset(y: 12)
             case .focused, .sleepy:
                 Capsule().fill(Palette.ink).frame(width: 9, height: 2).offset(y: 12)
-            case .dizzy:
+            case .dizzy, .starry:
                 Ellipse().fill(Palette.ink).frame(width: 9, height: 11).offset(y: 14)
             }
         }

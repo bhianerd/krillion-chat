@@ -2,7 +2,13 @@ import SwiftUI
 
 /// The sticker pack: our own mascots, drawn in a 200 × 200 box. Rendered to PNGs on the Mac.
 enum Sticker: String, CaseIterable, Identifiable {
+    // Gen Z Edition, then Millennial Edition.
     case cooked, lockedIn, crashedOut, mogged, noCap, glazing, cortisol, bedRotting, unc, whimsy
+    case avocado, adulting, yolo, onFleek, cantEven, squadGoals, rawr, pumpkin, ermahgerd, keepCalm
+
+    static var genZ: [Sticker] { Array(allCases.prefix(10)) }
+    static var millennial: [Sticker] { Array(allCases.dropFirst(10)) }
+
     var id: String { rawValue }
 
     var caption: String {
@@ -17,6 +23,16 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .bedRotting: return "bed rotting"
         case .unc: return "unc behavior"
         case .whimsy: return "whimsy mode"
+        case .avocado: return "avocado toast"
+        case .adulting: return "adulting is hard"
+        case .yolo: return "YOLO"
+        case .onFleek: return "on fleek"
+        case .cantEven: return "I can't even"
+        case .squadGoals: return "squad goals"
+        case .rawr: return "rawr XD"
+        case .pumpkin: return "pumpkin spice\neverything"
+        case .ermahgerd: return "ermahgerd"
+        case .keepCalm: return ""   // it's on the poster
         }
     }
 }
@@ -39,7 +55,7 @@ struct StickerView: View {
         ZStack {
             art.frame(width: 200, height: 160).frame(width: 200, height: 200, alignment: .top)
             Text(sticker.caption)
-                .font(.system(size: 25, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                .font(.system(size: sticker == .pumpkin ? 18 : 25, weight: .black, design: .rounded)).lineLimit(sticker == .pumpkin ? 2 : 1).lineSpacing(-3).multilineTextAlignment(.center).minimumScaleFactor(0.6)
                 .foregroundStyle(Palette.ink)
                 .frame(width: 184).position(x: 100, y: 177)
         }
@@ -70,6 +86,11 @@ struct StickerView: View {
             f.addCurve(to: CGPoint(x: x, y: base - h * k), control1: CGPoint(x: x - h * 0.4 * k, y: base), control2: CGPoint(x: x - h * 0.6 * k, y: base - h * 0.35 * k))
             p.shape(f, c, line: 2)
         }
+    }
+
+    private func shades(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ gap: CGFloat) {
+        for s in [-1, 1] as [CGFloat] { p.box(x + s * gap - gap * 0.85, y - gap * 0.6, gap * 1.7, gap * 1.3, Palette.ink, r: gap * 0.5) }
+        p.poly([(x - gap, y - gap * 0.3), (x + gap, y - gap * 0.3)], nil, close: false)
     }
 
     @ViewBuilder private var art: some View {
@@ -234,15 +255,159 @@ struct StickerView: View {
                 pen { p in
                     for (x, y, r) in [(22, 30, 11), (178, 32, 12), (100, 98, 10), (14, 84, 7), (188, 72, 8), (100, 146, 9), (66, 14, 6), (136, 12, 6)] as [(CGFloat, CGFloat, CGFloat)] { p.sparkle(x, y, r) }
                 }
+            case .avocado:
+                mascot(.maptap, 76, 90, 116)
+                pen { p in
+                    p.curve((118, 112), (126, 116), (134, 108), line: 5)
+                    p.box(124, 44, 66, 68, Color(red: 0.82, green: 0.60, blue: 0.40), r: 18)
+                    p.box(131, 51, 52, 54, Color(red: 0.97, green: 0.87, blue: 0.68), r: 14)
+                    p.oval(157, 78, 42, 46, Color(red: 0.66, green: 0.84, blue: 0.48))
+                    p.oval(157, 84, 19, 19, Color(red: 0.55, green: 0.38, blue: 0.26))
+                    p.sparkle(118, 28, 10); p.sparkle(184, 26, 9); p.sparkle(20, 40, 8)
+                }
+            case .adulting:
+                mascot(.krillion, 96, 66, 112, .worried)
+                pen { p in
+                    p.poly([(104, 96), (116, 96), (113, 104), (119, 124), (110, 134), (101, 124), (107, 104)], red)
+                    let sheets: [(CGFloat, CGFloat, CGFloat)] = [(14, 118, -8), (58, 126, 6), (104, 124, -5), (142, 116, 9), (32, 136, 3), (80, 140, -4), (126, 138, 5)]
+                    for (x, y, tilt) in sheets {
+                        p.poly([(x, y + tilt), (x + 46, y), (x + 50, y + 30), (x + 4, y + 30 + tilt * 0.4)].map { ($0.0, min($0.1, 157)) }, .white)
+                        p.curve((x + 10, y + 10 + tilt * 0.7), (x + 22, y + 9 + tilt * 0.4), (x + 36, y + 8), line: 2)
+                    }
+                    for (x, y) in [(30, 138), (164, 138), (74, 148), (118, 150)] as [(CGFloat, CGFloat)] { p.oval(x, y, 9, 9, red) }
+                    drop(p, 150, 42); drop(p, 60, 34, 0.8)
+                }
+            case .yolo:
+                pen { p in
+                    p.poly([(2, 158), (2, 100), (50, 100), (58, 112), (48, 124), (56, 140), (46, 158)], Palette.peach)
+                    p.box(0, 92, 56, 14, Palette.mint, r: 6)
+                    for (dx, dy) in [(0, 0), (26, -8)] as [(CGFloat, CGFloat)] {
+                        var w = Path()
+                        w.move(to: CGPoint(x: 112 + dx, y: 76 + dy))
+                        w.addQuadCurve(to: CGPoint(x: 64 + dx, y: 12 + dy + 6), control: CGPoint(x: 66 + dx, y: 56 + dy))
+                        w.addQuadCurve(to: CGPoint(x: 86 + dx, y: 28 + dy), control: CGPoint(x: 80 + dx, y: 16 + dy))
+                        w.addQuadCurve(to: CGPoint(x: 102 + dx, y: 42 + dy), control: CGPoint(x: 100 + dx, y: 28 + dy))
+                        w.addQuadCurve(to: CGPoint(x: 120 + dx, y: 64 + dy), control: CGPoint(x: 116 + dx, y: 44 + dy))
+                        w.closeSubpath()
+                        p.shape(w, .white)
+                    }
+                }
+                mascot(.krillion, 128, 88, 108, turn: -14)
+                pen { p in
+                    p.curve((64, 124), (76, 128), (86, 140)); p.curve((70, 146), (80, 148), (88, 156))
+                    p.sparkle(30, 50, 10); p.sparkle(24, 76, 6); p.sparkle(182, 140, 9)
+                }
+            case .onFleek:
+                mascot(.kabloom, 100, 86, 136, .smug)
+                pen { p in
+                    for side in [-1, 1] as [CGFloat] {
+                        var b = Path()
+                        b.move(to: CGPoint(x: 100 + side * 4, y: 97))
+                        b.addQuadCurve(to: CGPoint(x: 100 + side * 28, y: 93), control: CGPoint(x: 100 + side * 18, y: 80))
+                        b.addQuadCurve(to: CGPoint(x: 100 + side * 5, y: 102), control: CGPoint(x: 100 + side * 17, y: 90))
+                        b.closeSubpath()
+                        p.ctx.fill(b, with: .color(Palette.ink))
+                    }
+                    p.sparkle(34, 60, 12); p.sparkle(166, 60, 12); p.sparkle(176, 104, 8); p.sparkle(22, 100, 8)
+                }
+            case .cantEven:
+                pen { p in
+                    p.box(26, 138, 12, 18, Palette.ink, r: 3); p.box(162, 138, 12, 18, Palette.ink, r: 3)
+                    p.box(18, 44, 164, 84, Palette.lavender, r: 24)
+                }
+                mascot(.kabloom, 102, 82, 106, .dizzy, turn: -68)
+                pen { p in
+                    p.box(20, 112, 160, 34, Palette.lavender, r: 10)
+                    p.box(4, 84, 32, 62, Palette.lilac, r: 14); p.box(164, 84, 32, 62, Palette.lilac, r: 14)
+                    p.curve((90, 30), (82, 22), (88, 14)); p.curve((106, 28), (98, 20), (104, 12)); p.curve((122, 30), (114, 22), (120, 14))
+                    drop(p, 60, 30, 0.8)
+                }
+            case .squadGoals:
+                pen { p in
+                    p.curve((132, 46), (148, 40), (152, 20), line: 5); p.curve((68, 46), (52, 40), (48, 20), line: 5)
+                }
+                mascot(.maptap, 100, 56, 88)
+                mascot(.krillion, 50, 106, 96, turn: -6)
+                mascot(.kabloom, 150, 104, 94, turn: 5)
+                pen { p in
+                    shades(p, 107, 63, 10); shades(p, 63, 102, 8.5); shades(p, 149, 119, 9.5)
+                    p.star(22, 34, 10, Palette.butter); p.star(178, 34, 10, Palette.butter); p.star(100, 148, 9, Palette.butter)
+                    p.sparkle(30, 62, 7); p.sparkle(180, 64, 7)
+                }
+            case .rawr:
+                mascot(.krillion, 88, 88, 132)
+                pen { p in
+                    let hair = Color(red: 0.26, green: 0.22, blue: 0.36)
+                    var h = Path()
+                    h.move(to: CGPoint(x: 72, y: 104))
+                    h.addQuadCurve(to: CGPoint(x: 106, y: 54), control: CGPoint(x: 64, y: 58))
+                    h.addQuadCurve(to: CGPoint(x: 140, y: 84), control: CGPoint(x: 142, y: 54))
+                    h.addQuadCurve(to: CGPoint(x: 122, y: 70), control: CGPoint(x: 132, y: 74))
+                    h.addQuadCurve(to: CGPoint(x: 88, y: 114), control: CGPoint(x: 112, y: 100))
+                    h.addQuadCurve(to: CGPoint(x: 72, y: 104), control: CGPoint(x: 80, y: 114))
+                    p.shape(h, hair)
+                    var streak = Path()
+                    streak.move(to: CGPoint(x: 108, y: 60)); streak.addQuadCurve(to: CGPoint(x: 84, y: 106), control: CGPoint(x: 104, y: 92))
+                    p.ctx.stroke(streak, with: .color(Palette.blush), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    p.curve((136, 112), (150, 112), (156, 98), line: 5)
+                    for dx in [-6, 0, 6] as [CGFloat] { p.poly([(156 + dx * 0.6, 98), (156 + dx * 1.4, 88)], nil, close: false) }
+                    for (x, y) in [(40, 40), (172, 56)] as [(CGFloat, CGFloat)] {
+                        var heart = Path()
+                        heart.move(to: CGPoint(x: x, y: y + 12))
+                        heart.addCurve(to: CGPoint(x: x, y: y - 4), control1: CGPoint(x: x - 18, y: y), control2: CGPoint(x: x - 8, y: y - 14))
+                        heart.addCurve(to: CGPoint(x: x, y: y + 12), control1: CGPoint(x: x + 8, y: y - 14), control2: CGPoint(x: x + 18, y: y))
+                        p.shape(heart, red)
+                    }
+                }
+            case .pumpkin:
+                mascot(.kabloom, 92, 98, 116)
+                pen { p in
+                    let foam = Color(red: 1.0, green: 0.95, blue: 0.87), spice = Color(red: 0.98, green: 0.62, blue: 0.30)
+                    for (x, y, w, h) in [(92, 30, 34, 26), (74, 46, 38, 30), (112, 46, 38, 30), (92, 58, 58, 32)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] { p.oval(x, y, w, h, foam) }
+                    var d = Path()
+                    d.move(to: CGPoint(x: 68, y: 66)); d.addQuadCurve(to: CGPoint(x: 116, y: 66), control: CGPoint(x: 92, y: 56))
+                    d.addQuadCurve(to: CGPoint(x: 112, y: 96), control: CGPoint(x: 124, y: 96)); d.addQuadCurve(to: CGPoint(x: 100, y: 78), control: CGPoint(x: 106, y: 80))
+                    d.addQuadCurve(to: CGPoint(x: 86, y: 90), control: CGPoint(x: 92, y: 98)); d.addQuadCurve(to: CGPoint(x: 78, y: 80), control: CGPoint(x: 82, y: 78))
+                    d.addQuadCurve(to: CGPoint(x: 68, y: 66), control: CGPoint(x: 64, y: 88))
+                    p.shape(d, foam)
+                    for (x, y) in [(84, 30), (98, 36), (74, 44), (114, 44), (92, 54)] as [(CGFloat, CGFloat)] { p.ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 4, height: 4)), with: .color(spice)) }
+                    for (x, y, r) in [(48, 30, 11), (138, 26, 13), (40, 58, 8), (148, 56, 9)] as [(CGFloat, CGFloat, CGFloat)] { p.oval(x, y, r, r, foam) }
+                    p.poly([(168, 118), (166, 104), (175, 102), (174, 118)], Palette.mint)
+                    p.oval(156, 136, 28, 34, spice); p.oval(186, 136, 24, 34, spice); p.oval(171, 136, 24, 38, spice)
+                }
+            case .ermahgerd:
+                mascot(.maptap, 100, 84, 128, .starry)
+                pen { p in
+                    p.curve((42, 132), (48, 116), (62, 112), line: 5); p.curve((158, 132), (152, 116), (138, 112), line: 5)
+                    for (x, y, r) in [(28, 42, 12), (174, 40, 13), (14, 84, 8), (188, 88, 8), (150, 12, 7), (48, 12, 7)] as [(CGFloat, CGFloat, CGFloat)] { p.sparkle(x, y, r) }
+                }
+            case .keepCalm:
+                ZStack {
+                    pen { p in
+                        p.box(38, 3, 124, 154, red, r: 8)
+                        p.poly([(84, 34), (80, 16), (91, 24), (100, 11), (109, 24), (120, 16), (116, 34)], Palette.butter)
+                    }
+                    mascot(.krillion, 95, 70, 74)
+                    VStack(spacing: -1) {
+                        Text("KEEP CALM").font(.system(size: 17, weight: .black, design: .rounded))
+                        Text("and").font(.system(size: 10, weight: .heavy, design: .rounded))
+                        Text("PLAY ON").font(.system(size: 17, weight: .black, design: .rounded))
+                    }
+                    .foregroundStyle(.white).position(x: 100, y: 129)
+                }
+                .frame(width: 200, height: 160)
+                .scaleEffect(1.2, anchor: .top)
             }
         }
     }
 }
 
 struct StickerSheet: View {
+    let stickers: [Sticker]
+
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(200), spacing: 16), count: 5), spacing: 16) {
-            ForEach(Sticker.allCases) { StickerView(sticker: $0) }
+            ForEach(stickers) { StickerView(sticker: $0) }
         }
         .padding(24)
         .frame(width: 1112, height: 464)

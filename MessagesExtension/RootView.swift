@@ -25,6 +25,8 @@ struct RootView: View {
                 ClubView(model: model)
             case .stamps:
                 StampBookView(model: model)
+            case .stickers:
+                StickersView(model: model)
             }
             if let stamp = model.newStamps.first {
                 StampMoment(stamp: stamp, compact: model.presentationStyle != .expanded) { model.newStamps.removeFirst() }
@@ -93,24 +95,15 @@ private struct HomeView: View {
         VStack(spacing: expanded ? 16 : 8) {
             HStack(alignment: .center, spacing: 8) {
                 Text("Daily Doodle Club")
-                    .font(rounded(expanded ? 30 : 21, .heavy))
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Sparkle().fill(Palette.butter).frame(width: 14, height: 14)
+                    .font(rounded(expanded ? 28 : 19, .heavy))
+                    .lineLimit(expanded ? 1 : 2).minimumScaleFactor(0.7)
+                if expanded { Sparkle().fill(Palette.butter).frame(width: 14, height: 14) }
                 Spacer(minLength: 4)
-                Button { model.showClub() } label: {
-                    Text("🏆").font(.system(size: expanded ? 20 : 16))
-                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
-                        .background(Circle().fill(Palette.butter.opacity(0.6)))
+                if !expanded {
+                    RoundButton(icon: "🏆", label: "Club leaderboard", fill: Palette.butter) { model.showClub() }
+                    RoundButton(icon: "📖", label: "Stamp book", fill: Palette.lavender) { model.showStamps() }
+                    RoundButton(icon: "😜", label: "Stickers", fill: Palette.blush) { model.showStickers() }
                 }
-                .buttonStyle(SquishStyle())
-                .accessibilityLabel("Club leaderboard")
-                Button { model.showStamps() } label: {
-                    Text("📖").font(.system(size: expanded ? 20 : 16))
-                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
-                        .background(Circle().fill(Palette.lavender.opacity(0.6)))
-                }
-                .buttonStyle(SquishStyle())
-                .accessibilityLabel("Stamp book")
                 TextField("Your name", text: $model.name)
                     .focused($nameFocused)
                     .autocorrectionDisabled()
@@ -119,6 +112,14 @@ private struct HomeView: View {
                     .padding(.vertical, 6).padding(.horizontal, 10)
                     .frame(width: 92)
                     .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
+            }
+            if expanded {
+                HStack(spacing: 8) {
+                    Button { model.showClub() } label: { Text("🏆 Wins") }.buttonStyle(PillStyle(fill: Palette.butter))
+                    Button { model.showStamps() } label: { Text("📖 Stamps") }.buttonStyle(PillStyle(fill: Palette.lavender))
+                    Button { model.showStickers() } label: { Text("😜 Stickers") }.buttonStyle(PillStyle(fill: Palette.blush))
+                }
+                .lineLimit(1)
             }
 
             if let invite {
@@ -507,6 +508,53 @@ private struct ScoresView: View {
                 }
                 if done { Confetti().allowsHitTesting(false) }
             }
+        }
+    }
+}
+
+/// A small round button on the compact home screen.
+private struct RoundButton: View {
+    let icon: String
+    let label: String
+    let fill: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(icon).font(.system(size: 16))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(fill.opacity(0.6)))
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: - Stickers
+
+private struct StickersView: View {
+    @ObservedObject var model: AppModel
+    @State private var edition = StickerEdition.genZ
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Button { model.goHome() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold, design: .rounded)).padding(8)
+                }
+                .accessibilityLabel("Back to games")
+                Text("Stickers").font(rounded(20, .heavy))
+                Spacer()
+                Text("Tap, or hold and drop on a bubble").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            Picker("Edition", selection: $edition) {
+                ForEach(StickerEdition.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 12).padding(.bottom, 6)
+            StickerDrawer(edition: edition).id(edition)
         }
     }
 }

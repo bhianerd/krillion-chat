@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club, stamps }
+    enum Screen { case home, playing, scores, club, stamps, stickers }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -150,6 +150,11 @@ final class AppModel: NSObject, ObservableObject {
     func showClub() {
         screen = .club
         requestStyle(.expanded)
+    }
+
+    /// Stays in the small drawer, so stickers can be dropped straight onto the chat.
+    func showStickers() {
+        screen = .stickers
     }
 
     func showStamps() {
