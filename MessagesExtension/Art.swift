@@ -354,6 +354,99 @@ struct VolcanoMascot: View {
     }
 }
 
+/// A little green planet in an explorer's hat, off to find a country.
+struct ExplorerMascot: View {
+    var body: some View {
+        ZStack {
+            ZStack {
+                Circle().fill(Color(red: 0.99, green: 0.87, blue: 0.62))
+                ZStack {
+                    WobblyBlob(seed: 2, wobble: 0.15).fill(Color(red: 0.66, green: 0.82, blue: 0.50)).frame(width: 30, height: 20).position(x: 14, y: 58)
+                    WobblyBlob(seed: 4, wobble: 0.14).fill(Color(red: 0.66, green: 0.82, blue: 0.50)).frame(width: 26, height: 26).position(x: 66, y: 30)
+                }
+                .clipShape(Circle())
+                Circle().stroke(outline, lineWidth: 2.2)
+            }
+            .frame(width: 74, height: 74).position(x: 46, y: 58)
+            // The hat
+            Ellipse().fill(Color(red: 0.80, green: 0.62, blue: 0.42)).overlay(Ellipse().stroke(outline, lineWidth: 2))
+                .frame(width: 68, height: 14).rotationEffect(.degrees(-6)).position(x: 46, y: 28)
+            Path { p in
+                p.move(to: CGPoint(x: 27, y: 28)); p.addQuadCurve(to: CGPoint(x: 43, y: 7), control: CGPoint(x: 27, y: 8))
+                p.addQuadCurve(to: CGPoint(x: 64, y: 24), control: CGPoint(x: 62, y: 6)); p.closeSubpath()
+            }
+            .fill(Color(red: 0.86, green: 0.69, blue: 0.48))
+            Path { p in
+                p.move(to: CGPoint(x: 27, y: 28)); p.addQuadCurve(to: CGPoint(x: 43, y: 7), control: CGPoint(x: 27, y: 8))
+                p.addQuadCurve(to: CGPoint(x: 64, y: 24), control: CGPoint(x: 62, y: 6))
+            }
+            .stroke(outline, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            Face(eyeGap: 20, eyeSize: 14).position(x: 44, y: 56)
+            // The magnifying glass
+            Path { p in p.move(to: CGPoint(x: 80, y: 80)); p.addLine(to: CGPoint(x: 92, y: 94)) }
+                .stroke(outline, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            Circle().fill(.white.opacity(0.75)).overlay(Circle().stroke(outline, lineWidth: 3)).frame(width: 24, height: 24).position(x: 74, y: 72)
+            Text("?").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(Palette.ink).position(x: 74, y: 72)
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
+/// A cheerful clapperboard with popcorn flying.
+struct ClapperMascot: View {
+    private let slate = Color(red: 0.63, green: 0.58, blue: 0.86)
+
+    private func stripes(_ width: CGFloat) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 3).fill(.white)
+            HStack(spacing: 8) { ForEach(0..<5, id: \.self) { _ in Rectangle().fill(Palette.ink.opacity(0.8)).frame(width: 8, height: 26).rotationEffect(.degrees(28)) } }
+        }
+        .frame(width: width, height: 14).clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).stroke(outline, lineWidth: 2))
+    }
+
+    var body: some View {
+        ZStack {
+            WobblyRect(corner: 10, seed: 2).fill(slate).frame(width: 78, height: 50).position(x: 50, y: 68)
+            WobblyRect(corner: 10, seed: 2).stroke(outline, lineWidth: 2.2).frame(width: 78, height: 50).position(x: 50, y: 68)
+            stripes(78).position(x: 50, y: 42)
+            stripes(78).rotationEffect(.degrees(-18), anchor: .leading).position(x: 50, y: 30)
+            Face(eyeGap: 22, eyeSize: 14).position(x: 50, y: 65)
+            ForEach(Array([(82.0, 18.0, 11.0), (93.0, 34.0, 9.0), (66.0, 6.0, 8.0)].enumerated()), id: \.offset) { i, s in
+                WobblyBlob(seed: Double(i) + 1, wobble: 0.16).fill(Color(red: 1, green: 0.95, blue: 0.75))
+                    .overlay(WobblyBlob(seed: Double(i) + 1, wobble: 0.16).stroke(outline, lineWidth: 1.5))
+                    .frame(width: s.2, height: s.2).position(x: s.0, y: s.1)
+            }
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
+/// A plump dictionary with a bookmark, thinking of a word.
+struct BookMascot: View {
+    private let cover = Color(red: 0.98, green: 0.70, blue: 0.45)
+
+    var body: some View {
+        ZStack {
+            WobblyRect(corner: 9, seed: 5).fill(.white).frame(width: 66, height: 74).position(x: 56, y: 58)
+            WobblyRect(corner: 9, seed: 5).stroke(outline, lineWidth: 2).frame(width: 66, height: 74).position(x: 56, y: 58)
+            Path { p in for y in [86.0, 90.0] { p.move(to: CGPoint(x: 30, y: y)); p.addLine(to: CGPoint(x: 84, y: y)) } }
+                .stroke(outline.opacity(0.35), lineWidth: 1.2)
+            WobblyRect(corner: 9, seed: 3).fill(cover).frame(width: 68, height: 70).position(x: 48, y: 53)
+            WobblyRect(corner: 9, seed: 3).stroke(outline, lineWidth: 2.2).frame(width: 68, height: 70).position(x: 48, y: 53)
+            Path { p in p.move(to: CGPoint(x: 23, y: 20)); p.addLine(to: CGPoint(x: 23, y: 86)) }.stroke(outline.opacity(0.5), lineWidth: 1.6)
+            Path { p in
+                p.move(to: CGPoint(x: 66, y: 18)); p.addLine(to: CGPoint(x: 66, y: 40)); p.addLine(to: CGPoint(x: 71, y: 35)); p.addLine(to: CGPoint(x: 76, y: 40)); p.addLine(to: CGPoint(x: 76, y: 18))
+            }
+            .fill(Palette.blush)
+            Text("Aa").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(Palette.ink.opacity(0.75)).position(x: 40, y: 31)
+            Face(eyeGap: 20, eyeSize: 14).position(x: 50, y: 56)
+            Sparkle().fill(Palette.butter).frame(width: 14, height: 14).position(x: 90, y: 14)
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
 /// Draws a mascot at any size.
 struct Mascot: View {
     var game: Game
@@ -365,6 +458,9 @@ struct Mascot: View {
             case .krillion: KrillMascot()
             case .maptap: GlobeMascot()
             case .kabloom: VolcanoMascot()
+            case .globle: ExplorerMascot()
+            case .framed: ClapperMascot()
+            case .contexto: BookMascot()
             }
         }
         .scaleEffect(size / 100)

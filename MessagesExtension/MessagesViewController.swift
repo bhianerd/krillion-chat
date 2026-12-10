@@ -115,7 +115,10 @@ final class MessagesViewController: MSMessagesAppViewController {
                         game: capture.game, day: capture.day ?? tapped?.day, opened: tapped)
         if model.earnsStamps {
             let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0
+            let before = model.stampBook.daysPlayed
             model.newStamps += model.stampBook.played(state, me: model.localID, chat: log.chatKey, finished: finished)
+            let after = model.stampBook.daysPlayed
+            model.newGames += Game.allCases.filter { before < $0.unlockDays && $0.unlockDays <= after }
         }
         send(state)
     }

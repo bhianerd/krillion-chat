@@ -141,3 +141,9 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - The memes are the stamps: `Stamp` names are the sticker file names, and each sticker has its edition's border and tag drawn in. Version 1.2's stamps with the same rule carry over; the rest are dropped.
 - Cortisol spike leaves out Kabloom, where every score is within 5 points. YOLO and Crashed out use 3 wrong Krillion tries. No cap is MapTap 1,000 or every Kabloom question; Krillion has no top score.
 - Krillion removes `krillion:game:v1` when a dive ends, before Share. Finished answers are in `krillion:stats:v1` under `history[date].results`, so read both. Kabloom guesses aren't captured.
+
+## Build 10 (1.4.0): guessing games
+- Share formats and saved guesses come from each site's own code. Contexto shares a date (month first in English), not a puzzle number, so its home is /en/. Framed copies to the clipboard only.
+- Fewer guesses ranks first. A Framed miss is 7 and a Contexto give-up is 1,000 plus the guesses, so they rank last; nobody wins if everyone misses. Contexto hints aren't counted.
+- Games unlock by different days played (`Game.unlockDays`), kept with the stamps. Days count from 1.2.0, when plays were first dated. A locked game still opens from a friend's bubble.
+- Versions before 1.4 can't open bubbles for the new games.

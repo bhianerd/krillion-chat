@@ -192,8 +192,10 @@ struct GuessChips: View {
     let guesses: [Guesses.Guess]
 
     var body: some View {
-        let marks = player.markList
-        let rounds = player.rounds ?? []
+        // Contexto's words come closest first, so each gets its own colour.
+        let words = game.game == .contexto
+        let marks = words ? guesses.map { ($0.km ?? 9999) < 300 ? "🟩" : ($0.km ?? 9999) < 1500 ? "🟨" : "🟥" } : player.markList
+        let rounds = words ? [] : player.rounds ?? []
         let best = game.players.count > 1 ? game.bestPerRound : []
         // Wrong tries need the whole line.
         let columns = guesses.contains { !$0.tries.isEmpty } ? 1 : 2
@@ -230,6 +232,7 @@ struct GuessChips: View {
         guard let n = g.km else { return g.place }
         switch game.game {
         case .krillion: return n == 0 ? "missed" : "\(g.place) +\(n)"
+        case .contexto: return n == 0 ? "\(g.place) ✓" : "\(g.place) #\(n + 1)"
         default: return n == 0 ? "\(g.place) spot on" : "\(g.place) \(n.formatted()) km"
         }
     }

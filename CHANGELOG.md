@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 (build 10)
+- Three more daily games: Globle, Framed and Contexto. Fewer guesses wins.
+- They unlock after you've played on 7, 14 and 21 days. You can still join one a friend sends you.
+- Pumpkin spice everything is now any 3 games in a day. No cap also counts a first-try guess, and I can't even also counts a miss.
+
 ## 1.3.0 (build 9)
 - Stamps are now memes: earn one and you unlock its sticker. There are 2 starters, 9 in the Gen Z Edition and 9 in the Millennial Edition.
 - These replace version 1.2's stamps. Ones with a matching meme carry over.

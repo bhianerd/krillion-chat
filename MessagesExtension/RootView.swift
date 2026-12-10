@@ -20,7 +20,11 @@ struct RootView: View {
             case .scores:
                 ScoresView(model: model)
             case .home:
-                HomeView(model: model)
+                if model.presentationStyle == .expanded {
+                    ScrollView { HomeView(model: model).frame(maxWidth: .infinity) }.scrollBounceBehavior(.basedOnSize)
+                } else {
+                    HomeView(model: model)
+                }
             case .club:
                 ClubView(model: model)
             case .stamps:
@@ -29,8 +33,15 @@ struct RootView: View {
                 StickersView(model: model)
             }
             if let stamp = model.newStamps.first {
-                StampMoment(stamp: stamp, compact: model.presentationStyle != .expanded) { model.newStamps.removeFirst() }
-                    .id(stamp)
+                Moment { model.newStamps.removeFirst() } content: { landed in
+                    StampUnlock(stamp: stamp, landed: landed, size: model.presentationStyle == .expanded ? 140 : 90)
+                }
+                .id(stamp)
+            } else if let game = model.newGames.first {
+                Moment { model.newGames.removeFirst() } content: { landed in
+                    GameUnlock(game: game, landed: landed, size: model.presentationStyle == .expanded ? 140 : 90)
+                }
+                .id(game)
             }
         }
         .foregroundStyle(Palette.ink)
@@ -57,24 +68,6 @@ private struct Backdrop: View {
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.4), value: colors)
-    }
-}
-
-/// A mascot that gently bobs and wiggles.
-struct BouncyMascot: View {
-    var game: Game
-    var size: CGFloat
-    @State private var up = false
-
-    var body: some View {
-        Mascot(game: game, size: size)
-            .offset(y: up ? -size * 0.06 : size * 0.02)
-            .rotationEffect(.degrees(up ? -3 : 3))
-            .scaleEffect(x: up ? 0.98 : 1.03, y: up ? 1.03 : 0.98, anchor: .bottom)
-            .onAppear {
-                let delay = Double(Game.allCases.firstIndex(of: game) ?? 0) * 0.25
-                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true).delay(delay)) { up = true }
-            }
     }
 }
 
@@ -132,16 +125,27 @@ private struct HomeView: View {
                 HowToSteps(expanded: expanded)
             }
 
-            let cards = ForEach(Game.allCases) { game in
+            let days = model.stampBook.daysPlayed
+            let isLocked = { (game: Game) in days < game.unlockDays && invite?.game != game && model.playedToday(game) == nil }
+            let locked = ForEach(Game.allCases.filter(isLocked)) { LockedTile(game: $0, days: $0.unlockDays - days) }
+            let cards = ForEach(Game.allCases.filter { !isLocked($0) }) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
                 GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
                     if let played { model.openToday(played) } else { model.play(game) }
                 }
             }
             if expanded {
-                VStack(spacing: 14) { cards }
+                VStack(spacing: 12) { cards }
+                HStack(spacing: 10) { locked }
             } else {
-                HStack(spacing: 10) { cards }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        cards.frame(width: 112)
+                        locked.frame(width: 112)
+                    }
+                    .padding(.vertical, 6).padding(.trailing, 6)   // room for "your turn!"
+                }
+                .scrollIndicators(.hidden)
             }
 
             #if DEBUG
@@ -163,65 +167,6 @@ private struct HomeView: View {
     private func names(_ game: GameState) -> String {
         let all = game.players.map(\.name)
         return all.count <= 2 ? all.joined(separator: " and ") : "\(all[0]) and \(all.count - 1) others"
-    }
-}
-
-private struct GameCard: View {
-    var game: Game
-    var expanded: Bool
-    var highlighted: Bool
-    /// Today's game when you've already played it, and your score in it.
-    var played: GameState?
-    var score: String?
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Group {
-                if expanded {
-                    HStack(spacing: 16) {
-                        BouncyMascot(game: game, size: 86)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(game.name).font(rounded(24, .heavy))
-                            Text(score.map { "You already played today's \(game.name): \($0)" } ?? game.tagline)
-                                .font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
-                                .multilineTextAlignment(.leading)
-                            if played != nil { Text("Open today's game").font(rounded(13, .heavy)) }
-                        }
-                        Spacer()
-                        Image(systemName: played == nil ? "play.circle.fill" : "checkmark.circle.fill").font(.system(size: 34)).foregroundStyle(Palette.ink.opacity(0.75))
-                    }
-                    .padding(.horizontal, 18).padding(.vertical, 12)
-                } else {
-                    VStack(spacing: 2) {
-                        BouncyMascot(game: game, size: 64)
-                        Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(score.map { "Played: \($0)" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .padding(.vertical, 10).padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .background(
-                DoodleCard(fill: .white.opacity(0.0), seed: Double(game.hashValue % 7))
-                    .background(LinearGradient(colors: game.wash, startPoint: .top, endPoint: .bottom),
-                                in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            )
-            .overlay(alignment: .topTrailing) {
-                if highlighted {
-                    Text("your turn!")
-                        .font(rounded(10, .heavy))
-                        .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(Palette.butter, in: Capsule())
-                        .overlay(Capsule().stroke(Palette.ink.opacity(0.5), lineWidth: 1.2))
-                        .rotationEffect(.degrees(8))
-                        .offset(x: 4, y: -6)
-                }
-            }
-        }
-        .buttonStyle(SquishStyle())
-        .accessibilityLabel(played == nil ? "Play \(game.name)" : "Open today's \(game.name)")
     }
 }
 
@@ -572,18 +517,17 @@ private struct StampBookView: View {
     }
 }
 
-/// Covers the screen for a moment while a new stamp thunks down. Tap to skip.
-private struct StampMoment: View {
-    let stamp: Stamp
-    let compact: Bool
+/// Covers the screen for a moment while a new stamp or game thunks down. Tap to skip.
+private struct Moment<Content: View>: View {
     let done: () -> Void
+    @ViewBuilder let content: (Bool) -> Content
     @State private var landed = false
     @State private var finished = false
 
     var body: some View {
         ZStack {
             Color.white.opacity(0.65).ignoresSafeArea()
-            StampUnlock(stamp: stamp, landed: landed, size: compact ? 90 : 140)
+            content(landed)
             if landed { Confetti().allowsHitTesting(false) }
         }
         .contentShape(Rectangle())
@@ -658,7 +602,7 @@ private struct ClubView: View {
                                     .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.name).font(rounded(17, .bold)).lineLimit(1)
-                                    Text(Game.allCases.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
+                                    Text(Game.allCases.filter { $0.unlockDays == 0 || row.winsByGame[$0] != nil }.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
                                         .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                                 }
                                 Spacer()
@@ -768,10 +712,3 @@ private struct PillStyle: ButtonStyle {
 }
 
 /// Cards squish a little when pressed.
-private struct SquishStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(x: configuration.isPressed ? 1.04 : 1, y: configuration.isPressed ? 0.94 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.45), value: configuration.isPressed)
-    }
-}

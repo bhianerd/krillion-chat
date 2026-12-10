@@ -9,10 +9,13 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "🦐"
         case .maptap: return "🌍"
         case .kabloom: return "🌋"
+        case .globle: return "🧭"
+        case .framed: return "🎬"
+        case .contexto: return "📚"
         }
     }
 
-    case krillion, maptap, kabloom
+    case krillion, maptap, kabloom, globle, framed, contexto
 
     var id: String { rawValue }
 
@@ -21,6 +24,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "Krillion"
         case .maptap: return "MapTap"
         case .kabloom: return "Kabloom"
+        case .globle: return "Globle"
+        case .framed: return "Framed"
+        case .contexto: return "Contexto"
         }
     }
 
@@ -29,16 +35,23 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "krillion.io"
         case .maptap: return "maptap.gg"
         case .kabloom: return "kabloom.io"
+        case .globle: return "globle-game.com"
+        case .framed: return "framed.wtf"
+        case .contexto: return "contexto.me"
         }
     }
 
-    var home: URL { URL(string: "https://\(host)/")! }
+    /// Contexto picks a language from the phone unless told; scores are read in English.
+    var home: URL { URL(string: "https://\(host)/\(self == .contexto ? "en/" : "")")! }
 
     var tagline: String {
         switch self {
         case .krillion: return "Dive deep"
         case .maptap: return "Tap the map"
         case .kabloom: return "Quick trivia blasts"
+        case .globle: return "Find the country"
+        case .framed: return "Name the movie"
+        case .contexto: return "Find the word"
         }
     }
 
@@ -48,11 +61,40 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "dove into"
         case .maptap: return "mapped"
         case .kabloom: return "blasted through"
+        case .globle: return "searched"
+        case .framed: return "watched"
+        case .contexto: return "puzzled out"
         }
     }
 
-    /// Every game here ranks higher scores first today, but the rule is per game.
-    var higherIsBetter: Bool { true }
+    /// In the guessing games, fewer guesses is better.
+    var higherIsBetter: Bool { ![.globle, .framed, .contexto].contains(self) }
+
+    /// Days you need to have played before the game opens. Zero means from the start.
+    var unlockDays: Int {
+        switch self {
+        case .krillion, .maptap, .kabloom: return 0
+        case .globle: return 7
+        case .framed: return 14
+        case .contexto: return 21
+        }
+    }
+
+    /// Added to Contexto's guesses when the player gave up, so it ranks last.
+    static let gaveUp = 1000
+    /// Framed allows six guesses; this is a miss.
+    static let framedMiss = 7
+
+    /// Didn't get it at all. Nobody wins with one of these.
+    func isMiss(_ score: Int) -> Bool {
+        switch self {
+        case .framed: return score >= Self.framedMiss
+        case .contexto: return score >= Self.gaveUp
+        default: return false
+        }
+    }
+
+    private func guesses(_ n: Int) -> String { "\(n) guess\(n == 1 ? "" : "es")" }
 
     /// Highest possible score, when the game has one (checks typed-in scores).
     var maxScore: Int? {
@@ -60,6 +102,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return nil
         case .maptap: return 1000
         case .kabloom: return 12   // the number of questions changes
+        case .globle: return 250
+        case .framed: return Self.framedMiss
+        case .contexto: return Self.gaveUp - 1
         }
     }
 
@@ -70,6 +115,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "\((score * 10).formatted()) m"
         case .maptap: return "\(score.formatted()) pts"
         case .kabloom: return outOf.map { "\(score)/\($0)" } ?? "\(score) right"
+        case .globle: return guesses(score)
+        case .framed: return isMiss(score) ? "missed" : "\(score) of 6"
+        case .contexto: return isMiss(score) ? "gave up" : guesses(score)
         }
     }
 
@@ -79,6 +127,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "Share or Copy under your dive log"
         case .maptap: return "Share your score after round 5"
         case .kabloom: return "Share on your results"
+        case .globle: return "Share on your statistics"
+        case .framed: return "SHARE under the answer"
+        case .contexto: return "Share under your results"
         }
     }
 
@@ -88,6 +139,8 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "Got it! \((score * 10).formatted()) m deep"
         case .maptap: return "Got it! \(score.formatted()) points"
         case .kabloom: return "Got it! \(score) \(outOf.map { "out of \($0)" } ?? "right")"
+        case .globle, .framed, .contexto:
+            return isMiss(score) ? "Got it! \(self == .framed ? "Missed" : "Gave up on") this one" : "Got it! Solved in \(guesses(score))"
         }
     }
 
@@ -96,6 +149,8 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "Points (e.g. 375)"
         case .maptap: return "Final score (0–1000)"
         case .kabloom: return "Correct answers"
+        case .globle, .contexto: return "Guesses (e.g. 12)"
+        case .framed: return "Guesses (1–6, or 7 for a miss)"
         }
     }
 
@@ -104,6 +159,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return Color(red: 1.00, green: 0.66, blue: 0.75)
         case .maptap: return Color(red: 0.60, green: 0.84, blue: 0.98)
         case .kabloom: return Color(red: 1.00, green: 0.74, blue: 0.55)
+        case .globle: return Color(red: 0.72, green: 0.88, blue: 0.62)
+        case .framed: return Color(red: 0.80, green: 0.76, blue: 0.96)
+        case .contexto: return Color(red: 0.98, green: 0.84, blue: 0.52)
         }
     }
 
@@ -112,6 +170,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return [Color(red: 1.00, green: 0.90, blue: 0.93), Color(red: 1.00, green: 0.80, blue: 0.86)]
         case .maptap: return [Color(red: 0.88, green: 0.96, blue: 1.00), Color(red: 0.82, green: 0.95, blue: 0.88)]
         case .kabloom: return [Color(red: 1.00, green: 0.93, blue: 0.84), Color(red: 0.92, green: 0.86, blue: 1.00)]
+        case .globle: return [Color(red: 0.94, green: 0.98, blue: 0.86), Color(red: 0.82, green: 0.94, blue: 0.80)]
+        case .framed: return [Color(red: 0.94, green: 0.92, blue: 1.00), Color(red: 0.86, green: 0.88, blue: 0.98)]
+        case .contexto: return [Color(red: 1.00, green: 0.96, blue: 0.85), Color(red: 1.00, green: 0.88, blue: 0.78)]
         }
     }
 
@@ -157,6 +218,9 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return ShareParser.krillion(text)
         case .maptap: return ShareParser.maptap(text)
         case .kabloom: return ShareParser.kabloom(text)
+        case .globle: return ShareParser.globle(text)
+        case .framed: return ShareParser.framed(text)
+        case .contexto: return ShareParser.contexto(text)
         }
     }
 }
@@ -215,6 +279,7 @@ enum Guesses {
             let tried = g.tries.isEmpty ? "" : "tried \(g.tries.joined(separator: ", ")), then "
             if n == 0 { return g.place == "—" ? "\(tried)missed" : "\(tried)\(g.place), missed" }
             return "\(tried)\(g.place) · +\(n)"
+        case .contexto: return n == 0 ? "\(g.place), found it" : "\(g.place), number \(n + 1)"
         default: return n == 0 ? "\(g.place) · spot on" : "\(g.place) · \(n.formatted()) km"
         }
     }
@@ -261,7 +326,7 @@ struct GameState: Codable, Equatable {
     }
 
     var winners: [Player] {
-        guard let top = ranked.first?.score else { return [] }
+        guard let top = ranked.first?.score, !game.isMiss(top) else { return [] }
         return ranked.filter { $0.score == top }
     }
 
@@ -276,6 +341,8 @@ struct GameState: Codable, Equatable {
 
     /// The best score in each round across players (MapTap's numbered rounds), for highlighting.
     var bestPerRound: [Int] {
+        // Contexto's numbers are counts of each colour, not rounds.
+        guard game != .contexto else { return [] }
         let all = players.compactMap(\.rounds)
         guard let n = all.map(\.count).max(), n > 0 else { return [] }
         return (0..<n).map { i in
@@ -428,6 +495,55 @@ enum ShareParser {
             (1..<m.numberOfRanges).compactMap { Range(m.range(at: $0), in: text).map { String(text[$0]) } }
         }
     }
+
+    /// Globle's own share:
+    ///
+    ///     🌎 Dec 10, 2026 🌍
+    ///     🔥 3 | Avg. Guesses: 7.5
+    ///     🟨🟧🟥🟩 = 4              ("-- = --" if today's isn't finished)
+    ///
+    ///     https://globle-game.com
+    ///     #globle
+    static func globle(_ text: String) -> Capture? {
+        guard text.range(of: "globle", options: .caseInsensitive) != nil,
+              let m = match(text, #"([🟥🟧🟨🟩⬜][🟥🟧🟨🟩⬜\s]*)=\s*(\d{1,3})\b"#), let n = Int(m.groups[1]), n > 0 else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d, yyyy"
+        let date = match(text, #"\b([A-Z][a-z]{2} \d{1,2}, \d{4})"#).flatMap { f.date(from: $0.groups[0]) }
+        f.dateFormat = "yyyy-MM-dd"
+        let marks = m.groups[0].filter { !$0.isWhitespace }
+        return Capture(game: .globle, day: date.map(f.string(from:)), score: n, marks: String(marks.suffix(shownGuesses)))
+    }
+
+    /// Framed's own share: "Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf". A miss is six 🟥.
+    /// Its other games say "Framed - One Frame Challenge #…", so they're ignored.
+    static func framed(_ text: String) -> Capture? {
+        guard let m = match(text, #"Framed #(\d{1,5})\s*🎥\s*([🟥🟩⬛\s]+)"#) else { return nil }
+        let marks = m.groups[1].filter { !$0.isWhitespace }
+        guard marks.count == 6 else { return nil }
+        let hit = marks.firstIndex(of: "🟩").map { marks.distance(from: marks.startIndex, to: $0) + 1 }
+        guard hit != nil || marks.allSatisfy({ $0 == "🟥" }) else { return nil }
+        return Capture(game: .framed, day: "#\(m.groups[0])", score: hit ?? Game.framedMiss, marks: marks)
+    }
+
+    /// Contexto's own share, with the puzzle's date. Unlimited games have no date, so they're ignored.
+    ///
+    ///     I played contexto.me 12/10/2026 and got it in 45 guesses and 2 hints.
+    ///
+    ///     🟩🟩 5
+    ///     🟨🟨🟨 8
+    ///     🟥🟥🟥🟥 32
+    static func contexto(_ text: String) -> Capture? {
+        guard let m = match(text, #"contexto\.me (\d{1,2})/(\d{1,2})/(\d{4}) (and got it|but I gave up) in (\d{1,4}) guess"#),
+              let month = Int(m.groups[0]), let date = Int(m.groups[1]), let n = Int(m.groups[4]), (1...12).contains(month) else { return nil }
+        let counts = ["🟩", "🟨", "🟥"].compactMap { firstInt(text, "\($0) (\\d{1,4})") ?? 0 }
+        return Capture(game: .contexto, day: String(format: "%@-%02d-%02d", m.groups[2], month, date),
+                       score: m.groups[3].lowercased().hasPrefix("but") ? Game.gaveUp + n : n, rounds: counts, marks: "🟩🟨🟥")
+    }
+
+    /// How many of Globle's guesses a bubble carries.
+    private static let shownGuesses = 10
 
     private static func isoDate(in text: String) -> String? {
         guard let m = match(text, #"(\d{4}-\d{2}-\d{2})"#) else { return nil }
