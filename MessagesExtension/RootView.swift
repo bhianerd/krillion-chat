@@ -14,7 +14,11 @@ struct RootView: View {
             Backdrop(colors: backdropColors)
             switch model.screen {
             case .playing where model.presentationStyle == .expanded:
-                PlayView(model: model)
+                if model.current.isNative, let quiz = model.quiz {
+                    PopQuizView(model: model, session: quiz)
+                } else {
+                    PlayView(model: model)
+                }
             case .playing:
                 CompactPlayingView(model: model)
             case .scores:
@@ -429,6 +433,14 @@ private struct ScoresView: View {
                             }
                             ForEach(0..<min(waiting, 6), id: \.self) { i in
                                 WaitingRow(seed: Double(i))
+                            }
+                        }
+                        if done, game.game == .popquiz {
+                            ForEach(Array(QuizScore.greatMinds(game.players).prefix(3).enumerated()), id: \.offset) { _, m in
+                                Text("🧵 \(m.2.joined(separator: " + ")) \(m.2.count > 2 ? "all" : "both") said “\(m.1)” on #\(m.0). Great minds, wrong answer.")
+                                    .font(rounded(13, .semibold)).multilineTextAlignment(.center)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(DoodleCard(fill: Palette.butter.opacity(0.4), seed: 4, corner: 14))
                             }
                         }
                         if !done, game.players.contains(where: { $0.guesses != nil }) {

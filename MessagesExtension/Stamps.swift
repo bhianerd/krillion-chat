@@ -187,6 +187,9 @@ struct StampBook {
             if let total = mine.outOf, mine.score == total { win(.noCap) }
         case .globle, .framed, .contexto:
             if mine.score == 1 { win(.noCap) }
+        case .popquiz:
+            // Straight A's and the PhD bonus.
+            if mine.marks == "AAAAA★" { win(.noCap) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }

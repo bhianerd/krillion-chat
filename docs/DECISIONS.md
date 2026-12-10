@@ -147,3 +147,12 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Fewer guesses ranks first. A Framed miss is 7 and a Contexto give-up is 1,000 plus the guesses, so they rank last; nobody wins if everyone misses. Contexto hints aren't counted.
 - Games unlock by different days played (`Game.unlockDays`), kept with the stamps. Days count from 1.2.0, when plays were first dated. A locked game still opens from a friend's bubble.
 - Versions before 1.4 can't open bubbles for the new games.
+
+## Build 11 (1.5.0): Pop Quiz, our own game
+- Native SwiftUI, no website: `PopQuiz.swift` makes the quiz, `PopQuizView.swift` plays it. `Game.isNative` skips the web view.
+- One subject a day (Mon math, Tue words, Wed science, Thu geography, Fri logic, Sat grammar, Sun mixed). Five classes (Kindergarten, Elementary, Middle School, High School, College) of 3 problems, then 1 PhD bonus.
+- Same quiz for everyone with no server: a seeded generator (FNV-1a seed + SplitMix64) built from the day key. A friend's bubble sets the day, so time zones can't split the chat.
+- Math, logic and most science/geography are generated from small tables; words and grammar mix tables with a short hand-written bank. The tests check 400 days of quizzes.
+- Points: 100–500 per class level (PhD 1,500), plus up to 50% for speed. Extra credit doubles a class with 3/3 and zeroes it on any miss (detention). One hall pass skips a problem and isn't a miss.
+- The bubble carries report-card letters as marks ("ABCFA★"), class points as rounds, and every answer as guesses ("7~1|Pluto~0"), revealed once everyone has played. Two people with the same wrong answer get a "great minds" line.
+- No cap = straight A's plus the PhD bonus.

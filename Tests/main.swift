@@ -222,7 +222,7 @@ b = fresh(); check(play(b, game(.framed, 7, 7)) == [.cantEven], "everyone missin
 b = fresh(); check(b.daysPlayed == 0, "no days yet"); play(b, game(.maptap, 1)); play(b, game(.krillion, 1)); play(b, game(.kabloom, 1)); check(b.daysPlayed == 1, "three games in a day is one day")
 at("2026-12-20T12:00:00Z"); play(b, game(.maptap, 1)); check(b.daysPlayed == 1, "sending an old game again isn't a new day")
 play(b, game(.maptap, 1, day: "e")); check(b.daysPlayed == 2, "days don't have to be in a row")
-check(Game.allCases.filter { $0.unlockDays <= 14 } == [.krillion, .maptap, .kabloom, .globle, .framed], "games unlock in order")
+check(Game.allCases.filter { $0.unlockDays <= 14 } == [.krillion, .maptap, .kabloom, .popquiz, .globle, .framed], "games unlock in order")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.ermahgerd], "Ermahgerd")
 b = fresh(); var squad = game(.maptap, 60, 70); squad.players += [p("kim", 1)]; check(play(b, squad).isEmpty, "three isn't a squad")
 squad.players += [p("lee", 2)]; check(b.saw(squad, me: "me", chat: "a", finished: true) == [.squadGoals], "Squad goals, when a friend joins later")
@@ -233,6 +233,47 @@ b = fresh(); defaults.set(Data(#"{"earned":{"nightOwl":5,"firstSplash":1},"order
 check(Set(b.earned.keys) == [.whimsy, .avocado, .rawr] && b.tag == "3🖤", "version 1.2's matching stamps carry over")
 var tagged = GameState(game: .maptap, day: "d", players: [p("me", 5)]); var mine = tagged; mine.players[0].stamps = "2🎩"; mine.players[0].score = 99
 tagged.merge(mine); check(tagged.players[0].stamps == "2🎩" && tagged.players[0].score == 5, "stamp tag updates without changing the score")
+
+// Pop Quiz: same quiz for everyone on a day, sane problems every day of the year.
+check(QuizSubject.of(day: "2026-12-14") == .math && QuizSubject.of(day: "2026-12-13") == .mixed && QuizSubject.of(day: "2026-12-17") == .geography, "one subject a day, Monday is math")
+check(PopQuiz(day: "2026-12-14").problems == PopQuiz(day: "2026-12-14").problems, "same day, same quiz")
+check(PopQuiz(day: "2026-12-14").problems != PopQuiz(day: "2026-12-21").problems, "next Monday is a different quiz")
+var bad: [String] = []
+var dayDate = ISO8601DateFormatter().date(from: "2026-12-01T12:00:00Z")!
+for _ in 0..<400 {
+    let day = PopQuiz.dayFormatter.string(from: dayDate)
+    dayDate = dayDate.addingTimeInterval(86_400)
+    let q = PopQuiz(day: day)
+    if q.levels.map(\.problems.count) != [3, 3, 3, 3, 3, 1] { bad.append("\(day) counts \(q.levels.map(\.problems.count))") }
+    for p in q.problems {
+        switch p.kind {
+        case .pick(let o, let a):
+            if !(0..<o.count).contains(a) || o.count < 2 { bad.append("\(day) pick \(p.prompt)") }
+            if p.format != "Fix It", Set(o).count != o.count { bad.append("\(day) repeated option \(p.prompt) \(o)") }
+        case .pop(let items, let c):
+            if items.count != 6 || c.isEmpty || c.count == items.count || Set(items).count != 6 { bad.append("\(day) pop \(p.prompt) \(items)") }
+        case .order(let items):
+            if items.count < 3 { bad.append("\(day) order \(p.prompt)") }
+        case .number(let n):
+            if abs(n) > 9_999_999 { bad.append("\(day) number \(p.prompt)") }
+        }
+    }
+}
+check(bad.isEmpty, "400 days of quizzes are well formed" + (bad.isEmpty ? "" : ": " + bad.prefix(5).joined(separator: "; ")))
+func qa(_ right: Bool, _ s: Double = 2, pass: Bool = false) -> QuizAnswer { QuizAnswer(given: right ? "7" : "Pluto", right: right, seconds: s, hallPass: pass) }
+check(QuizScore.points(level: .kindergarten, seconds: 2) == 150 && QuizScore.points(level: .college, seconds: 30) == 500, "speed bonus up to +50%")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: true) == 0, "extra credit miss is detention")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false, pass: true)], extraCredit: true) == 1200, "a hall pass isn't detention")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: false) == 600, "playing it safe keeps the rights")
+let card = [[qa(true), qa(true), qa(true)], [qa(true), qa(true), qa(false)], [qa(true), qa(false), qa(false)], [qa(false), qa(false), qa(false)], [qa(true), qa(true), qa(true)], [qa(true)]]
+check(QuizScore.marks(card) == "ABCFA★", "report card letters")
+let qg = QuizScore.guesses(card) ?? ""
+check(qg.hasPrefix("7~1|7~1|7~1|7~1") && Guesses.decode(qg).count == 16, "answers ride along for the reveal")
+var ann = p("Ann", 10); ann.guesses = qg; var bo = p("Bo", 9); bo.guesses = qg; var cy = p("Cy", 8); cy.guesses = "7~1"
+let minds = QuizScore.greatMinds([ann, bo, cy])
+check(minds.first.map { $0.0 == 6 && $0.1 == "Pluto" && $0.2 == ["Ann", "Bo"] } == true, "great minds, wrong answer")
+check(Game.popquiz.format(1234) == "1,234 pts" && !Game.popquiz.isOwn(URL(string: "https://example.com")!), "Pop Quiz scores and no website")
+
 
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

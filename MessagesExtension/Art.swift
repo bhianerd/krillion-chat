@@ -447,6 +447,39 @@ struct BookMascot: View {
     }
 }
 
+/// A chubby pencil with a pink eraser hat, ready for a pop quiz.
+struct PencilMascot: View {
+    private let wood = Color(red: 1.00, green: 0.84, blue: 0.40)
+    private let shave = Color(red: 0.98, green: 0.86, blue: 0.70)
+
+    var body: some View {
+        ZStack {
+            // Eraser and its metal band.
+            WobblyRect(corner: 10, seed: 2).fill(Palette.blush).frame(width: 44, height: 20).position(x: 50, y: 14)
+            WobblyRect(corner: 10, seed: 2).stroke(outline, lineWidth: 2).frame(width: 44, height: 20).position(x: 50, y: 14)
+            WobblyRect(corner: 3, seed: 4).fill(Color(red: 0.84, green: 0.86, blue: 0.92)).frame(width: 46, height: 10).position(x: 50, y: 27)
+            WobblyRect(corner: 3, seed: 4).stroke(outline, lineWidth: 1.8).frame(width: 46, height: 10).position(x: 50, y: 27)
+            // Body.
+            WobblyRect(corner: 6, seed: 6).fill(wood).frame(width: 44, height: 46).position(x: 50, y: 54)
+            WobblyRect(corner: 6, seed: 6).stroke(outline, lineWidth: 2.2).frame(width: 44, height: 46).position(x: 50, y: 54)
+            Path { p in for x in [42.0, 58.0] { p.move(to: CGPoint(x: x, y: 33)); p.addLine(to: CGPoint(x: x, y: 76)) } }
+                .stroke(outline.opacity(0.25), lineWidth: 1.4)
+            // Sharpened tip.
+            Path { p in p.move(to: CGPoint(x: 28, y: 77)); p.addLine(to: CGPoint(x: 72, y: 77)); p.addLine(to: CGPoint(x: 50, y: 97)); p.closeSubpath() }
+                .fill(shave)
+            Path { p in p.move(to: CGPoint(x: 28, y: 77)); p.addLine(to: CGPoint(x: 72, y: 77)); p.addLine(to: CGPoint(x: 50, y: 97)); p.closeSubpath() }
+                .stroke(outline, style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+            Path { p in p.move(to: CGPoint(x: 45, y: 90)); p.addLine(to: CGPoint(x: 55, y: 90)); p.addLine(to: CGPoint(x: 50, y: 97)); p.closeSubpath() }
+                .fill(Palette.ink)
+            Face(eyeGap: 16, eyeSize: 12).position(x: 50, y: 54)
+            Sparkle().fill(Palette.butter).frame(width: 14, height: 14).position(x: 85, y: 20)
+            Text("A+").font(.system(size: 12, weight: .black, design: .rounded)).foregroundStyle(Palette.blush)
+                .rotationEffect(.degrees(-12)).position(x: 16, y: 40)
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
 /// Draws a mascot at any size.
 struct Mascot: View {
     var game: Game
@@ -461,6 +494,7 @@ struct Mascot: View {
             case .globle: ExplorerMascot()
             case .framed: ClapperMascot()
             case .contexto: BookMascot()
+            case .popquiz: PencilMascot()
             }
         }
         .scaleEffect(size / 100)

@@ -168,7 +168,11 @@ struct PlayerScoreRow: View {
                 Text((isYou ? "\(player.name) (you)" : player.name) + (player.stamps.map { " " + $0.drop(while: \.isASCII) } ?? ""))
                     .font(rounded(17, .bold)).lineLimit(1)
                 let guesses = done || isYou ? Guesses.decode(player.guesses) : []
-                if !guesses.isEmpty {
+                if game.game == .popquiz {
+                    // The report card letters, then every answer once it's safe to show.
+                    RoundChips(player: player, best: [], size: 15, showScores: false)
+                    if !guesses.isEmpty { GuessChips(game: game, player: player, guesses: guesses) }
+                } else if !guesses.isEmpty {
                     // Each round's own emoji next to what was guessed in it.
                     GuessChips(game: game, player: player, guesses: guesses)
                 } else if !player.markList.isEmpty || player.rounds != nil {
@@ -194,8 +198,8 @@ struct GuessChips: View {
     var body: some View {
         // Contexto's words come closest first, so each gets its own colour.
         let words = game.game == .contexto
-        let marks = words ? guesses.map { ($0.km ?? 9999) < 300 ? "🟩" : ($0.km ?? 9999) < 1500 ? "🟨" : "🟥" } : player.markList
-        let rounds = words ? [] : player.rounds ?? []
+        let marks = words ? guesses.map { ($0.km ?? 9999) < 300 ? "🟩" : ($0.km ?? 9999) < 1500 ? "🟨" : "🟥" } : game.game == .popquiz ? [] : player.markList
+        let rounds = words || game.game == .popquiz ? [] : player.rounds ?? []
         let best = game.players.count > 1 ? game.bestPerRound : []
         // Wrong tries need the whole line.
         let columns = guesses.contains { !$0.tries.isEmpty } ? 1 : 2
@@ -233,6 +237,7 @@ struct GuessChips: View {
         switch game.game {
         case .krillion: return n == 0 ? "missed" : "\(g.place) +\(n)"
         case .contexto: return n == 0 ? "\(g.place) ✓" : "\(g.place) #\(n + 1)"
+        case .popquiz: return g.place == "pass" ? "🎟️ pass" : n == 1 ? "✓ \(g.place)" : "✗ \(g.place)"
         default: return n == 0 ? "\(g.place) spot on" : "\(g.place) \(n.formatted()) km"
         }
     }

@@ -41,6 +41,9 @@ final class AppModel: NSObject, ObservableObject {
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
 
+    /// Today's Pop Quiz, while it's being played (our own game, no website).
+    @Published var quiz: QuizSession?
+
     /// The score the game shared or copied at the end of a round, waiting to be sent.
     @Published var captured: Capture?
 
@@ -110,6 +113,15 @@ final class AppModel: NSObject, ObservableObject {
 
     func play(_ game: Game) {
         if current != game { captured = nil }
+        if game.isNative {
+            // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
+            let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
+            if quiz?.quiz.day != day { quiz = QuizSession(day: day) }
+            current = game
+            screen = .playing
+            requestStyle(.expanded)
+            return
+        }
         current = game
         screen = .playing
         if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
@@ -225,6 +237,8 @@ final class AppModel: NSObject, ObservableObject {
             return "Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf"
         case .contexto:
             return "I played contexto.me 12/10/2026 and got it in 45 guesses.\n\n🟩🟩 5\n🟨🟨🟨 8\n🟥🟥🟥🟥 32"
+        case .popquiz:
+            return ""
         case .kabloom:
             let n = Int.random(in: 2...8)
             return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"

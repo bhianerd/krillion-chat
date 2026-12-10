@@ -12,10 +12,14 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "🧭"
         case .framed: return "🎬"
         case .contexto: return "📚"
+        case .popquiz: return "📝"
         }
     }
 
-    case krillion, maptap, kabloom, globle, framed, contexto
+    case krillion, maptap, kabloom, popquiz, globle, framed, contexto
+
+    /// Our own game, played right in the app (no website).
+    var isNative: Bool { self == .popquiz }
 
     var id: String { rawValue }
 
@@ -27,6 +31,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "Globle"
         case .framed: return "Framed"
         case .contexto: return "Contexto"
+        case .popquiz: return "Pop Quiz"
         }
     }
 
@@ -38,11 +43,12 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "globle-game.com"
         case .framed: return "framed.wtf"
         case .contexto: return "contexto.me"
+        case .popquiz: return ""
         }
     }
 
     /// Contexto picks a language from the phone unless told; scores are read in English.
-    var home: URL { URL(string: "https://\(host)/\(self == .contexto ? "en/" : "")")! }
+    var home: URL { isNative ? URL(string: "about:blank")! : URL(string: "https://\(host)/\(self == .contexto ? "en/" : "")")! }
 
     var tagline: String {
         switch self {
@@ -52,6 +58,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "Find the country"
         case .framed: return "Name the movie"
         case .contexto: return "Find the word"
+        case .popquiz: return "Kindergarten to PhD"
         }
     }
 
@@ -64,6 +71,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "searched"
         case .framed: return "watched"
         case .contexto: return "puzzled out"
+        case .popquiz: return "aced"
         }
     }
 
@@ -73,7 +81,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     /// Days you need to have played before the game opens. Zero means from the start.
     var unlockDays: Int {
         switch self {
-        case .krillion, .maptap, .kabloom: return 0
+        case .krillion, .maptap, .kabloom, .popquiz: return 0
         case .globle: return 7
         case .framed: return 14
         case .contexto: return 21
@@ -105,6 +113,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return 250
         case .framed: return Self.framedMiss
         case .contexto: return Self.gaveUp - 1
+        case .popquiz: return nil
         }
     }
 
@@ -118,6 +127,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return guesses(score)
         case .framed: return isMiss(score) ? "missed" : "\(score) of 6"
         case .contexto: return isMiss(score) ? "gave up" : guesses(score)
+        case .popquiz: return "\(score.formatted()) pts"
         }
     }
 
@@ -130,6 +140,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return "Share on your statistics"
         case .framed: return "SHARE under the answer"
         case .contexto: return "Share under your results"
+        case .popquiz: return "Send on your report card"
         }
     }
 
@@ -139,6 +150,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .krillion: return "Got it! \((score * 10).formatted()) m deep"
         case .maptap: return "Got it! \(score.formatted()) points"
         case .kabloom: return "Got it! \(score) \(outOf.map { "out of \($0)" } ?? "right")"
+        case .popquiz: return "Got it! \(score.formatted()) points"
         case .globle, .framed, .contexto:
             return isMiss(score) ? "Got it! \(self == .framed ? "Missed" : "Gave up on") this one" : "Got it! Solved in \(guesses(score))"
         }
@@ -151,6 +163,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .kabloom: return "Correct answers"
         case .globle, .contexto: return "Guesses (e.g. 12)"
         case .framed: return "Guesses (1–6, or 7 for a miss)"
+        case .popquiz: return "Points"
         }
     }
 
@@ -162,6 +175,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return Color(red: 0.72, green: 0.88, blue: 0.62)
         case .framed: return Color(red: 0.80, green: 0.76, blue: 0.96)
         case .contexto: return Color(red: 0.98, green: 0.84, blue: 0.52)
+        case .popquiz: return Color(red: 0.60, green: 0.86, blue: 0.80)
         }
     }
 
@@ -173,11 +187,12 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return [Color(red: 0.94, green: 0.98, blue: 0.86), Color(red: 0.82, green: 0.94, blue: 0.80)]
         case .framed: return [Color(red: 0.94, green: 0.92, blue: 1.00), Color(red: 0.86, green: 0.88, blue: 0.98)]
         case .contexto: return [Color(red: 1.00, green: 0.96, blue: 0.85), Color(red: 1.00, green: 0.88, blue: 0.78)]
+        case .popquiz: return [Color(red: 0.88, green: 0.97, blue: 0.93), Color(red: 1.00, green: 0.95, blue: 0.80)]
         }
     }
 
     func isOwn(_ url: URL) -> Bool {
-        guard let h = url.host?.lowercased() else { return false }
+        guard !isNative, let h = url.host?.lowercased() else { return false }
         return h == host || h.hasSuffix("." + host)
     }
 
@@ -221,6 +236,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return ShareParser.globle(text)
         case .framed: return ShareParser.framed(text)
         case .contexto: return ShareParser.contexto(text)
+        case .popquiz: return nil
         }
     }
 }
@@ -280,6 +296,7 @@ enum Guesses {
             if n == 0 { return g.place == "—" ? "\(tried)missed" : "\(tried)\(g.place), missed" }
             return "\(tried)\(g.place) · +\(n)"
         case .contexto: return n == 0 ? "\(g.place), found it" : "\(g.place), number \(n + 1)"
+        case .popquiz: return g.place == "pass" ? "hall pass" : "\(g.place), \(n == 1 ? "right" : "wrong")"
         default: return n == 0 ? "\(g.place) · spot on" : "\(g.place) · \(n.formatted()) km"
         }
     }
