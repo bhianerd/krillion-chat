@@ -36,7 +36,7 @@ BRAG A LITTLE
 
 To start: open a chat in Messages, tap +, and choose Daily Doodle Club. You need an internet connection.
 
-Pop Quiz is our own game. The others are websites made and run by their own creators, may show ads, and aren't affiliated with this app.
+Pop Quiz is our own game. The others are websites made and run by their own creators and aren't affiliated with this app.
 
 ## Review notes
 iMessage-only app: there is no Home Screen icon. Open Messages, open any conversation, tap + and choose Daily Doodle Club. No login is needed.
