@@ -208,6 +208,8 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
+        // Krillion's puzzle changes at midnight in New York, wherever the player is.
+        if self == .krillion { f.timeZone = TimeZone(identifier: "America/New_York") }
         // MapTap shares "December 7"; the others use an ISO date when there's no puzzle number.
         f.dateFormat = self == .maptap ? "MMMM d" : "yyyy-MM-dd"
         return f.string(from: date)
@@ -327,6 +329,9 @@ struct GameState: Codable, Equatable {
     var game: Game = .krillion
     /// "#70" when the game has a number, otherwise a date ("December 7" or "2026-12-07").
     var day: String
+    /// The calendar day of a numbered puzzle ("2026-12-11"), so a score typed in for that day
+    /// ("2026-12-11") and a shared one ("#149") land in the same game. Missing in old bubbles.
+    var date: String?
     var players: [Player] = []
     /// This week's club leaderboard, carried along so everyone's copy catches up.
     var club: Club?
@@ -390,6 +395,7 @@ struct GameState: Codable, Equatable {
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
         game = try c.decodeIfPresent(Game.self, forKey: .game) ?? .krillion
         day = try c.decode(String.self, forKey: .day)
+        date = try c.decodeIfPresent(String.self, forKey: .date)
         players = try c.decodeIfPresent([Player].self, forKey: .players) ?? []
         club = try? c.decodeIfPresent(Club.self, forKey: .club)
     }

@@ -31,6 +31,42 @@ check(log.playedToday(.krillion, by: "me") == nil, "Krillion's new puzzle opens 
 clock = clock.addingTimeInterval(86_400)
 check(log.record(p("me", 70), game: .maptap, day: "December 11", opened: nil).players.map(\.score) == [70], "a new day starts fresh")
 
+// Dec 11 bug: Ivan's score went in as "2026-12-11" (typed, or a share with no number) and Sri's share said "#149",
+// so each phone thought it was a different game and nobody ever saw the scores.
+do {
+    var t = ISO8601DateFormatter().date(from: "2026-12-11T17:00:00Z")!
+    let ivan = GameLog(chatKey: "split-ivan", defaults: defaults, now: { t })
+    let sri = GameLog(chatKey: "split-sri", defaults: defaults, now: { t })
+    let ivans = ivan.record(p("ivan", 300), game: .krillion, day: nil, opened: nil)
+    check(ivans.day == "2026-12-11", "a typed Krillion score is filed under today's date")
+    let opened = sri.merge(GameLink.state(from: GameLink.url(for: ivans))!)   // Sri taps Ivan's bubble
+    let joined = sri.record(p("sri", 255), game: .krillion, day: "#149", opened: opened)
+    check(joined.day == "#149" && joined.players.map(\.id) == ["ivan", "sri"], "sharing #149 on a bubble dated today joins that game")
+    check(joined.date == "2026-12-11", "the bubble carries the puzzle's date")
+    check(joined.sameGame(as: ivans), "the reply updates the same bubble instead of starting a new one")
+    check(joined.waitingCount(expected: 2) == 0 && joined.winnerLine == "ivan wins Krillion #149", "both scores show and the winner is named")
+    // Ivan taps Sri's bubble: his own copy (filed under the date) joins up too.
+    let back = ivan.merge(GameLink.state(from: GameLink.url(for: joined))!)
+    check(back.players.map(\.score) == [300, 255] && back.day == "#149", "the first player sees everyone's scores")
+    check(ivan.playedToday(.krillion, by: "ivan")?.players.count == 2, "only one game is left for today")
+    // Sri plays without tapping Ivan's bubble: the log still knows Ivan's game from when Sri saw it.
+    let sri2 = GameLog(chatKey: "split-sri2", defaults: defaults, now: { t })
+    _ = sri2.merge(ivans)
+    check(sri2.record(p("sri", 255), game: .krillion, day: "#149", opened: nil).players.count == 2, "a share from the drawer joins today's game too")
+    // Different puzzles still stay apart.
+    var old = GameState(game: .krillion, day: "#148"); old.date = "2026-12-10"
+    check(!old.sameGame(as: ivans) && !old.sameGame(as: joined), "yesterday's puzzle is a different game")
+    check(!GameState(game: .kabloom, day: "2026-12-11").sameGame(as: joined), "other games stay apart")
+    // Old bubbles (no date) still read.
+    check(GameState(encoded: GameState(game: .krillion, day: "#149").encoded())?.date == nil, "bubbles without a date still open")
+    // Kabloom the same way: a dated score, then a numbered share.
+    let k1 = ivan.record(p("ivan", 6), game: .kabloom, day: nil, opened: nil)
+    check(sri.record(p("sri", 7), game: .kabloom, day: "#46", opened: sri.merge(k1)).players.count == 2, "Kabloom joins the same way")
+    // Krillion's day is New York's: 11:30 pm in Los Angeles is already the next puzzle.
+    t = ISO8601DateFormatter().date(from: "2026-12-12T07:30:00Z")!
+    check(Game.krillion.todayKey(t) == "2026-12-12", "a typed Krillion score uses New York's date")
+}
+
 defaults.set(Data("not json".utf8), forKey: "games.broken")
 let broken = GameLog(chatKey: "broken", defaults: defaults, now: { clock })
 check(broken.playedToday(.maptap, by: "me") == nil && broken.record(p("me", 5), game: .maptap, day: "December 11", opened: nil).players.count == 1, "damaged saved games don't break anything")

@@ -48,7 +48,10 @@ struct GameLog {
         if let already, day == nil || already.day == game.todayKey(now()) { target = already.day }
 
         var base = GameState(game: game, day: target)
-        if let opened, opened.day == target { base.merge(opened) }
+        // A numbered puzzle shared today is today's puzzle.
+        if target.hasPrefix("#") { base.date = target == opened?.day ? opened?.date : game.puzzleDate(now()) }
+        // The tapped bubble may name the same puzzle another way (a typed-in "Dec 11" vs a shared "#149").
+        if let opened, opened.sameGame(as: base) { base.merge(opened) }
         var entries = load()
         let i = index(of: base, in: &entries)
         entries[i].state.merge(base)
@@ -69,15 +72,41 @@ struct GameLog {
         return load().last { $0.state.game == game && $0.played[id] == today }?.state
     }
 
+    /// The saved game for this puzzle. If it was saved under both its date and its number, the two are joined.
     private func index(of state: GameState, in entries: inout [Entry]) -> Int {
-        if let i = entries.firstIndex(where: { $0.state.sameGame(as: state) }) { return i }
-        entries.append(Entry(state: GameState(game: state.game, day: state.day), touched: now()))
-        return entries.count - 1
+        let matches = entries.indices.filter { entries[$0].state.sameGame(as: state) }
+        guard let i = matches.first else {
+            entries.append(Entry(state: GameState(game: state.game, day: state.day), touched: now()))
+            return entries.count - 1
+        }
+        for j in matches.dropFirst() {
+            entries[i].state.merge(entries[j].state)
+            entries[i].played.merge(entries[j].played) { a, _ in a }
+            entries[i].touched = max(entries[i].touched, entries[j].touched)
+        }
+        for j in matches.dropFirst().reversed() { entries.remove(at: j) }
+        return i
     }
 }
 
 extension GameState {
-    func sameGame(as other: GameState) -> Bool { game == other.game && day == other.day }
+    /// Same game and same puzzle. A puzzle can be known by its number ("#149") or its date ("2026-12-11",
+    /// when the score was typed in or the share had no number): bubbles carry the date of a numbered
+    /// puzzle so the two still match.
+    func sameGame(as other: GameState) -> Bool {
+        guard game == other.game else { return false }
+        if day == other.day { return true }
+        guard let mine = puzzleDay, let theirs = other.puzzleDay else { return false }
+        // Two different numbers are two different puzzles, whatever dates they carry.
+        if day.hasPrefix("#") && other.day.hasPrefix("#") { return false }
+        return mine == theirs
+    }
+
+    /// The puzzle's calendar day, when known: the day itself if it's a date, or the date a numbered one carries.
+    var puzzleDay: String? {
+        if day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil { return day }
+        return day.hasPrefix("#") ? date : nil
+    }
 
     /// Adds guesses we're missing from another copy of the same score.
     mutating func fillIn(from p: Player) {
@@ -91,6 +120,9 @@ extension GameState {
     /// Adds players we don't have yet. Never changes or drops a score that's already here.
     mutating func merge(_ other: GameState) {
         guard sameGame(as: other) else { return }
+        // The puzzle number is what the game shows, so it wins over a date.
+        if !day.hasPrefix("#"), other.day.hasPrefix("#") { day = other.day }
+        if day == other.day { date = date ?? other.date }
         for p in other.players {
             record(p)
             fillIn(from: p)
