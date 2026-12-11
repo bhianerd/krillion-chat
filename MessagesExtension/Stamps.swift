@@ -194,6 +194,18 @@ struct StampBook {
     /// Different days played, however many games in each.
     var daysPlayed: Int { Self.days(load()).count }
 
+    /// Days counted towards unlocking games. App Review types a code (it's in the review notes) to open them all,
+    /// since a reviewer can't play for a month.
+    var unlockDays: Int { defaults.bool(forKey: Self.reviewKey) ? .max : daysPlayed }
+    private static let reviewKey = "review.openAllGames"
+    private static let reviewCode = "DOODLEREVIEW26"
+
+    func tryReviewCode(_ text: String) -> Bool {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == Self.reviewCode else { return false }
+        defaults.set(true, forKey: Self.reviewKey)
+        return true
+    }
+
     private static func days(_ saved: Saved) -> [String] {
         Array(Set((saved.days ?? []) + saved.plays.compactMap(\.date))).sorted().suffix(400)
     }

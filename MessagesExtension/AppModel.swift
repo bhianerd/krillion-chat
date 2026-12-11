@@ -48,7 +48,13 @@ final class AppModel: NSObject, ObservableObject {
     @Published var captured: Capture?
 
     @Published var name: String = UserDefaults.standard.string(forKey: "kc.name") ?? "" {
-        didSet { UserDefaults.standard.set(name, forKey: "kc.name") }
+        didSet {
+            if stampBook.tryReviewCode(name) {
+                Task { @MainActor in self.name = "" }
+                return
+            }
+            UserDefaults.standard.set(name, forKey: "kc.name")
+        }
     }
 
     #if DEBUG

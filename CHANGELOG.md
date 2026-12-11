@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1 (build 14)
+- A code for Apple's reviewers opens every game.
+
 ## 1.6.0 (build 13)
 - 27 new meme stamps and stickers, one edition per newer game, each with its own doodle mascot:
   - Gen Alpha Edition for Pop Quiz (9): six seven, +1000 aura, chat is this real?, brainrot, let him cook, it's giving detention, NPC, mid, sigma.

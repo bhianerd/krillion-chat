@@ -166,3 +166,6 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Art is our own: the Pop Quiz pencil, the globe, and two new mascots (a clapperboard and a word bubble). No meme characters or real people.
 - These stickers are drawn as SVG in scripts/stickers-1.6.html and rendered by scripts/render-stickers-1.6.js (Playwright), since the cloud can't run the Swift renderer. IconGen skips them.
 - Extra credit isn't in the bubble, so Pop Quiz reports it to the stamp book when it's handed in (let him cook, detention).
+
+## Build 14 (1.6.1): reviewer unlock
+- Typing the review code as your name opens every game on that device (`StampBook.tryReviewCode`). It's disclosed in the App Store review notes.

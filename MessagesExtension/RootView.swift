@@ -129,7 +129,7 @@ private struct HomeView: View {
                 HowToSteps(expanded: expanded)
             }
 
-            let days = model.stampBook.daysPlayed
+            let days = model.stampBook.unlockDays
             let isLocked = { (game: Game) in days < game.unlockDays && invite?.game != game && model.playedToday(game) == nil }
             let locked = Game.allCases.filter(isLocked)
             let cards = ForEach(Game.allCases.filter { !isLocked($0) }) { game in
