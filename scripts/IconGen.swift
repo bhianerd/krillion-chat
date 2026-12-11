@@ -96,7 +96,7 @@ struct IconGen {
                         Spacer()
                     }
                     ForEach(open) { GameCard(game: $0, expanded: true, highlighted: false, played: nil, score: nil) {} }
-                    HStack(spacing: 10) { ForEach(Game.allCases.filter { !open.contains($0) }) { LockedTile(game: $0, days: $0.unlockDays - days) } }
+                    LockedTiles(games: Game.allCases.filter { !open.contains($0) }, daysPlayed: days)
                     Spacer(minLength: 0)
                 }
                 .padding(18).frame(width: 402, height: 800).foregroundStyle(Palette.ink)
@@ -104,9 +104,28 @@ struct IconGen {
             }
             write(HStack(spacing: 16) {
                 home([.krillion, .maptap, .kabloom], 3)
-                home([.krillion, .maptap, .kabloom, .globle], 7).overlay(Color.white.opacity(0.65)).overlay(GameUnlock(game: .globle, size: 140))
-                home(Game.allCases.dropLast(), 14)
-            }.padding(16).background(.white), width: 2540, height: 1664, to: "\(previewDir)/../screens/v10-home.png", renderScale: 2)
+                home([.krillion, .maptap, .kabloom, .popquiz], 7).overlay(Color.white.opacity(0.65)).overlay(GameUnlock(game: .popquiz, size: 140))
+            }.padding(16).background(.white), width: 1704, height: 1664, to: "\(previewDir)/../screens/v12-home.png", renderScale: 2)
+            func quiz(_ set: (QuizSession) -> Void) -> some View {
+                let s = QuizSession(day: "2026-12-10")
+                set(s)
+                return PopQuizView(model: AppModel(), session: s).buttonStyle(.plain).frame(width: 402, height: 760).foregroundStyle(Palette.ink)
+                    .background(LinearGradient(colors: Game.popquiz.wash, startPoint: .top, endPoint: .bottom))
+            }
+            func answered(_ s: QuizSession, upTo n: Int, wrong: [Int: Int] = [:]) {
+                for i in 0..<n {
+                    s.answers[i] = s.quiz.levels[i].problems.indices.map { QuizAnswer(given: "x", right: wrong[i] != $0, seconds: 6) }
+                }
+            }
+            write(HStack(spacing: 16) {
+                quiz { s in s.startLevel(extra: false) }
+                quiz { s in answered(s, upTo: 2); s.streak = 6; s.levelIndex = 2; s.startLevel(extra: true) }
+            }.padding(16).background(.white), width: 1704, height: 1584, to: "\(previewDir)/../screens/v12-pop-quiz-question.png", renderScale: 2)
+            write(quiz { s in
+                answered(s, upTo: s.quiz.levels.count, wrong: [2: 1, 4: 0])
+                s.extraCredit[1] = true
+                s.phase = .done
+            }, width: 804, height: 1520, to: "\(previewDir)/../screens/v12-pop-quiz-report.png", renderScale: 2)
             let gAbs = GameState.Player(id: "a", name: "Abs", score: 4, marks: "🟨🟧🟥🟩", guesses: "Brazil|Portugal|Spain|Morocco")
             let gSam = GameState.Player(id: "b", name: "Sam", score: 6, marks: "⬜🟨🟨🟧🟥🟩", guesses: "Fiji|Japan|India|Egypt|Algeria|Morocco")
             let fAbs = GameState.Player(id: "a", name: "Abs", score: 7, marks: "🟥🟥🟥🟥🟥🟥", guesses: "Alien|—|Jaws|Heat|Up|Big")

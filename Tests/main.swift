@@ -222,7 +222,7 @@ b = fresh(); check(play(b, game(.framed, 7, 7)) == [.cantEven], "everyone missin
 b = fresh(); check(b.daysPlayed == 0, "no days yet"); play(b, game(.maptap, 1)); play(b, game(.krillion, 1)); play(b, game(.kabloom, 1)); check(b.daysPlayed == 1, "three games in a day is one day")
 at("2026-12-20T12:00:00Z"); play(b, game(.maptap, 1)); check(b.daysPlayed == 1, "sending an old game again isn't a new day")
 play(b, game(.maptap, 1, day: "e")); check(b.daysPlayed == 2, "days don't have to be in a row")
-check(Game.allCases.filter { $0.unlockDays <= 14 } == [.krillion, .maptap, .kabloom, .popquiz, .globle, .framed], "games unlock in order")
+check(Game.allCases.map(\.unlockDays) == [0, 0, 0, 7, 14, 21, 28], "games unlock in order, Pop Quiz first")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.ermahgerd], "Ermahgerd")
 b = fresh(); var squad = game(.maptap, 60, 70); squad.players += [p("kim", 1)]; check(play(b, squad).isEmpty, "three isn't a squad")
 squad.players += [p("lee", 2)]; check(b.saw(squad, me: "me", chat: "a", finished: true) == [.squadGoals], "Squad goals, when a friend joins later")

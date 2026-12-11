@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 (build 12)
+- Pop Quiz is now the first game to unlock, after 7 days played. Globle moves to 14, Framed to 21 and Contexto to 28. You can still join one a friend sends you.
+
 ## 1.5.0 (build 11)
 - New game: Pop Quiz, our own daily quiz. Everyone in the chat gets the same one, and each day has its own subject: Math Monday, Words Tuesday, Science Wednesday, Geography Thursday, Logic Friday, Grammar Saturday and a Mixed Bag Sunday.
 - Climb from Kindergarten through Elementary, Middle School, High School and College, 3 problems each, then a PhD bonus.

@@ -156,3 +156,7 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Points: 100–500 per class level (PhD 1,500), plus up to 50% for speed. Extra credit doubles a class with 3/3 and zeroes it on any miss (detention). One hall pass skips a problem and isn't a miss.
 - The bubble carries report-card letters as marks ("ABCFA★"), class points as rounds, and every answer as guesses ("7~1|Pluto~0"), revealed once everyone has played. Two people with the same wrong answer get a "great minds" line.
 - No cap = straight A's plus the PhD bonus.
+
+## Build 12 (1.5.1): Pop Quiz is the first unlock
+- `Game.unlockDays`: Pop Quiz 7, Globle 14, Framed 21, Contexto 28. It opened freely in 1.5.0, so anyone who has played fewer than 7 days sees it lock when they update; a friend's bubble still opens it.
+- `make-icons.sh` renders Pop Quiz too, from a Mac copy of its view (scroll views swapped out) and the stand-in model in `scripts/PreviewModel.swift`.

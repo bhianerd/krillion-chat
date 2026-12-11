@@ -131,7 +131,7 @@ private struct HomeView: View {
 
             let days = model.stampBook.daysPlayed
             let isLocked = { (game: Game) in days < game.unlockDays && invite?.game != game && model.playedToday(game) == nil }
-            let locked = ForEach(Game.allCases.filter(isLocked)) { LockedTile(game: $0, days: $0.unlockDays - days) }
+            let locked = Game.allCases.filter(isLocked)
             let cards = ForEach(Game.allCases.filter { !isLocked($0) }) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
                 GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
@@ -140,12 +140,12 @@ private struct HomeView: View {
             }
             if expanded {
                 VStack(spacing: 12) { cards }
-                HStack(spacing: 10) { locked }
+                LockedTiles(games: locked, daysPlayed: days)
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: 10) {
                         cards.frame(width: 112)
-                        locked.frame(width: 112)
+                        ForEach(locked) { LockedTile(game: $0, days: $0.unlockDays - days) }.frame(width: 112)
                     }
                     .padding(.vertical, 6).padding(.trailing, 6)   // room for "your turn!"
                 }

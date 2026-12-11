@@ -81,10 +81,11 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     /// Days you need to have played before the game opens. Zero means from the start.
     var unlockDays: Int {
         switch self {
-        case .krillion, .maptap, .kabloom, .popquiz: return 0
-        case .globle: return 7
-        case .framed: return 14
-        case .contexto: return 21
+        case .krillion, .maptap, .kabloom: return 0
+        case .popquiz: return 7
+        case .globle: return 14
+        case .framed: return 21
+        case .contexto: return 28
         }
     }
 
