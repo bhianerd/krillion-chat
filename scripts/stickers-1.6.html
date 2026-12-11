@@ -1,0 +1,171 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- The 1.6 stickers (Gen Alpha, Gen X, Boomer, Old Internet). Open with ?s=<stamp name> and take a
+     408 x 408 see-through screenshot of #sticker at 2.04x; scripts/render-stickers-1.6.js does all of them. -->
+<style>
+html,body{margin:0;background:transparent}
+#sticker{width:200px;height:200px;position:relative;font-family:Inter,-apple-system,sans-serif;color:#3f2d55;transform:scale(.91);
+ filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+        drop-shadow(2.5px 0 0 var(--ed)) drop-shadow(-2.5px 0 0 var(--ed)) drop-shadow(0 2.5px 0 var(--ed)) drop-shadow(0 -2.5px 0 var(--ed))}
+#sticker svg{position:absolute;left:0;top:0;width:200px;height:160px}
+#cap{position:absolute;left:8px;width:184px;top:160px;height:34px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;letter-spacing:-.4px;white-space:nowrap}
+</style></head><body><div id="sticker"><svg id="art"></svg><div id="cap"></div></div>
+<script>
+const A=(()=>{
+const ink='#3f2d55';
+function pencil(x,y,s,o={}){ // x,y = top center; height ~ 150*s
+ const face=o.face||'happy', eyes=o.eyes||'dots';
+ let e='';
+ if(eyes==='dots') e=`<circle cx="-11" cy="52" r="7.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="11" cy="52" r="7.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-10" cy="53" r="3.6" fill="${ink}"/><circle cx="12" cy="53" r="3.6" fill="${ink}"/>`;
+ if(eyes==='wide') e=`<circle cx="-11" cy="51" r="9.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="11" cy="51" r="9.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-11" cy="51" r="2.6" fill="${ink}"/><circle cx="11" cy="51" r="2.6" fill="${ink}"/>`;
+ if(eyes==='shades') e=`<path d="M-25 45 h50 v4 l-4 10 q-8 4 -15 -1 l-3 -6 h-6 l-3 6 q-7 5 -15 1 l-4 -10z" fill="${ink}"/><path d="M-19 48 l6 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M5 48 l6 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+ if(eyes==='swirl') e=[-11,11].map(cx=>`<circle cx="${cx}" cy="52" r="8.5" fill="#fff" stroke="${ink}" stroke-width="3"/><path d="M${cx} 52 m-1 0 a2 2 0 1 1 3 1 a4 4 0 1 1 -6 -3 a6 6 0 0 1 8 0" fill="none" stroke="${ink}" stroke-width="2"/>`).join('');
+ if(eyes==='flat') e=`<path d="M-18 52 h13 M5 52 h13" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
+ if(eyes==='blank') e=`<circle cx="-10" cy="52" r="3.5" fill="${ink}"/><circle cx="10" cy="52" r="3.5" fill="${ink}"/>`;
+ if(eyes==='sad') e=`<circle cx="-11" cy="53" r="7.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="11" cy="53" r="7.5" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-11" cy="55" r="3.6" fill="${ink}"/><circle cx="11" cy="55" r="3.6" fill="${ink}"/><path d="M-20 41 l9 4 M20 41 l-9 4" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+ const m={happy:`<path d="M-7 67 q7 7 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+  smug:`<path d="M-8 68 q9 4 15 -4" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+  o:`<ellipse cx="0" cy="69" rx="5" ry="6.5" fill="${ink}"/>`,
+  flat:`<path d="M-7 68 h14" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+  sad:`<path d="M-7 71 q7 -6 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+  wavy:`<path d="M-10 69 q3 -4 6 0 t6 0 t6 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+  grin:`<path d="M-10 64 h20 q-2 11 -10 11 q-8 0 -10 -11z" fill="${ink}"/><path d="M-6 70 q6 4 12 0" fill="#ff8a9a"/>`}[face];
+ return `<g transform="translate(${x},${y}) scale(${s}) rotate(${o.rot||0} 0 70)">
+ <rect x="-24" y="-2" width="48" height="24" rx="10" fill="#ff8fa3" stroke="${ink}" stroke-width="3.5"/>
+ <rect x="-26" y="18" width="52" height="13" rx="3" fill="#cfd3e6" stroke="${ink}" stroke-width="3.5"/>
+ <path d="M-26 31 h52 v62 h-52z" fill="#ffd45e" stroke="${ink}" stroke-width="3.5"/>
+ <path d="M-9 31 v62 M9 31 v62" stroke="#f0b437" stroke-width="3"/>
+ <path d="M-26 93 h52 l-26 42z" fill="#f6d8b0" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>
+ <path d="M-8 122 h16 l-8 13z" fill="${ink}"/>
+ <ellipse cx="-17" cy="64" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/><ellipse cx="17" cy="64" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/>
+ ${e}${m}</g>`;}
+const arm=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} Q${(x1+x2)/2} ${Math.min(y1,y2)-8} ${x2} ${y2}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="6" fill="#ffd45e" stroke="${ink}" stroke-width="3"/>`;
+const spark=(x,y,r=8,c='#ffcf3f')=>`<path d="M${x} ${y-r} Q${x} ${y} ${x+r} ${y} Q${x} ${y} ${x} ${y+r} Q${x} ${y} ${x-r} ${y} Q${x} ${y} ${x} ${y-r}z" fill="${c}"/>`;
+const tx=(x,y,t,sz=26,c=ink,w=900,rot=0)=>`<text x="${x}" y="${y}" font-family="Inter" font-weight="${w}" font-size="${sz}" fill="${c}" text-anchor="middle" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
+const card=(x,y,w,h,inner,rot=0)=>`<g transform="rotate(${rot} ${x+w/2} ${y+h/2})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${ink}" stroke-width="3.5"/>${inner}</g>`;
+const S=[
+['six seven','Score ends in 67 (like 4,567 pts)',
+ pencil(125,30,1,{eyes:'flat',face:'smug'})+arm(103,105,62,92)+arm(147,105,190,118)+
+ `<path d="M40 70 v18 M48 66 v14 M196 96 v18 M204 104 v12" stroke="${ink}" stroke-width="3" stroke-linecap="round" opacity=".5"/>`+
+ tx(50,60,'6',40,'#8b72c9',900,-10)+tx(205,90,'7',40,'#ff7f98',900,10)],
+['+1000 aura','Get the PhD bonus right',
+ `<circle cx="125" cy="95" r="88" fill="#ffe27a" opacity=".35"/><circle cx="125" cy="95" r="66" fill="#ffe27a" opacity=".45"/>`+
+ pencil(125,22,1,{eyes:'shades',face:'smug'})+spark(40,60,12)+spark(212,150,10)+spark(205,40,7)+
+ `<g transform="rotate(-8 205 75)"><rect x="168" y="60" width="78" height="32" rx="16" fill="#8b72c9" stroke="${ink}" stroke-width="3"/>${tx(207,83,'+1000',19,'#fff')}</g>`],
+['chat, is this real?','Ace the PhD bonus but flunk Kindergarten',
+ pencil(85,28,0.95,{eyes:'wide',face:'o'})+arm(100,102,140,108)+
+ card(132,40,92,112,tx(178,72,'K',17,'#7a6a8c',800)+tx(208,74,'F',24,'#ff5f7e')+`<path d="M146 84 h68" stroke="#cfe0f7" stroke-width="2"/>`+tx(168,118,'PhD',16,'#7a6a8c',800)+tx(208,121,'★',26,'#ff7f98')+`<path d="M146 132 h68" stroke="#cfe0f7" stroke-width="2"/>`,6)+
+ tx(40,40,'?!',34,'#ff5f7e',900,-12)],
+['brainrot','Get an F in Kindergarten',
+ pencil(125,34,1,{eyes:'swirl',face:'wavy',rot:-6})+
+ `<g transform="translate(70,40)"><path d="M-22 0 q-4 -20 14 -22 q8 -14 22 -4 q16 -6 20 10 q14 6 4 20 q-6 14 -24 8 q-14 8 -24 -2 q-16 0 -12 -10z" fill="#ffb3c4" stroke="${ink}" stroke-width="3"/><path d="M-6 -12 q6 4 2 10 M10 -14 q-2 8 6 10" fill="none" stroke="${ink}" stroke-width="2.5"/><path d="M-14 16 q2 10 -2 16 M8 18 q4 8 0 14" fill="none" stroke="#9ad66c" stroke-width="4" stroke-linecap="round"/></g>`+
+ `<path d="M190 60 q10 -8 0 -16 q-10 -8 0 -16 M210 80 q10 -8 0 -16 q-10 -8 0 -16" fill="none" stroke="#9ad66c" stroke-width="3.5" stroke-linecap="round"/>`],
+['let him cook','Extra credit pays off (all 3 right, 2×)',
+ `<g transform="translate(125,10)"><path d="M-24 22 q-14 -2 -12 -14 q2 -12 14 -8 q4 -14 22 -12 q16 2 16 14 q14 -2 14 10 q0 12 -14 10z" fill="#fff" stroke="${ink}" stroke-width="3"/><rect x="-22" y="18" width="44" height="12" fill="#fff" stroke="${ink}" stroke-width="3"/></g>`+
+ pencil(125,40,0.9,{face:'grin'})+
+ `<path d="M150 112 l40 -30" stroke="#b98552" stroke-width="6" stroke-linecap="round"/>`+
+ `<path d="M60 128 h130 l-10 50 q-55 14 -110 0z" fill="#6b6180" stroke="${ink}" stroke-width="3.5"/><ellipse cx="125" cy="128" rx="66" ry="10" fill="#ffcf3f" stroke="${ink}" stroke-width="3"/>`+
+ tx(125,166,'2×',26,'#ffd45e')+`<path d="M80 110 q6 -10 0 -18 M170 108 q6 -10 0 -18" fill="none" stroke="#b8acd0" stroke-width="3" stroke-linecap="round"/>`],
+['it\'s giving detention','Lose your extra credit on a miss',
+ `<rect x="20" y="20" width="210" height="110" rx="6" fill="#3f5a4c" stroke="#b98552" stroke-width="8"/>`+
+ [44,64,84,104].map(y=>`<path d="M38 ${y} q20 -4 40 0 t40 0 t40 0 t30 0" fill="none" stroke="#e8f1ea" stroke-width="2.5" opacity=".85"/>`).join('')+
+ pencil(125,64,0.8,{eyes:'sad',face:'sad'})],
+['NPC','Give the same wrong answer as a friend',
+ pencil(78,36,0.9,{eyes:'blank',face:'flat'})+pencil(172,36,0.9,{eyes:'blank',face:'flat'})+
+ `<g><rect x="30" y="0" width="56" height="34" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/>${tx(58,25,'Pluto',15,ink,800)}</g><g><rect x="160" y="0" width="56" height="34" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/>${tx(188,25,'Pluto',15,ink,800)}</g>`+
+ tx(125,110,'=',36,'#8b72c9')],
+['mid','No A\'s and no F\'s, all B\'s and C\'s',
+ pencil(95,30,1,{eyes:'flat',face:'flat'})+`<path d="M140 112 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`+`<g transform="rotate(12 205 50)"><circle cx="205" cy="50" r="24" fill="#fff" stroke="${ink}" stroke-width="3"/>${tx(205,60,'C',28,'#8b72c9')}</g>`],
+['sigma','Win a Pop Quiz without your hall pass',
+ pencil(105,26,1,{eyes:'shades',face:'flat'})+
+ `<g transform="rotate(14 200 120)"><rect x="170" y="100" width="64" height="38" rx="5" fill="#bfe6ff" stroke="${ink}" stroke-width="3"/>${tx(202,116,'HALL',12,ink,900)}${tx(202,131,'PASS',12,ink,900)}</g>`+
+ `<path d="M160 70 l14 -4 M164 84 h14" stroke="${ink}" stroke-width="3" stroke-linecap="round" opacity=".4"/>`]
+];
+return S;})();
+const G=(()=>{
+const ink='#3f2d55';
+const eyesF=(t,y=0)=>({dots:`<circle cx="-12" cy="${y}" r="7" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="12" cy="${y}" r="7" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-11" cy="${y+1}" r="3.4" fill="${ink}"/><circle cx="13" cy="${y+1}" r="3.4" fill="${ink}"/>`,
+ shades:`<path d="M-26 ${y-6} h52 v4 l-4 10 q-8 4 -15 -1 l-3 -6 h-6 l-3 6 q-7 5 -15 1 l-4 -10z" fill="${ink}"/>`,
+ flat:`<path d="M-19 ${y} h13 M6 ${y} h13" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`,
+ wide:`<circle cx="-12" cy="${y}" r="9" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="12" cy="${y}" r="9" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-12" cy="${y}" r="2.5" fill="${ink}"/><circle cx="12" cy="${y}" r="2.5" fill="${ink}"/>`,
+ x:`<path d="M-17 ${y-5} l10 10 M-7 ${y-5} l-10 10 M7 ${y-5} l10 10 M17 ${y-5} l-10 10" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`,
+ roll:`<circle cx="-12" cy="${y}" r="7" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="12" cy="${y}" r="7" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="-13" cy="${y-4}" r="3.4" fill="${ink}"/><circle cx="11" cy="${y-4}" r="3.4" fill="${ink}"/>`,
+ glasses:`<circle cx="-12" cy="${y}" r="9" fill="#fff" stroke="${ink}" stroke-width="3.5"/><circle cx="12" cy="${y}" r="9" fill="#fff" stroke="${ink}" stroke-width="3.5"/><path d="M-3 ${y} h6" stroke="${ink}" stroke-width="3"/><circle cx="-12" cy="${y+1}" r="3" fill="${ink}"/><circle cx="12" cy="${y+1}" r="3" fill="${ink}"/>`,
+ sleepy:`<path d="M-19 ${y} q6 5 12 0 M7 ${y} q6 5 12 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`})[t];
+const mouthF=(t,y=18)=>({happy:`<path d="M-7 ${y} q7 7 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+ smug:`<path d="M-8 ${y+1} q9 4 15 -4" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+ flat:`<path d="M-7 ${y+1} h14" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+ sad:`<path d="M-7 ${y+4} q7 -6 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+ o:`<ellipse cx="0" cy="${y+2}" rx="5" ry="6" fill="${ink}"/>`,
+ grin:`<path d="M-10 ${y-3} h20 q-2 11 -10 11 q-8 0 -10 -11z" fill="${ink}"/>`,
+ tongue:`<path d="M-8 ${y} h16" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/><path d="M2 ${y} q0 9 5 9 q5 0 4 -9" fill="#ff8fa3" stroke="${ink}" stroke-width="2.5"/>`})[t];
+const blush=(y=10)=>`<ellipse cx="-20" cy="${y}" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/><ellipse cx="20" cy="${y}" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/>`;
+// mascots, centered at (x,y)
+const globe=(x,y,s,e='dots',m='happy',extra='')=>`<g transform="translate(${x},${y}) scale(${s})"><circle r="46" fill="#9fd3ff" stroke="${ink}" stroke-width="3.5"/><path d="M-36 -18 q10 -14 24 -8 q6 10 -6 16 q-10 2 -18 -8z M14 -34 q16 2 22 14 q-8 6 -18 0 q-8 -6 -4 -14z M8 22 q14 -6 24 4 q-6 14 -18 12 q-10 -6 -6 -16z" fill="#8fd9a8"/>${blush(10)}${eyesF(e,-4)}${mouthF(m,16)}${extra}</g>`;
+const clap=(x,y,s,e='dots',m='happy',extra='')=>`<g transform="translate(${x},${y}) scale(${s})"><g transform="rotate(-14 -40 -30)"><rect x="-44" y="-50" width="88" height="18" rx="3" fill="#fff" stroke="${ink}" stroke-width="3.5"/><path d="M-30 -50 l-8 18 M-10 -50 l-8 18 M10 -50 l-8 18 M30 -50 l-8 18" stroke="${ink}" stroke-width="7"/></g><rect x="-44" y="-30" width="88" height="70" rx="6" fill="#5c5472" stroke="${ink}" stroke-width="3.5"/><rect x="-36" y="-22" width="72" height="54" rx="4" fill="#ffe6a8"/>${blush(12)}${eyesF(e,-2)}${mouthF(m,16)}${extra}</g>`;
+const tile=(x,y,s,e='dots',m='happy',extra='')=>`<g transform="translate(${x},${y}) scale(${s})"><path d="M-46 -40 h92 q8 0 8 8 v58 q0 8 -8 8 h-50 l-18 18 v-18 h-24 q-8 0 -8 -8 v-58 q0 -8 8 -8z" fill="#c9f0d6" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>${blush(8)}${eyesF(e,-8)}${mouthF(m,10)}${extra}</g>`;
+const tx=(x,y,t,sz=24,c=ink,rot=0,w=900)=>`<text x="${x}" y="${y}" font-family="Inter" font-weight="${w}" font-size="${sz}" fill="${c}" text-anchor="middle" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
+const pill=(x,y,w,t,c='#8b72c9',rot=0,sz=17)=>`<g transform="rotate(${rot} ${x} ${y})"><rect x="${x-w/2}" y="${y-16}" width="${w}" height="32" rx="16" fill="${c}" stroke="${ink}" stroke-width="3"/>${tx(x,y+6,t,sz,'#fff')}</g>`;
+const spark=(x,y,r=8,c='#ffcf3f')=>`<path d="M${x} ${y-r} Q${x} ${y} ${x+r} ${y} Q${x} ${y} ${x} ${y+r} Q${x} ${y} ${x-r} ${y} Q${x} ${y} ${x} ${y-r}z" fill="${c}"/>`;
+const hand=(x,y,r=0)=>`<g transform="translate(${x},${y}) rotate(${r})"><rect x="-14" y="-16" width="28" height="30" rx="10" fill="#ffd9a8" stroke="${ink}" stroke-width="3"/><path d="M-8 -16 v-10 M0 -16 v-13 M8 -16 v-10" stroke="${ink}" stroke-width="3" stroke-linecap="round"/></g>`;
+const E=[
+['Gen X Edition','Globle stamps · the globe mascot',[
+ ['as if','Take 20 or more guesses',globe(100,95,1,'roll','flat')+pill(178,40,70,'#20','#ff7f98',8)],
+ ['talk to the hand','Lose Globle by just 1 guess',globe(85,95,1,'flat','smug')+`<path d="M128 100 q20 -4 34 -14" stroke="${ink}" stroke-width="4" fill="none"/>`+hand(172,78,20)],
+ ['totally rad','Find the country in 3 guesses or fewer',globe(110,95,1,'shades','grin')+`<path d="M30 150 q40 -30 80 0 t80 0" stroke="#ff7f98" stroke-width="7" fill="none" stroke-linecap="round"/>`+spark(30,40,12)+spark(190,50,9)],
+ ['whatever','Come last in Globle',globe(110,95,1,'sleepy','flat')+`<path d="M60 150 h100" stroke="#b8acd0" stroke-width="4" stroke-linecap="round"/>`+tx(185,55,'meh',22,'#8b72c9',10)],
+ ['da bomb','Win Globle 3 times',globe(110,100,1,'dots','grin')+`<path d="M110 54 q6 -18 22 -22" stroke="${ink}" stroke-width="3.5" fill="none"/>`+spark(140,30,12,'#ff9a3c')+pill(185,140,52,'×3','#ff7f98',-6)],
+ ['latchkey kid','Be first in the chat to play Globle',globe(105,100,1,'dots','smug')+`<g transform="translate(170,45) rotate(30)"><circle r="12" fill="none" stroke="#e6b23a" stroke-width="5"/><path d="M0 12 v34 M0 34 h10 M0 42 h8" stroke="#e6b23a" stroke-width="5"/></g>`]]],
+['Boomer Edition','Framed stamps · a clapperboard mascot',[
+ ['groovy','Guess the movie on the first frame',clap(110,100,1,'shades','grin')+[[40,40,'#ff7f98'],[185,45,'#8b72c9'],[190,140,'#ffcf3f']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${ink}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join('')],
+ ['far out','Get it on the last frame',clap(95,105,0.95,'wide','o')+pill(180,50,52,'6/6','#8b72c9',8)],
+ ['back in my day','Miss the movie',clap(110,105,1,'glasses','sad')+`<path d="M168 70 v80" stroke="#b98552" stroke-width="6" stroke-linecap="round"/><path d="M168 70 q0 -16 14 -14" stroke="#b98552" stroke-width="6" fill="none" stroke-linecap="round"/>`],
+ ['OK boomer','Miss it when a friend got it in 1 or 2',clap(80,110,0.9,'flat','flat')+`<rect x="128" y="28" width="80" height="44" rx="14" fill="#fff" stroke="${ink}" stroke-width="3"/>`+tx(168,57,'ok 👌',18)],
+ ['can you dig it','Play Framed 5 days in a row',clap(110,105,1,'dots','happy')+`<path d="M40 160 h140" stroke="${ink}" stroke-width="3"/>`+[0,1,2,3,4].map(i=>spark(46+i*32,30,9)).join('')],
+ ['rise and shine','Play Framed before 8 in the morning',`<circle cx="175" cy="45" r="26" fill="#ffcf3f" stroke="${ink}" stroke-width="3"/>`+clap(95,110,0.95,'sleepy','smug')+`<rect x="150" y="115" width="50" height="42" rx="6" fill="#fff" stroke="${ink}" stroke-width="3"/><path d="M200 125 q14 6 0 20" stroke="${ink}" stroke-width="3" fill="none"/><path d="M165 105 q4 -8 0 -14 M182 105 q4 -8 0 -14" stroke="#b8acd0" stroke-width="3" fill="none"/>`]]],
+['Old Internet Edition','Contexto stamps · a word-bubble mascot',[
+ ['pwned','Beat everyone by 50 or more guesses',tile(105,95,1,'shades','smug')+pill(180,150,70,'-50','#8b72c9',-8)],
+ ['epic fail','Give up on the word',tile(110,95,1,'x','o')+`<path d="M40 40 l10 10 M180 36 l-10 12" stroke="#ff5f7e" stroke-width="4" stroke-linecap="round"/>`+tx(185,150,'FAIL',20,'#ff5f7e',-10)],
+ ['FTW','Find the word in under 10 guesses',tile(110,98,1,'dots','grin')+`<path d="M56 40 l-8 -18 M164 40 l8 -18" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`+spark(40,60,10)+spark(185,70,10)],
+ ['lolwut','Take 300 or more guesses',tile(110,98,1,'roll','tongue')+tx(40,50,'?',34,'#8b72c9',-14)+tx(190,45,'?',28,'#ff7f98',12)],
+ ['brb','Be the last in the chat to play Contexto',tile(110,98,1,'sleepy','flat')+`<rect x="150" y="125" width="58" height="34" rx="6" fill="#fff" stroke="${ink}" stroke-width="3"/>`+tx(179,148,'brb',16,ink)+`<path d="M160 30 h18 l-18 18 h18" stroke="#b8acd0" stroke-width="3" fill="none"/>`],
+ ['1337','Find the word in exactly 13 guesses',tile(110,98,1,'shades','smug')+`<rect x="140" y="20" width="70" height="38" rx="5" fill="${ink}"/>`+tx(175,46,'1337',18,'#7dff9a')]]]
+];
+return E;})();
+const ed={genAlpha:'rgb(143,219,255)',genX:'rgb(255,153,61)',boomer:'rgb(250,214,77)',oldInternet:'rgb(125,230,153)'};
+const all={};
+all['sixSeven']={c:A[0][0],a:A[0][2],vb:'0 0 250 200',e:'genAlpha'};
+all['aura']={c:A[1][0],a:A[1][2],vb:'0 0 250 200',e:'genAlpha'};
+all['isThisReal']={c:A[2][0],a:A[2][2],vb:'0 0 250 200',e:'genAlpha'};
+all['brainrot']={c:A[3][0],a:A[3][2],vb:'0 0 250 200',e:'genAlpha'};
+all['letHimCook']={c:A[4][0],a:A[4][2],vb:'0 0 250 200',e:'genAlpha'};
+all['detention']={c:A[5][0],a:A[5][2],vb:'0 0 250 200',e:'genAlpha'};
+all['npc']={c:A[6][0],a:A[6][2],vb:'0 0 250 200',e:'genAlpha'};
+all['mid']={c:A[7][0],a:A[7][2],vb:'0 0 250 200',e:'genAlpha'};
+all['sigma']={c:A[8][0],a:A[8][2],vb:'0 0 250 200',e:'genAlpha'};
+all['asIf']={c:G[0][2][0][0],a:G[0][2][0][2],vb:'0 0 220 176',e:'genX'};
+all['talkToTheHand']={c:G[0][2][1][0],a:G[0][2][1][2],vb:'0 0 220 176',e:'genX'};
+all['totallyRad']={c:G[0][2][2][0],a:G[0][2][2][2],vb:'0 0 220 176',e:'genX'};
+all['whatever']={c:G[0][2][3][0],a:G[0][2][3][2],vb:'0 0 220 176',e:'genX'};
+all['daBomb']={c:G[0][2][4][0],a:G[0][2][4][2],vb:'0 0 220 176',e:'genX'};
+all['latchkey']={c:G[0][2][5][0],a:G[0][2][5][2],vb:'0 0 220 176',e:'genX'};
+all['groovy']={c:G[1][2][0][0],a:G[1][2][0][2],vb:'0 0 220 176',e:'boomer'};
+all['farOut']={c:G[1][2][1][0],a:G[1][2][1][2],vb:'0 0 220 176',e:'boomer'};
+all['backInMyDay']={c:G[1][2][2][0],a:G[1][2][2][2],vb:'0 0 220 176',e:'boomer'};
+all['okBoomer']={c:G[1][2][3][0],a:G[1][2][3][2],vb:'0 0 220 176',e:'boomer'};
+all['digIt']={c:G[1][2][4][0],a:G[1][2][4][2],vb:'0 0 220 176',e:'boomer'};
+all['riseAndShine']={c:G[1][2][5][0],a:G[1][2][5][2],vb:'0 0 220 176',e:'boomer'};
+all['pwned']={c:G[2][2][0][0],a:G[2][2][0][2],vb:'0 0 220 176',e:'oldInternet'};
+all['epicFail']={c:G[2][2][1][0],a:G[2][2][1][2],vb:'0 0 220 176',e:'oldInternet'};
+all['ftw']={c:G[2][2][2][0],a:G[2][2][2][2],vb:'0 0 220 176',e:'oldInternet'};
+all['lolwut']={c:G[2][2][3][0],a:G[2][2][3][2],vb:'0 0 220 176',e:'oldInternet'};
+all['brb']={c:G[2][2][4][0],a:G[2][2][4][2],vb:'0 0 220 176',e:'oldInternet'};
+all['leet']={c:G[2][2][5][0],a:G[2][2][5][2],vb:'0 0 220 176',e:'oldInternet'};
+
+const s=all[new URLSearchParams(location.search).get('s')];
+document.getElementById('art').setAttribute('viewBox',s.vb);
+document.getElementById('art').innerHTML=s.a;
+const cap=document.getElementById('cap'); cap.textContent=s.c.replace(/&#39;|\\'/g,"'");
+cap.style.fontSize=(s.c.length>16?19:s.c.length>12?22:25)+'px';
+document.getElementById('sticker').style.setProperty('--ed',ed[s.e]);
+window.NAMES=Object.keys(all);
+</script></body></html>

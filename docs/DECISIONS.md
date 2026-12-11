@@ -160,3 +160,9 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 ## Build 12 (1.5.1): Pop Quiz is the first unlock
 - `Game.unlockDays`: Pop Quiz 7, Globle 14, Framed 21, Contexto 28. It opened freely in 1.5.0, so anyone who has played fewer than 7 days sees it lock when they update; a friend's bubble still opens it.
 - `make-icons.sh` renders Pop Quiz too, from a Mac copy of its view (scroll views swapped out) and the stand-in model in `scripts/PreviewModel.swift`.
+
+## Build 13 (1.6.0): an edition of meme stamps per newer game
+- Abs asked for meme stamps for the newer games. Pop Quiz got a Gen Alpha Edition (9); for Globle, Framed and Contexto Abs picked "more generations": Gen X, Boomer and Old Internet (6 each), continuing the Gen Z and Millennial editions.
+- Art is our own: the Pop Quiz pencil, the globe, and two new mascots (a clapperboard and a word bubble). No meme characters or real people.
+- These stickers are drawn as SVG in scripts/stickers-1.6.html and rendered by scripts/render-stickers-1.6.js (Playwright), since the cloud can't run the Swift renderer. IconGen skips them.
+- Extra credit isn't in the bubble, so Pop Quiz reports it to the stamp book when it's handed in (let him cook, detention).

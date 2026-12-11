@@ -6,15 +6,46 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
     case whimsy, avocado
     case cooked, mogged, crashedOut, cortisol, lockedIn, bedRotting, noCap, glazing, unc
     case yolo, adulting, onFleek, cantEven, rawr, pumpkin, ermahgerd, squadGoals, keepCalm
+    // 1.6: one edition per newer game. Gen Alpha is Pop Quiz, Gen X Globle, Boomer Framed, Old Internet Contexto.
+    case sixSeven, aura, isThisReal, brainrot, letHimCook, detention, npc, mid, sigma
+    case asIf, talkToTheHand, totallyRad, whatever, daBomb, latchkey
+    case groovy, farOut, backInMyDay, okBoomer, digIt, riseAndShine
+    case pwned, epicFail, ftw, lolwut, brb, leet
 
     enum Edition: String, CaseIterable, Identifiable {
-        case starter, genZ, millennial
+        case starter, genZ, millennial, genAlpha, genX, boomer, oldInternet
         var id: String { rawValue }
         var title: String {
             switch self {
             case .starter: return "Starters"
             case .genZ: return "Gen Z Edition"
             case .millennial: return "Millennial Edition"
+            case .genAlpha: return "Gen Alpha Edition"
+            case .genX: return "Gen X Edition"
+            case .boomer: return "Boomer Edition"
+            case .oldInternet: return "Old Internet Edition"
+            }
+        }
+        /// The sticker drawer's tab.
+        var shortTitle: String {
+            switch self {
+            case .starter: return "Starters"
+            case .genZ: return "Gen Z"
+            case .millennial: return "Millennial"
+            case .genAlpha: return "Gen Alpha"
+            case .genX: return "Gen X"
+            case .boomer: return "Boomer"
+            case .oldInternet: return "Old Internet"
+            }
+        }
+        /// The game whose stamps these are, for the newer editions.
+        var game: Game? {
+            switch self {
+            case .genAlpha: return .popquiz
+            case .genX: return .globle
+            case .boomer: return .framed
+            case .oldInternet: return .contexto
+            default: return nil
             }
         }
         var tag: String {
@@ -22,6 +53,10 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
             case .starter: return "STARTER"
             case .genZ: return "GEN Z"
             case .millennial: return "MILLENNIAL"
+            case .genAlpha: return "GEN ALPHA"
+            case .genX: return "GEN X"
+            case .boomer: return "BOOMER"
+            case .oldInternet: return "OLD WEB"
             }
         }
         var stamps: [Stamp] { Stamp.allCases.filter { $0.edition == self } }
@@ -34,6 +69,10 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
         case .whimsy, .avocado: return .starter
         case .cooked, .mogged, .crashedOut, .cortisol, .lockedIn, .bedRotting, .noCap, .glazing, .unc: return .genZ
         case .yolo, .adulting, .onFleek, .cantEven, .rawr, .pumpkin, .ermahgerd, .squadGoals, .keepCalm: return .millennial
+        case .sixSeven, .aura, .isThisReal, .brainrot, .letHimCook, .detention, .npc, .mid, .sigma: return .genAlpha
+        case .asIf, .talkToTheHand, .totallyRad, .whatever, .daBomb, .latchkey: return .genX
+        case .groovy, .farOut, .backInMyDay, .okBoomer, .digIt, .riseAndShine: return .boomer
+        case .pwned, .epicFail, .ftw, .lolwut, .brb, .leet: return .oldInternet
         }
     }
 
@@ -59,6 +98,33 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
         case .ermahgerd: return ("Ermahgerd", "Find a 🌟 in Krillion", "🤩")
         case .squadGoals: return ("Squad goals", "Play a game with 4 or more people", "😎")
         case .keepCalm: return ("Keep calm and play on", "Play again after 3 losses in a row", "🧘")
+        case .sixSeven: return ("Six seven", "Pop Quiz: a score ending in 67", "🤷")
+        case .aura: return ("+1000 aura", "Pop Quiz: get the PhD bonus right", "😎")
+        case .isThisReal: return ("Chat, is this real?", "Pop Quiz: ace the PhD bonus but flunk Kindergarten", "😳")
+        case .brainrot: return ("Brainrot", "Pop Quiz: get an F in Kindergarten", "🫠")
+        case .letHimCook: return ("Let him cook", "Pop Quiz: extra credit pays off (all 3 right, 2×)", "🍲")
+        case .detention: return ("It's giving detention", "Pop Quiz: lose your extra credit on a miss", "😬")
+        case .npc: return ("NPC", "Pop Quiz: the same wrong answer as a friend", "🤖")
+        case .mid: return ("Mid", "Pop Quiz: no A's and no F's, all B's and C's", "😐")
+        case .sigma: return ("Sigma", "Pop Quiz: win without your hall pass", "🗿")
+        case .asIf: return ("As if", "Globle: take 20 or more guesses", "🙄")
+        case .talkToTheHand: return ("Talk to the hand", "Globle: lose by just 1 guess", "✋")
+        case .totallyRad: return ("Totally rad", "Globle: find it in 3 guesses or fewer", "🛹")
+        case .whatever: return ("Whatever", "Globle: come last", "🤙")
+        case .daBomb: return ("Da bomb", "Globle: win 3 times", "💣")
+        case .latchkey: return ("Latchkey kid", "Globle: be first in the chat to play", "🔑")
+        case .groovy: return ("Groovy", "Framed: guess the movie on the first frame", "🕺")
+        case .farOut: return ("Far out", "Framed: get it on the last frame", "🌈")
+        case .backInMyDay: return ("Back in my day", "Framed: miss the movie", "👴")
+        case .okBoomer: return ("OK boomer", "Framed: miss it when a friend got it in 1 or 2", "👌")
+        case .digIt: return ("Can you dig it", "Framed: play 5 days in a row", "🎞")
+        case .riseAndShine: return ("Rise and shine", "Framed: play before 8 in the morning", "☕")
+        case .pwned: return ("Pwned", "Contexto: beat everyone by 50 or more guesses", "🏆")
+        case .epicFail: return ("Epic fail", "Contexto: give up on the word", "💀")
+        case .ftw: return ("FTW", "Contexto: find the word in under 10 guesses", "🙌")
+        case .lolwut: return ("lolwut", "Contexto: take 300 or more guesses", "❓")
+        case .brb: return ("brb", "Contexto: be the last in the chat to play", "💤")
+        case .leet: return ("1337", "Contexto: find the word in exactly 13 guesses", "👾")
         }
     }
     var title: String { info.title }
@@ -152,6 +218,10 @@ struct StampBook {
                 if hour < 4 { win(.rawr) } else if hour < 7 { win(.unc) }
                 let before = saved.plays.indices.filter { $0 != i }.compactMap { saved.plays[$0].won }.suffix(3)
                 if before.count == 3, !before.contains(true) { win(.keepCalm) }
+                let others = state.players.filter { $0.id != me }
+                if state.game == .framed, hour < 8 { win(.riseAndShine) }
+                if state.game == .globle, others.isEmpty { win(.latchkey) }
+                if state.game == .contexto, finished, !others.isEmpty { win(.brb) }
             }
             look(at: state, me: me, finished: finished, play: &saved.plays[i], win: win)
         }
@@ -167,6 +237,14 @@ struct StampBook {
     }
 
     func wonTheWeek() -> [Stamp] { update { _, win in win(.mogged) } }
+
+    /// Pop Quiz handed in: extra credit isn't in the bubble, so the quiz tells us.
+    func handedIn(doubled: Bool, detention: Bool) -> [Stamp] {
+        update { _, win in
+            if doubled { win(.letHimCook) }
+            if detention { win(.detention) }
+        }
+    }
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
@@ -185,18 +263,43 @@ struct StampBook {
             }
         case .kabloom:
             if let total = mine.outOf, mine.score == total { win(.noCap) }
-        case .globle, .framed, .contexto:
+        case .globle:
             if mine.score == 1 { win(.noCap) }
+            if mine.score <= 3 { win(.totallyRad) }
+            if mine.score >= 20 { win(.asIf) }
+        case .framed:
+            if mine.score == 1 { win(.noCap); win(.groovy) }
+            if mine.score == 6 { win(.farOut) }
+            if state.game.isMiss(mine.score) {
+                win(.backInMyDay)
+                if state.players.contains(where: { $0.id != me && $0.score <= 2 }) { win(.okBoomer) }
+            }
+        case .contexto:
+            if state.game.isMiss(mine.score) { win(.epicFail) } else {
+                if mine.score == 1 { win(.noCap) }
+                if mine.score < 10 { win(.ftw) }
+                if mine.score == 13 { win(.leet) }
+                if mine.score >= 300 { win(.lolwut) }
+            }
         case .popquiz:
+            let marks = mine.marks ?? ""
             // Straight A's and the PhD bonus.
-            if mine.marks == "AAAAA★" { win(.noCap) }
+            if marks == "AAAAA★" { win(.noCap) }
+            if marks.hasSuffix("★") { win(.aura) }
+            if marks.hasPrefix("F") { win(.brainrot); if marks.hasSuffix("★") { win(.isThisReal) } }
+            if marks.count >= 5, marks.prefix(5).allSatisfy({ "BC".contains($0) }) { win(.mid) }
+            if mine.score % 100 == 67 { win(.sixSeven) }
+            if QuizScore.greatMinds(state.players).contains(where: { $0.2.contains(mine.name) }) { win(.npc) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
         let won = state.winners.contains { $0.id == me }
         play.won = won
         play.last = !won && state.ranked.last?.score == mine.score && state.ranked.first?.score != mine.score
-        if play.last == true { win(.cooked) }
+        if play.last == true { win(.cooked); if state.game == .globle { win(.whatever) } }
+        if !won, state.game == .globle, let best = state.ranked.first?.score, mine.score - best == 1 { win(.talkToTheHand) }
+        if won, state.game == .popquiz, !(mine.guesses ?? "").contains("pass~") { win(.sigma) }
+        if won, state.game == .contexto, others.allSatisfy({ $0.score - mine.score >= 50 }) { win(.pwned) }
         // Scores in the other games are often this close, so they don't count.
         if won, [.maptap, .krillion].contains(state.game), let next = others.map({ mine.score - $0.score }).min(), (1...5).contains(next) { win(.cortisol) }
     }
@@ -222,6 +325,9 @@ struct StampBook {
         let winDays = Set(plays.filter { $0.won == true }.compactMap(\.date))
         if winDays.contains(where: { streak(endingAt: $0, winDays) >= 3 }) { won.append(.glazing) }
         if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count >= 3 }) { won.append(.pumpkin) }
+        if plays.filter({ $0.game == .globle && $0.won == true }).count >= 3 { won.append(.daBomb) }
+        let framedDays = Set(plays.filter { $0.game == .framed }.compactMap(\.date))
+        if framedDays.contains(where: { streak(endingAt: $0, framedDays) >= 5 }) { won.append(.digIt) }
         // Five days up to a Friday is Monday to Friday.
         if days.contains(where: { d in
             guard let date = formatter.date(from: d), calendar.component(.weekday, from: date) == 6 else { return false }

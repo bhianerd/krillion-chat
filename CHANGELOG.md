@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 (build 13)
+- 27 new meme stamps and stickers, one edition per newer game, each with its own doodle mascot:
+  - Gen Alpha Edition for Pop Quiz (9): six seven, +1000 aura, chat is this real?, brainrot, let him cook, it's giving detention, NPC, mid, sigma.
+  - Gen X Edition for Globle (6): as if, talk to the hand, totally rad, whatever, da bomb, latchkey kid.
+  - Boomer Edition for Framed (6): groovy, far out, back in my day, OK boomer, can you dig it, rise and shine.
+  - Old Internet Edition for Contexto (6): pwned, epic fail, FTW, lolwut, brb, 1337.
+- The sticker drawer's edition tabs now scroll sideways to fit all seven.
+
 ## 1.5.1 (build 12)
 - Pop Quiz is now the first game to unlock, after 7 days played. Globle moves to 14, Framed to 21 and Contexto to 28. You can still join one a friend sends you.
 

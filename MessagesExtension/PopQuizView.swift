@@ -45,6 +45,9 @@ final class QuizSession: ObservableObject {
 
     /// Detention: extra credit was on and something was missed.
     func detention(_ i: Int) -> Bool { extraCredit[i] && answers[i].contains { !$0.right && !$0.hallPass } }
+    /// For the stamps: extra credit doubled a class, or cost one.
+    var extraCreditPaid: Bool { answers.indices.contains { extraCredit[$0] && answers[$0].count == PopQuiz.perLevel && !detention($0) } }
+    var gotDetention: Bool { answers.indices.contains(where: detention) }
 
     var seconds: Double { (pausedAt ?? Date()).timeIntervalSince(started) }
 
@@ -752,7 +755,10 @@ private struct ReportCard: View {
                     Text("Sent! Answers stay hidden until everyone hands theirs in 🙈")
                         .font(rounded(14, .semibold)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
                 } else {
-                    Button("Hand it in 📤") { model.send(model.captured ?? session.capture) }
+                    Button("Hand it in 📤") {
+                        model.newStamps += model.stampBook.handedIn(doubled: session.extraCreditPaid, detention: session.gotDetention)
+                        model.send(model.captured ?? session.capture)
+                    }
                         .buttonStyle(BigButton(fill: Palette.blush, text: Palette.ink))
                     Text("Your answers stay hidden until everyone in the chat has played.")
                         .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)

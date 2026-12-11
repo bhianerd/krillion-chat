@@ -32,7 +32,8 @@ struct IconGen {
                 write(ScoreCard.CardView(state: state, expected: expected), width: 1200, height: 800,
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
-            for sticker in Sticker.allCases {
+            // The newer games' editions are drawn in scripts/stickers-1.6.html, not here.
+            for sticker in Sticker.allCases where sticker.edition.game == nil {
                 let renderer = ImageRenderer(content: StickerView(sticker: sticker).environment(\.colorScheme, .light))
                 renderer.scale = 2.04   // 408 px, see-through
                 guard let image = renderer.cgImage,
