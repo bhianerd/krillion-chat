@@ -1,10 +1,8 @@
 # Changelog
 
-## 1.6.2 (build 15)
+## 1.6.1 (build 14)
 - Fixed: when one friend typed in a score and another shared theirs, the bubble could split into two games stuck on "1 of 2 played", so nobody saw the scores or who won. Both now land in the same bubble.
 - Krillion's day follows New York time everywhere, so a typed-in score matches the puzzle everyone else is playing.
-
-## 1.6.1 (build 14)
 - A code for Apple's reviewers opens every game.
 
 ## 1.6.0 (build 13)

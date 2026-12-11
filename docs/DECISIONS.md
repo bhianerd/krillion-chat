@@ -170,7 +170,7 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 ## Build 14 (1.6.1): reviewer unlock
 - Typing the review code as your name opens every game on that device (`StampBook.tryReviewCode`). It's disclosed in the App Store review notes.
 
-## Build 15 (1.6.2): one game per puzzle, whether it's named by number or date
+## Build 14 (1.6.1), also: one game per puzzle, whether it's named by number or date
 - A friend's screenshot (Dec 11) showed Ivan's Krillion bubble as "Dec 11" and Sri's as "#149": a typed score (or a share without a number) is filed under the date, a share under the puzzle number, and `sameGame` compared the strings, so the two never met and neither bubble finished.
 - Bubbles now carry `date` (the puzzle's calendar day) next to a numbered `day`. `sameGame` matches on the day string, or on the calendar day when one side is a date. Two different numbers never match. When they join, the number wins (it's what the game shows).
 - `GameLog` joins any saved copies of the same puzzle, so a game seen under its date and later under its number becomes one.
