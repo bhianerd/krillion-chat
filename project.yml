@@ -23,6 +23,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Daily Doodle Club
+        NSUserTrackingUsageDescription: Some game websites show ads, and their ad partners may use this to show you more relevant ones. You can play either way.
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         CFBundleIconName: AppIcon
@@ -45,6 +46,7 @@ targets:
       path: MessagesExtension/Info.plist
       properties:
         CFBundleDisplayName: Daily Doodle Club
+        NSUserTrackingUsageDescription: Some game websites show ads, and their ad partners may use this to show you more relevant ones. You can play either way.
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundlePackageType: XPC!

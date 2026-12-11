@@ -27,5 +27,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).MessagesViewController</string>
 	</dict>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Some game websites show ads, and their ad partners may use this to show you more relevant ones. You can play either way.</string>
 </dict>
 </plist>

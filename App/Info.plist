@@ -26,5 +26,7 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Some game websites show ads, and their ad partners may use this to show you more relevant ones. You can play either way.</string>
 </dict>
 </plist>

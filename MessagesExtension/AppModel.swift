@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import Foundation
 import Messages
 import WebKit
@@ -130,8 +131,13 @@ final class AppModel: NSObject, ObservableObject {
         }
         current = game
         screen = .playing
-        if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
         requestStyle(.expanded)
+        Task { @MainActor in
+            // Some game sites show ads, so Apple's prompt comes before the first page loads.
+            if ATTrackingManager.trackingAuthorizationStatus == .notDetermined { _ = await ATTrackingManager.requestTrackingAuthorization() }
+            guard screen == .playing, current == game else { return }
+            if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
+        }
     }
 
     func reload() {
