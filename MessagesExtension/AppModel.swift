@@ -139,8 +139,16 @@ final class AppModel: NSObject, ObservableObject {
         loadFailed = false
         webView.stopLoading()
         startWatchdog()
-        webView.load(URLRequest(url: current.home))
+        pageLoad?.cancel()
+        pageLoad = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let safe = await TrackerBlock.start(in: webView)
+            guard !Task.isCancelled else { return }
+            guard safe else { loadFailed = true; return }
+            webView.load(URLRequest(url: current.home))
+        }
     }
+    private var pageLoad: Task<Void, Never>?
 
     /// Gives the page 10 seconds to appear before offering to try again.
     private func startWatchdog() {

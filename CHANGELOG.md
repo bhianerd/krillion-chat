@@ -4,6 +4,7 @@
 - Fixed: when one friend typed in a score and another shared theirs, the bubble could split into two games stuck on "1 of 2 played", so nobody saw the scores or who won. Both now land in the same bubble.
 - Krillion's day follows New York time everywhere, so a typed-in score matches the puzzle everyone else is playing.
 - A code for Apple's reviewers opens every game.
+- Ad networks and trackers are blocked inside the game sites.
 
 ## 1.6.0 (build 13)
 - 27 new meme stamps and stickers, one edition per newer game, each with its own doodle mascot:

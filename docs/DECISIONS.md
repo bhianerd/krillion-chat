@@ -176,3 +176,7 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - `GameLog` joins any saved copies of the same puzzle, so a game seen under its date and later under its number becomes one.
 - Krillion's `todayKey` uses New York time, like `puzzleDate`, so a typed score late in the evening out west matches.
 - Old bubbles without `date` still open; they just can't be matched across number and date.
+
+## Build 14 (1.6.1): ad trackers are blocked
+- Krillion, Globle and Framed load ad networks, and most of the sites load Google Analytics. Apple wants its tracking prompt for that, so `TrackerBlock` blocks them instead (WebKit content rules, third-party only). A page doesn't load unless the rules are on.
+- Checked in a Mac web view on December 11, 2026: all six sites still load, with no ad hosts left. It's a list of known hosts, so recheck it when a site changes its ads.
