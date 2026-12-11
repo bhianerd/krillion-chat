@@ -536,14 +536,14 @@ extension ShareImage {
               let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
               let cg = UIImage(data: data)?.cgImage else { return "" }
         return await withCheckedContinuation { done in
-            let request = VNRecognizeTextRequest { req, _ in
-                let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
-                done.resume(returning: lines.joined(separator: "\n"))
-            }
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
+            // Read the results after perform() rather than in a completion handler, so this resumes exactly once.
             DispatchQueue.global(qos: .userInitiated).async {
-                do { try VNImageRequestHandler(cgImage: cg).perform([request]) } catch { done.resume(returning: "") }
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = false
+                try? VNImageRequestHandler(cgImage: cg).perform([request])
+                let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+                done.resume(returning: lines.joined(separator: "\n"))
             }
         }
     }
