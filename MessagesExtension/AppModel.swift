@@ -2,6 +2,8 @@ import Foundation
 import Messages
 import WebKit
 import os
+import Vision
+import UIKit
 
 /// Plain-text events the scripted simulator test reads back (no screenshots needed).
 let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
@@ -46,6 +48,8 @@ final class AppModel: NSObject, ObservableObject {
 
     /// The score the game shared or copied at the end of a round, waiting to be sent.
     @Published var captured: Capture?
+    /// A result picture came in but its score couldn't be read: ask for it instead.
+    @Published var imageUnreadable = false
 
     @Published var name: String = UserDefaults.standard.string(forKey: "kc.name") ?? "" {
         didSet {
@@ -222,6 +226,10 @@ final class AppModel: NSObject, ObservableObject {
         default:
             debugGuesses = nil
         }
+        if current == .kabloom {
+            // Kabloom shares a picture: draw one and send it through the same reader a real one goes through.
+            return receivedImage(dataURL: Self.debugResultPicture(text), text: "", guesses: nil)
+        }
         let js = "navigator.clipboard.writeText(\(Self.jsString(text))).catch(function(){})"
         webView.evaluateJavaScript(js) { _, _ in }
         // Also parse directly, in case the page isn't loaded or swallows the clipboard call.
@@ -252,6 +260,21 @@ final class AppModel: NSObject, ObservableObject {
             let n = Int.random(in: 2...8)
             return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
         }
+    }
+
+    /// A stand-in for Kabloom's result picture: its share text's lines drawn on a card.
+    static func debugResultPicture(_ text: String) -> String {
+        let lines = text.split(separator: "\n").map(String.init).filter { !$0.contains("kabloom.io") }
+        let size = CGSize(width: 600, height: 600)
+        let png = UIGraphicsImageRenderer(size: size).pngData { ctx in
+            UIColor(red: 1, green: 0.93, blue: 0.84, alpha: 1).setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            for (i, line) in lines.enumerated() {
+                let font = UIFont.systemFont(ofSize: i == 0 ? 44 : 40, weight: .bold)
+                (line as NSString).draw(at: CGPoint(x: 40, y: 80 + CGFloat(i) * 90), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+            }
+        }
+        return "data:image/png;base64," + png.base64EncodedString()
     }
 
     private static func jsString(_ s: String) -> String {
@@ -358,12 +381,44 @@ final class AppModel: NSObject, ObservableObject {
           navigator.clipboard.writeText = function (t) { report(t); return write(t); };
         }
       } catch (e) {}
+      // Kabloom (and maybe others) share a picture of the result: send it along so the app can read it.
+      function reportImage(blob, t) {
+        try {
+          if (!blob || !/^image\\//.test(blob.type || '') || blob.size > 8000000) return false;
+          var r = new FileReader();
+          r.onload = function () { try { window.webkit.messageHandlers.shared.postMessage({ text: String(t || ''), image: String(r.result), guesses: guesses() }); } catch (e) {} };
+          r.readAsDataURL(blob);
+          return true;
+        } catch (e) { return false; }
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.write) {
+          var writeItems = navigator.clipboard.write.bind(navigator.clipboard);
+          navigator.clipboard.write = function (items) {
+            try {
+              (items || []).forEach(function (item) {
+                var type = (item.types || []).filter(function (x) { return /^image\\//.test(x); })[0];
+                if (type) item.getType(type).then(function (b) { reportImage(b, ''); }).catch(function () {});
+              });
+            } catch (e) {}
+            return writeItems(items);
+          };
+        }
+      } catch (e) {}
       try {
         if (navigator.share) {
           var share = navigator.share.bind(navigator);
+          if (navigator.canShare) {
+            var canShare = navigator.canShare.bind(navigator);
+            // Say yes to a picture on the game sites, so they offer their picture share.
+            navigator.canShare = function (d) { try { if (d && d.files && /kabloom/.test(location.hostname)) return true; } catch (e) {} return canShare(d); };
+          }
           navigator.share = function (d) {
             var t = [d && d.title, d && d.text, d && d.url].filter(Boolean).join('\\n');
-            report(t);
+            var pic = d && d.files && d.files.length && reportImage(d.files[0], t);
+            // A Kabloom result picture goes straight to the app, which reads the score off it.
+            if (pic && /kabloom/.test(location.hostname)) { return Promise.resolve(); }
+            if (!pic) report(t);
             // A daily result goes straight to the chat: skip the share sheet that would cover the Send button.
             if (/Final score|krillion|kabloom|globle|contexto/i.test(t)) { return Promise.resolve(); }
             return share(d);
@@ -392,7 +447,21 @@ extension AppModel: WKScriptMessageHandler {
         if body["ready"] != nil { return pageIsReady() }
         guard let text = body["text"] as? String else { return }
         let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        if let image = body["image"] as? String { return receivedImage(dataURL: image, text: text, guesses: guesses) }
         received(sharedText: text, guesses: guesses)
+    }
+
+    /// A picture of the result (Kabloom): read its text on the phone, then parse it like a text share.
+    fileprivate func receivedImage(dataURL: String, text: String, guesses: String?) {
+        let game = current
+        Task { [weak self] in
+            let read = await ShareImage.text(dataURL: dataURL)
+            guard let self, self.current == game else { return }
+            testLog.notice("share image read game=\(game.rawValue, privacy: .public) text=\(read.replacingOccurrences(of: "\n", with: " / "), privacy: .public)")
+            let all = ShareImage.combine(shared: text, read: read, game: game)
+            if game.parse(all) != nil { self.received(sharedText: all, guesses: guesses) }
+            else { self.imageUnreadable = true }
+        }
     }
 }
 
@@ -458,4 +527,24 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 extension AppModel: UIGestureRecognizerDelegate {
     // Let the page's own gestures (globe drag, scrolling) run alongside our drag claim.
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
+/// Reads the text in a result picture a game shared (Kabloom shares one instead of text).
+extension ShareImage {
+    static func text(dataURL: String) async -> String {
+        guard let comma = dataURL.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
+              let cg = UIImage(data: data)?.cgImage else { return "" }
+        return await withCheckedContinuation { done in
+            let request = VNRecognizeTextRequest { req, _ in
+                let lines = (req.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
+                done.resume(returning: lines.joined(separator: "\n"))
+            }
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            DispatchQueue.global(qos: .userInitiated).async {
+                do { try VNImageRequestHandler(cgImage: cg).perform([request]) } catch { done.resume(returning: "") }
+            }
+        }
+    }
 }

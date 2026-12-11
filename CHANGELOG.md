@@ -2,6 +2,7 @@
 
 ## 1.6.1 (build 14)
 - Fixed: when one friend typed in a score and another shared theirs, the bubble could split into two games stuck on "1 of 2 played", so nobody saw the scores or who won. Both now land in the same bubble.
+- Kabloom shares a picture, not text: the app now reads the score off that picture right on the phone. If it can't, it asks you to type the score in.
 - Krillion's day follows New York time everywhere, so a typed-in score matches the puzzle everyone else is playing.
 - A code for Apple's reviewers opens every game.
 

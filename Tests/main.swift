@@ -127,6 +127,15 @@ check(kabloom("Kabloom #46 · 2/8\n🟩🟩💥⬛⬛⬛⬛⬛\nkabloom.io") == 
 check(kabloom("Kabloom #46 · 8/8 on the 2nd try\n🟩💥⬛⬛⬛⬛⬛⬛\n🟩🟩🟩🟩🟩🟩🟩🟩\nkabloom.io") == "#46 8/8 🟩🟩🟩🟩🟩🟩🟩🟩", "Kabloom second try")
 check(kabloom("Kabloom #46 · Golden Summit · 1,240 m · 8 of 8 · kabloom.io") == "#46 8/8 -", "Kabloom Golden Summit")
 check(kabloom("Kabloom #46 · 5 of 8 · kabloom.io") == "#46 5/8 -", "Kabloom picture share")
+// Kabloom shares a picture; the phone reads its text. What comes back may have no "Kabloom" (just a logo),
+// odd spacing, a date, and no emoji squares.
+func picture(_ read: String) -> String { kabloom(ShareImage.combine(shared: "", read: read, game: .kabloom)) }
+check(picture("#46\n6 / 8") == "#46 6/8 -", "a picture that only shows the number and score")
+check(picture("12/11\nKABLOOM #47\n7/9") == "#47 7/9 -", "a date on the picture isn't taken for the score")
+check(picture("Daily Kabloom\n5 OUT OF 8") .hasSuffix("5/8 -"), "\"out of\" in capitals")
+check(picture("6/8") == "- 6/8 -", "a picture with no puzzle number gets today's date when it's sent")
+check(picture("nothing to see") == "nil", "a picture with no score asks for it to be typed in")
+check(ShareImage.combine(shared: "Kabloom!", read: "6/8", game: .kabloom) == "Kabloom!\n6/8", "shared text is kept with the picture's")
 check(kabloom("Kabloom #40 · 5 out of 7") == "#40 5/7 -" && kabloom("Kabloom #50 · 10/12") == "#50 10/12 -", "any number of questions up to 12")
 check(kabloom("Kabloom #46 🌋\n🟩🟩💥⬛⬛⬛⬛⬛") == "#46 2/8 🟩🟩💥⬛⬛⬛⬛⬛", "squares alone; a miss isn't a point")
 check(kabloom("Kabloom 12/10/2026") == "nil" && kabloom("Add me on Kabloom!") == "nil" && kabloom("5/8") == "nil", "other text isn't a score")

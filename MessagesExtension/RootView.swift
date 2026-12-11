@@ -246,8 +246,14 @@ private struct PlayView: View {
             }
             Button("Cancel", role: .cancel) { typedScore = "" }
         } message: {
-            Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
+            if model.imageUnreadable {
+                Text("Couldn't read the score off \(game.name)'s picture. Type it in and it goes to the chat.")
+            } else {
+                Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
+            }
         }
+        .onChange(of: model.imageUnreadable) { _, unreadable in if unreadable { askingForScore = true } }
+        .onChange(of: askingForScore) { _, asking in if !asking { model.imageUnreadable = false } }
     }
 }
 

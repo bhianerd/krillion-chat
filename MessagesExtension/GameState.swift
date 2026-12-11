@@ -419,6 +419,16 @@ struct GameState: Codable, Equatable {
     }
 }
 
+/// A result picture a game shared (Kabloom shares one instead of text). Reading it is in AppModel (Vision).
+enum ShareImage {
+    /// The shared text plus what was read off the picture. The picture came from the game's own site,
+    /// so it's named even when the picture only shows a logo.
+    static func combine(shared: String, read: String, game: Game) -> String {
+        let all = [shared, read].filter { !$0.isEmpty }.joined(separator: "\n")
+        return all.range(of: game.name, options: .caseInsensitive) == nil ? "\(game.name)\n\(all)" : all
+    }
+}
+
 /// Reads scores out of the text each game shares or copies at the end of a round.
 enum ShareParser {
     /// Krillion's daily share (from krillion.io's own share code):
@@ -497,8 +507,9 @@ enum ShareParser {
         let best = rows.max { right($0) < right($1) }
 
         // Not part of a date like 12/10/2026.
-        if let m = match(text, #"(?<![\d/.,])(\d{1,2})\s*(?:/|out of|of)\s*(\d{1,2})(?![\d/])"#),
-           let n = Int(m.groups[0]), let total = Int(m.groups[1]), (1...12).contains(total), n <= total {
+        // (A picture read on the phone can also hold a date like "12/11", so look past fractions that don't fit.)
+        for g in allMatches(text, #"(?i)(?<![\d/.,])(\d{1,2})\s*(?:/|out of|of)\s*(\d{1,2})(?![\d/])"#) where g.count == 2 {
+            guard let n = Int(g[0]), let total = Int(g[1]), (1...12).contains(total), n <= total else { continue }
             return Capture(game: .kabloom, day: day, score: n, marks: best?.count == total ? best : nil, outOf: total)
         }
         if let best { return Capture(game: .kabloom, day: day, score: right(best), marks: best, outOf: best.count) }
