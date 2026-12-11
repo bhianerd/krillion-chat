@@ -47,6 +47,6 @@ The seven games:
 - Pop Quiz is our own game, built natively into the app.
 - Krillion (krillion.io), MapTap (maptap.gg), Kabloom (kabloom.io), Globle (globle-game.com), Framed (framed.wtf) and Contexto (contexto.me) are public websites shown in a web view. Links that leave a game's site open in Safari.
 
-Four games unlock by playing on different days: Pop Quiz after 7 days, Globle 14, Framed 21, Contexto 28. The days only need to be different, not in a row. To open all of them right away, type DOODLEREVIEW26 in the "Your name" box on the app's first screen (needs build 14 or later). A locked game also opens when someone who has it sends its bubble. Nothing is sold and there are no in-app purchases.
+Four games unlock by playing on different days: Pop Quiz after 7 days, Globle 14, Framed 21, Contexto 28. The days only need to be different, not in a row. To open all of them right away, type DOODLEREVIEW26 in the "Your name" box on the app's first screen. A locked game also opens when someone who has it sends its bubble. Nothing is sold and there are no in-app purchases.
 
 The app adds turn-taking, score bubbles, round comparison, leaderboards, stamps and stickers. It has no accounts and no server.
