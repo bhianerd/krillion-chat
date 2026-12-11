@@ -23,6 +23,8 @@ final class AppModel: NSObject, ObservableObject {
 
     /// The game in the bubble that was tapped, if any.
     @Published var game: GameState?
+    /// A friend's bubble for a game that's coming soon.
+    @Published var comingSoon: Game?
     /// The game being played right now (the site loaded in the web view).
     @Published var current: Game = .krillion
     /// This device's id in the current chat, and how many people are in it (including you).
@@ -103,6 +105,8 @@ final class AppModel: NSObject, ObservableObject {
 
     func showGame(_ state: GameState?) {
         canResend = false
+        comingSoon = state?.game.isComingSoon == true ? state?.game : nil
+        if comingSoon != nil { game = nil; captured = nil; screen = .home; return }
         game = state
         if let state { current = state.game }
         captured = nil

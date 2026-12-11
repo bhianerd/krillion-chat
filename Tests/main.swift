@@ -351,5 +351,11 @@ b = fresh(); check(play(b, game(.contexto, Game.gaveUp + 40)) == [.cantEven, .ep
 b = fresh(); check(play(b, game(.contexto, 8)) == [.ftw] && play(b, game(.contexto, 13, day: "e")) == [.leet] && play(b, game(.contexto, 400, day: "f")) == [.lolwut], "FTW, 1337, lolwut")
 b = fresh(); check(play(b, game(.contexto, 30, 80)) == [.pwned, .brb] && !play(b, game(.contexto, 30, 79, day: "e")).contains(.pwned), "Pwned by 50")
 
+// 1.6.2: Globle, Framed and Contexto wait for their creators' OK.
+check(Game.playable == [.krillion, .maptap, .kabloom, .popquiz], "only the four cleared games show")
+check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7], "Pop Quiz still unlocks at 7 days")
+check(Stamp.Edition.shown == [.starter, .genZ, .millennial, .genAlpha], "no stamp pages for hidden games")
+check(Stamp.shown.count == 29 && Stamp.shown.allSatisfy { $0.edition.game?.isComingSoon != true }, "the stamp book counts only stamps you can get")
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

@@ -14,6 +14,7 @@
 		0C43717FA966C7377137E509 /* whimsy.png in Resources */ = {isa = PBXBuildFile; fileRef = 97E7492600F7A1D6B0F6DF96 /* whimsy.png */; };
 		0F3CE79CEE3274D205953F9F /* sigma.png in Resources */ = {isa = PBXBuildFile; fileRef = F2701479EAFB429B4C5E956D /* sigma.png */; };
 		0FBE77C997A1D9148DD249DA /* Art.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD0BE32A65D4366F6221FFE /* Art.swift */; };
+		21202A47B30A0283C8247ED1 /* TrackerBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4911624368B845B73AAF8A89 /* TrackerBlock.swift */; };
 		228A2C9E3CCFF027899517E4 /* squadGoals.png in Resources */ = {isa = PBXBuildFile; fileRef = 292F175579502A01F843DFDA /* squadGoals.png */; };
 		25E8250E7999FCADD066AEE9 /* asIf.png in Resources */ = {isa = PBXBuildFile; fileRef = B7195C38972519E34B3674C9 /* asIf.png */; };
 		2DCA588AB481BB273251601D /* GameLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA8196EAFE840E851BEC107 /* GameLog.swift */; };
@@ -123,6 +124,7 @@
 		3F0F25FC870D0F6B9225D46F /* daBomb.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = daBomb.png; sourceTree = "<group>"; };
 		3FB264F02AD3DE67DA54359F /* PopQuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizView.swift; sourceTree = "<group>"; };
 		45F52D459FF5639136254BB0 /* leet.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = leet.png; sourceTree = "<group>"; };
+		4911624368B845B73AAF8A89 /* TrackerBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerBlock.swift; sourceTree = "<group>"; };
 		5DCEF0B0F903640CB9091234 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5E23A1AAF30D248314F4AC5D /* pwned.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pwned.png; sourceTree = "<group>"; };
 		5E8BFEC771913825A88BFE5F /* keepCalm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = keepCalm.png; sourceTree = "<group>"; };
@@ -277,6 +279,7 @@
 				88104FAC236D85035F39ED20 /* StampArt.swift */,
 				C841EDEFFC554068FF9B8DBD /* Stamps.swift */,
 				F0338CD4B5E53BC8222F1B18 /* StickerDrawer.swift */,
+				4911624368B845B73AAF8A89 /* TrackerBlock.swift */,
 				A3C2B6360DE94D6FD60FC05B /* Stickers */,
 			);
 			path = MessagesExtension;
@@ -449,6 +452,7 @@
 				43138A88883159FA791EC371 /* StampArt.swift in Sources */,
 				6A25F830262126F36C474D18 /* Stamps.swift in Sources */,
 				C1E29415ACFC137E96EE073E /* StickerDrawer.swift in Sources */,
+				21202A47B30A0283C8247ED1 /* TrackerBlock.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -514,7 +518,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -534,7 +538,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.6.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -627,7 +631,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -641,7 +645,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.6.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

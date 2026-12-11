@@ -60,9 +60,14 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
             }
         }
         var stamps: [Stamp] { Stamp.allCases.filter { $0.edition == self } }
+        /// Editions shown in the book and the drawer: none for a game that's coming soon.
+        static var shown: [Edition] { allCases.filter { $0.game?.isComingSoon != true } }
     }
 
     var id: String { rawValue }
+
+    /// The stamps you can collect right now.
+    static var shown: [Stamp] { allCases.filter { $0.edition.game?.isComingSoon != true } }
 
     var edition: Edition {
         switch self {

@@ -97,7 +97,7 @@ struct IconGen {
                         Spacer()
                     }
                     ForEach(open) { GameCard(game: $0, expanded: true, highlighted: false, played: nil, score: nil) {} }
-                    LockedTiles(games: Game.allCases.filter { !open.contains($0) }, daysPlayed: days)
+                    LockedTiles(games: Game.playable.filter { !open.contains($0) }, daysPlayed: days)
                     Spacer(minLength: 0)
                 }
                 .padding(18).frame(width: 402, height: 800).foregroundStyle(Palette.ink)
@@ -191,9 +191,9 @@ struct IconGen {
             let sMia = GameState.Player(id: "a", name: "Mia", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨", guesses: "Oslo~310|Lima~480|Rome~520|Cairo~150|Perth~990")
             let sSam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 53], marks: "🎯😐🙂🤩😬", guesses: "Oslo~140|Lima~810|Rome~395|Cairo~80|Perth~840")
             let sRob = GameState.Player(id: "c", name: "Robin", score: 389, rounds: [40, 81, 50, 20, 36], marks: "😬🤗😐😨😨", guesses: "Oslo~960|Lima~205|Rome~880|Cairo~990|Perth~970")
-            let globleDone = GameState(game: .globle, day: "2026-12-10", players: [
-                .init(id: "a", name: "Mia", score: 4, marks: "🟨🟧🟥🟩", guesses: "Brazil|Portugal|Spain|Morocco"),
-                .init(id: "b", name: "Sam", score: 6, marks: "⬜🟨🟨🟧🟥🟩", guesses: "Fiji|Japan|India|Egypt|Algeria|Morocco")])
+            let quizDone = GameState(game: .popquiz, day: "2026-12-10", players: [
+                .init(id: "a", name: "Mia", score: 4000, guesses: "Paris~1|Jupiter~1|pass~0|1969~1|Blue whale~1"),
+                .init(id: "b", name: "Sam", score: 3000, guesses: "Paris~1|Saturn~0|Seven~1|1969~1|Shark~0")])
             let mapDone = GameState(game: .maptap, day: "December 10", players: [sMia, sSam, sRob])
             func bubble(_ g: GameState, _ caption: String, _ sub: String, _ mine: Bool) -> some View {
                 HStack {
@@ -228,7 +228,7 @@ struct IconGen {
                     Spacer(minLength: 0)
                 }.padding(16).padding(.top, 12).frame(width: 402, height: 760).background(.white)
             }
-            shot("3-scores", "See every guess,\nside by side", [Palette.mint, Palette.sky]) { VStack(spacing: 0) { scores(mapDone, 450); scores(globleDone, 310) } }
+            shot("3-scores", "See every guess,\nside by side", [Palette.mint, Palette.sky]) { VStack(spacing: 0) { scores(mapDone, 450); scores(quizDone, 310) } }
             shot("4-stamps", "Collect very\nsilly stamps", [Palette.lavender, Palette.peach]) {
                 VStack(spacing: 10) {
                     StampBookTitle(count: mixed.count)

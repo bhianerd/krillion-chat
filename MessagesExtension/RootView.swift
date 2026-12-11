@@ -125,14 +125,20 @@ private struct HomeView: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 6).padding(.horizontal, 12)
                     .background(DoodleCard(fill: invite.game.tint.opacity(0.45), seed: 7, corner: 16))
+            } else if let soon = model.comingSoon {
+                Text("\(soon.name) is coming soon to Daily Doodle Club. Pick another game for now!")
+                    .font(rounded(14, .bold))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 6).padding(.horizontal, 12)
+                    .background(DoodleCard(fill: Palette.butter.opacity(0.45), seed: 7, corner: 16))
             } else {
                 HowToSteps(expanded: expanded)
             }
 
             let days = model.stampBook.unlockDays
             let isLocked = { (game: Game) in days < game.unlockDays && invite?.game != game && model.playedToday(game) == nil }
-            let locked = Game.allCases.filter(isLocked)
-            let cards = ForEach(Game.allCases.filter { !isLocked($0) }) { game in
+            let locked = Game.playable.filter(isLocked)
+            let cards = ForEach(Game.playable.filter { !isLocked($0) }) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
                 GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
                     if let played { model.openToday(played) } else { model.play(game) }
@@ -512,10 +518,10 @@ private struct StampBookView: View {
     var body: some View {
         let earned = model.stampBook.earned
         VStack(spacing: 8) {
-            StampBookTitle(count: earned.count).padding(.horizontal, 20).padding(.top, 14)
+            StampBookTitle(count: earned.keys.filter(Stamp.shown.contains).count).padding(.horizontal, 20).padding(.top, 14)
             GeometryReader { geo in
                 TabView {
-                    ForEach(Stamp.Edition.allCases) { edition in
+                    ForEach(Stamp.Edition.shown) { edition in
                         ScrollView {
                             StampPage(edition: edition, earned: earned, width: min(380, geo.size.width - 28))
                                 .frame(maxWidth: .infinity).padding(.bottom, 44)
@@ -617,7 +623,7 @@ private struct ClubView: View {
                                     .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.name).font(rounded(17, .bold)).lineLimit(1)
-                                    Text(Game.allCases.filter { $0.unlockDays == 0 || row.winsByGame[$0] != nil }.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
+                                    Text(Game.playable.filter { $0.unlockDays == 0 || row.winsByGame[$0] != nil }.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
                                         .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                                 }
                                 Spacer()

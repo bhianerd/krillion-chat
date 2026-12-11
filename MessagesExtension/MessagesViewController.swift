@@ -118,7 +118,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             let before = model.stampBook.daysPlayed
             model.newStamps += model.stampBook.played(state, me: model.localID, chat: log.chatKey, finished: finished)
             let after = model.stampBook.daysPlayed
-            model.newGames += Game.allCases.filter { before < $0.unlockDays && $0.unlockDays <= after }
+            model.newGames += Game.playable.filter { before < $0.unlockDays && $0.unlockDays <= after }
         }
         send(state)
     }

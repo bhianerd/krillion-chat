@@ -180,3 +180,6 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 ## Build 14 (1.6.1): ad trackers are blocked
 - Krillion, Globle and Framed load ad networks, and most of the sites load Google Analytics. Apple wants its tracking prompt for that, so `TrackerBlock` blocks them instead (WebKit content rules, third-party only). A page doesn't load unless the rules are on.
 - Checked in a Mac web view on December 11, 2026: all six sites still load, with no ad hosts left. It's a list of known hosts, so recheck it when a site changes its ads.
+
+## Build 15 (1.6.2): ship with four games
+App Store review asks us to confirm we have the rights to third-party content. Krillion, MapTap and Kabloom have OK'd it; Globle, Framed and Contexto haven't been asked yet. Abs chose to hide those three until they answer instead of promising Apple rights we don't have. The code stays; `Game.comingSoon` hides them from home, locks, unlock moments, the stamp book, the sticker drawer and the leaderboard.

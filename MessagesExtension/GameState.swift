@@ -75,6 +75,12 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Games waiting on their creators' OK (1.6.2). They're hidden everywhere; empty this set to bring them back.
+    static let comingSoon: Set<Game> = [.globle, .framed, .contexto]
+    var isComingSoon: Bool { Self.comingSoon.contains(self) }
+    /// The games the app shows, in order.
+    static var playable: [Game] { allCases.filter { !$0.isComingSoon } }
+
     /// In the guessing games, fewer guesses is better.
     var higherIsBetter: Bool { ![.globle, .framed, .contexto].contains(self) }
 

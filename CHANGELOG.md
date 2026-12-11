@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 (build 15)
+- Globle, Framed and Contexto are hidden for now, along with their stamp pages and stickers, until their creators OK them. One switch (`Game.comingSoon`) brings them back.
+- A friend's bubble from one of those games shows "coming soon" instead of opening it.
+- Pop Quiz still unlocks after 7 days played.
+
 ## 1.6.1 (build 14)
 - Fixed: when one friend typed in a score and another shared theirs, the bubble could split into two games stuck on "1 of 2 played", so nobody saw the scores or who won. Both now land in the same bubble.
 - Krillion's day follows New York time everywhere, so a typed-in score matches the puzzle everyone else is playing.
