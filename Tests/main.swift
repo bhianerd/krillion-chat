@@ -62,6 +62,22 @@ do {
     // Kabloom the same way: a dated score, then a numbered share.
     let k1 = ivan.record(p("ivan", 6), game: .kabloom, day: nil, opened: nil)
     check(sri.record(p("sri", 7), game: .kabloom, day: "#46", opened: sri.merge(k1)).players.count == 2, "Kabloom joins the same way")
+    // Three players: Ivan types (date), Sri shares (#149), then Kim joins from Sri's bubble with a typed score.
+    let kim = GameLog(chatKey: "split-kim", defaults: defaults, now: { t })
+    _ = kim.merge(ivans)                                    // Kim saw Ivan's dated bubble earlier
+    let third = kim.record(p("kim", 280), game: .krillion, day: nil, opened: kim.merge(joined))
+    check(third.day == "#149" && third.players.map(\.id) == ["ivan", "sri", "kim"], "a third player joins the joined game")
+    check(third.waitingCount(expected: 3) == 0 && third.winnerLine == "ivan wins Krillion #149", "three of three played, winner named")
+    check(joined.waitingCount(expected: 3) == 1, "with two of three in, it still waits for the third")
+    // Each of the first two sees all three once they tap Kim's bubble.
+    let link = GameLink.state(from: GameLink.url(for: third))!
+    check(ivan.merge(link).players.count == 3 && sri.merge(link).players.count == 3, "everyone sees all three scores")
+    // Kim shares #149 from the drawer having only seen Ivan's dated bubble: still one game of three after Sri's lands.
+    let kim2 = GameLog(chatKey: "split-kim2", defaults: defaults, now: { t })
+    _ = kim2.merge(ivans)
+    _ = kim2.record(p("kim", 280), game: .krillion, day: "#149", opened: nil)
+    check(kim2.merge(GameLink.state(from: GameLink.url(for: joined))!).players.map(\.id).sorted() == ["ivan", "kim", "sri"], "three bubbles from three phones fold into one game")
+
     // Krillion's day is New York's: 11:30 pm in Los Angeles is already the next puzzle.
     t = ISO8601DateFormatter().date(from: "2026-12-12T07:30:00Z")!
     check(Game.krillion.todayKey(t) == "2026-12-12", "a typed Krillion score uses New York's date")

@@ -153,9 +153,12 @@ private struct HomeView: View {
             }
 
             #if DEBUG
-            Toggle(isOn: $model.debugFriend) { Text("Debug: play as Sam").font(rounded(11)) }
-                .toggleStyle(.switch).controlSize(.mini)
-                .frame(maxWidth: 220)
+            Picker("Debug: play as", selection: $model.debugSeat) {
+                Text("Debug: me").tag(0); Text("Sam").tag(1); Text("Kim").tag(2)
+            }
+            .pickerStyle(.segmented).controlSize(.mini).font(rounded(11))
+            .frame(maxWidth: 240)
+            .accessibilityIdentifier("debugSeat")
             #endif
             if expanded { Spacer(minLength: 0) }
         }

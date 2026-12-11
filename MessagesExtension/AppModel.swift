@@ -58,12 +58,13 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     #if DEBUG
-    /// Debug only: act as a second person in the chat, so one simulator can play both sides.
-    @Published var debugFriend = false {
+    /// Debug only: act as another person in the chat (0 = you, 1 = Sam, 2 = Kim), so one simulator can play every seat.
+    @Published var debugSeat = 0 {
         didSet { captured = nil }
     }
-    static let debugFriendID = "00000000-0000-0000-0000-00000000F00D"
-    static let debugFriendName = "Sam"
+    var debugFriend: Bool { debugSeat != 0 }
+    static let debugFriendIDs = ["", "00000000-0000-0000-0000-00000000F00D", "00000000-0000-0000-0000-000000000C1D"]
+    static let debugFriendNames = ["", "Sam", "Kim"]
     #endif
 
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
@@ -73,7 +74,7 @@ final class AppModel: NSObject, ObservableObject {
 
     var localID: String {
         #if DEBUG
-        if debugFriend { return Self.debugFriendID }
+        if debugFriend { return Self.debugFriendIDs[debugSeat] }
         #endif
         return deviceID
     }
@@ -90,7 +91,7 @@ final class AppModel: NSObject, ObservableObject {
     var hasPlayedThisGame: Bool { game?.hasPlayed(localID) ?? false }
     var displayName: String {
         #if DEBUG
-        if debugFriend { return Self.debugFriendName }
+        if debugFriend { return Self.debugFriendNames[debugSeat] }
         #endif
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Player" : String(trimmed.prefix(20))
@@ -231,10 +232,12 @@ final class AppModel: NSObject, ObservableObject {
         switch game {
         case .krillion:
             // Real tier emoji from krillion.io: 🫧10 🤡15 🐟30 🦑60 🏮85 🌟100, ⬛ miss.
+            if debugSeat == 2 { return "Krillion #146 🦐\n215\n\n🦑🐟🫧🦑🤡🐟🫧\n\nhttps://krillion.io" }
             if debugFriend { return "Krillion #146 🦐\n315\n\n🐟🦑⬛🏮🫧🌟🐟\n\nhttps://krillion.io" }
             return "Krillion #146 🦐\n255\n\n🫧🐟🦑🫧🤡🐟🌟\n\nhttps://krillion.io"
         case .maptap:
             // A real MapTap share (Abs's, December 8), dated today; "Sam" gets a second one.
+            if debugSeat == 2 { return "www.maptap.gg \(Game.maptap.todayKey())\n70🙂 81👍 40😬 95🔥 66😐\nFinal score: 690" }
             if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .globle:
