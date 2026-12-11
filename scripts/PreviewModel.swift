@@ -6,6 +6,8 @@ final class AppModel: ObservableObject {
     enum Style { case compact, expanded }
     @Published var presentationStyle = Style.expanded
     @Published var captured: Capture?
+    @Published var newStamps: [Stamp] = []
+    let stampBook = StampBook(defaults: UserDefaults(suiteName: "preview")!)
     var hasPlayedThisGame = false
     func goHome() {}
     func playedToday(_ game: Game) -> GameState? { nil }
