@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.3 (build 16)
+- When a friend's guesses don't reach the chat, their row on the scores screen now says so, with a hint to update the app, instead of showing nothing. (Friends on 1.2 or older can't send Krillion answers.)
+
 ## 1.6.2 (build 15)
 - Globle, Framed and Contexto are hidden for now, along with their stamp pages and stickers, until their creators OK them. One switch (`Game.comingSoon`) brings them back.
 - A friend's bubble from one of those games shows "coming soon" instead of opening it.

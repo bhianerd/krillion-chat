@@ -179,6 +179,12 @@ struct PlayerScoreRow: View {
                     RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
+                if done, game.missingGuesses.contains(where: { $0.id == player.id }) {
+                    // Their phone didn't send any answers, so say why instead of leaving a gap.
+                    Text(isYou ? "Your guesses didn't come through" : "Guesses didn't come through. Their app may need updating")
+                        .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                        .lineLimit(2)
+                }
             }
             Spacer()
             Text(game.game.format(player.score, outOf: player.outOf)).font(rounded(17, .heavy))

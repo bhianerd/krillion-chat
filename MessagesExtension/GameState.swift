@@ -380,6 +380,14 @@ struct GameState: Codable, Equatable {
         }
     }
 
+    /// Players whose guesses never reached the bubble while someone else's did: they shared a result
+    /// (it has its emoji) but no answers came with it. Almost always a friend on an older app:
+    /// before 1.3 (build 9) Krillion answers couldn't be read. A typed-in score has no emoji, so it isn't listed.
+    var missingGuesses: [Player] {
+        guard game != .kabloom, players.contains(where: { $0.guesses != nil }) else { return [] }
+        return players.filter { $0.guesses == nil && !($0.marks ?? "").isEmpty }
+    }
+
     func hasPlayed(_ id: String) -> Bool { players.contains { $0.id == id } }
 
     func waitingCount(expected: Int) -> Int { max(0, expected - players.count) }
