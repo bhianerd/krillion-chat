@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- New: once the whole chat has played, a "Copy everyone's guesses" button on the scores screen copies every player's score and guesses as text, ready to paste. Before, pasting only gave you your own result.
+- When a friend's guesses don't reach the chat, their row on the scores screen now says so, with a hint to update the app, instead of showing nothing. (Friends on 1.2 or older can't send Krillion answers.)
 
 ## 1.6.2 (build 15)
 - Globle, Framed and Contexto are hidden for now, along with their stamp pages and stickers, until their creators OK them. One switch (`Game.comingSoon`) brings them back.

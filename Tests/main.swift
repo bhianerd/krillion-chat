@@ -357,23 +357,25 @@ check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7], "Pop Quiz still unlocks a
 check(Stamp.Edition.shown == [.starter, .genZ, .millennial, .genAlpha], "no stamp pages for hidden games")
 check(Stamp.shown.count == 29 && Stamp.shown.allSatisfy { $0.edition.game?.isComingSoon != true }, "the stamp book counts only stamps you can get")
 
-// Copy results: every player's guesses, not just yours (Dec 12 bug report).
+// Dec 12: a friend's guesses were missing on the scores screen. Their bubble had a score and emoji but no answers
+// (an older app can't read Krillion's), so say so instead of leaving a gap.
 do {
-    var k = GameState(game: .krillion, day: "#149")
-    k.players = [.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10~Whale|Saturn~60"),
-                 .init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛", guesses: "Penguin~30|—~0")]
-    let text = k.resultsText
-    print(text)
-    check(text.hasPrefix("Krillion #149 · Daily Doodle Club"), "copied text names the game")
-    check(text.contains("👑 Sam: ") && text.contains("2. Abs: "), "copied text ranks everyone")
-    check(text.contains("🫧 Penguin · +30") && text.contains("⬛ missed"), "copied text has the other player's guesses")
-    check(text.contains("🐟 tried Whale, then Dolphin · +10") && text.contains("🦑 Saturn · +60"), "copied text has your guesses and wrong tries")
-    var m = GameState(game: .maptap, day: "December 9")
-    m.players = [.init(id: "me", name: "Abs", score: 664, rounds: [85, 68], marks: "💫🙂", guesses: "Tokyo~120|Lima~0"),
-                 .init(id: "kim", name: "Kim", score: 500, marks: "😐😨")]
-    let mt = m.resultsText
-    check(mt.contains("85💫 Tokyo · 120 km") && mt.contains("68🙂 Lima · spot on"), "MapTap rounds and km")
-    check(mt.contains("2. Kim: ") && mt.contains("😐😨"), "a player without guesses still gets their emoji row")
+    var k = GameState(game: .krillion, day: "#150")
+    k.players = [.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10|Saturn~60"),
+                 .init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛"),
+                 .init(id: "kim", name: "Kim", score: 200)]
+    check(k.missingGuesses.map(\.id) == ["sam"], "a shared score with no answers is flagged; a typed one isn't")
+    // Friends' guesses survive the trip through the bubble and the log.
+    let friendLog = GameLog(chatKey: "guesses-friend", defaults: defaults, now: { clock })
+    let mine = GameLog(chatKey: "guesses-me", defaults: defaults, now: { clock })
+    let first = mine.record(.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10|Saturn~60"), game: .krillion, day: "#150", opened: nil)
+    let opened = friendLog.merge(GameLink.state(from: GameLink.url(for: first))!)
+    let both = friendLog.record(.init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛", guesses: "Penguin~30|—~0"), game: .krillion, day: "#150", opened: opened)
+    let back = mine.merge(GameLink.state(from: GameLink.url(for: both))!)
+    check(back.players.map { $0.guesses ?? "-" } == ["Dolphin~10|Saturn~60", "Penguin~30|—~0"], "you see your friend's guesses once they've played")
+    check(back.missingGuesses.isEmpty, "nothing flagged when everyone's answers came through")
+    var none = k; for i in none.players.indices { none.players[i].guesses = nil }
+    check(none.missingGuesses.isEmpty, "no note when nobody's guesses were read (e.g. Kabloom)")
 }
 
 defaults.removePersistentDomain(forName: suite)
