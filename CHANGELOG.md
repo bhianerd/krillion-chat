@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.3 (build 16)
 - When a friend's guesses don't reach the chat, their row on the scores screen now says so, with a hint to update the app, instead of showing nothing. (Friends on 1.2 or older can't send Krillion answers.)
 
 ## 1.6.2 (build 15)
