@@ -357,5 +357,24 @@ check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7], "Pop Quiz still unlocks a
 check(Stamp.Edition.shown == [.starter, .genZ, .millennial, .genAlpha], "no stamp pages for hidden games")
 check(Stamp.shown.count == 29 && Stamp.shown.allSatisfy { $0.edition.game?.isComingSoon != true }, "the stamp book counts only stamps you can get")
 
+// Copy results: every player's guesses, not just yours (Dec 12 bug report).
+do {
+    var k = GameState(game: .krillion, day: "#149")
+    k.players = [.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10~Whale|Saturn~60"),
+                 .init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛", guesses: "Penguin~30|—~0")]
+    let text = k.resultsText
+    print(text)
+    check(text.hasPrefix("Krillion #149 · Daily Doodle Club"), "copied text names the game")
+    check(text.contains("👑 Sam: ") && text.contains("2. Abs: "), "copied text ranks everyone")
+    check(text.contains("🫧 Penguin · +30") && text.contains("⬛ missed"), "copied text has the other player's guesses")
+    check(text.contains("🐟 tried Whale, then Dolphin · +10") && text.contains("🦑 Saturn · +60"), "copied text has your guesses and wrong tries")
+    var m = GameState(game: .maptap, day: "December 9")
+    m.players = [.init(id: "me", name: "Abs", score: 664, rounds: [85, 68], marks: "💫🙂", guesses: "Tokyo~120|Lima~0"),
+                 .init(id: "kim", name: "Kim", score: 500, marks: "😐😨")]
+    let mt = m.resultsText
+    check(mt.contains("85💫 Tokyo · 120 km") && mt.contains("68🙂 Lima · spot on"), "MapTap rounds and km")
+    check(mt.contains("2. Kim: ") && mt.contains("😐😨"), "a player without guesses still gets their emoji row")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

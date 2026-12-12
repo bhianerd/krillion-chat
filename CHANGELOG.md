@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New: once the whole chat has played, a "Copy everyone's guesses" button on the scores screen copies every player's score and guesses as text, ready to paste. Before, pasting only gave you your own result.
+
 ## 1.6.2 (build 15)
 - Globle, Framed and Contexto are hidden for now, along with their stamp pages and stickers, until their creators OK them. One switch (`Game.comingSoon`) brings them back.
 - A friend's bubble from one of those games shows "coming soon" instead of opening it.

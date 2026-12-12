@@ -600,3 +600,31 @@ enum ShareParser {
         }
     }
 }
+
+extension GameState {
+    /// Everyone's score and guesses as plain text, for the Copy button once the whole chat has played.
+    /// "Krillion #149 · Daily Doodle Club", then per player "👑 Ivan: 300" and one line per round.
+    var resultsText: String {
+        var lines = ["\(title) · Daily Doodle Club"]
+        let top = Set(winners.map(\.id))
+        for (i, p) in ranked.enumerated() {
+            lines.append("")
+            lines.append("\(top.contains(p.id) ? "👑" : "\(i + 1).") \(p.name): \(game.format(p.score, outOf: p.outOf))")
+            let guesses = Guesses.decode(p.guesses)
+            // Contexto's marks count colours and Pop Quiz's are report card letters, not one per guess.
+            let perRound = game != .contexto && game != .popquiz
+            if game == .popquiz, let marks = p.marks, !marks.isEmpty { lines.append(marks) }
+            if guesses.isEmpty {
+                if perRound, let marks = p.marks, !marks.isEmpty { lines.append(marks) }
+                continue
+            }
+            let marks = perRound ? p.markList : []
+            let rounds = perRound ? p.rounds ?? [] : []
+            for (j, g) in guesses.enumerated() {
+                let lead = [j < rounds.count ? "\(rounds[j])" : nil, j < marks.count ? marks[j] : nil].compactMap { $0 }.joined()
+                lines.append((lead.isEmpty ? "• " : lead + " ") + Guesses.label(g, game: game))
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+}

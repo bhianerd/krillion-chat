@@ -1,6 +1,7 @@
 import Messages
 import SwiftUI
 import WebKit
+import UIKit
 
 private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
     .system(size: size, weight: weight, design: .rounded)
@@ -452,6 +453,9 @@ private struct ScoresView: View {
                                     .background(DoodleCard(fill: Palette.butter.opacity(0.4), seed: 4, corner: 14))
                             }
                         }
+                        if done, game.players.contains(where: { $0.guesses != nil || $0.marks != nil }) {
+                            CopyResultsButton(game: game)
+                        }
                         if !done, game.players.contains(where: { $0.guesses != nil }) {
                             Text("🤫 Everyone sees each other's guesses once the whole chat has played")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
@@ -475,6 +479,26 @@ private struct ScoresView: View {
                 if done { Confetti().allowsHitTesting(false) }
             }
         }
+    }
+}
+
+/// Copies everyone's scores and guesses as text, to paste anywhere. Only offered once the whole
+/// chat has played, so it never gives away someone's answers early.
+private struct CopyResultsButton: View {
+    let game: GameState
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = game.resultsText
+            testLog.notice("copied results=\(game.resultsText.replacingOccurrences(of: "\n", with: " / "), privacy: .public)")
+            withAnimation { copied = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { withAnimation { copied = false } }
+        } label: {
+            Label(copied ? "Copied!" : "Copy everyone's guesses", systemImage: copied ? "checkmark" : "doc.on.doc")
+        }
+        .buttonStyle(PillStyle(fill: Palette.mint))
+        .accessibilityHint("Copies every player's score and guesses as text")
     }
 }
 
