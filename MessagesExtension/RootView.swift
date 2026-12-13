@@ -421,7 +421,8 @@ private struct ScoresView: View {
         if let game = model.game {
             let expected = max(model.chatSize, game.players.count)
             let waiting = game.waitingCount(expected: expected)
-            let done = waiting == 0
+            let done = game.isFinished(expected: expected)
+            let missed = game.missedNames(expected: expected, club: model.club?.club)
             let winners = Set(game.winners.map(\.id))
             ZStack {
                 ScrollView {
@@ -440,8 +441,14 @@ private struct ScoresView: View {
                                 PlayerScoreRow(game: game, player: player, index: index, done: done,
                                                isWinner: winners.contains(player.id), isYou: player.id == model.localID)
                             }
-                            ForEach(0..<min(waiting, 6), id: \.self) { i in
-                                WaitingRow(seed: Double(i))
+                            // Missed the day: last place, as a 0.
+                            ForEach(Array(missed.enumerated()), id: \.offset) { i, name in
+                                MissedRow(game: game, name: name, index: game.players.count + i)
+                            }
+                            if !done {
+                                ForEach(0..<min(waiting, 6), id: \.self) { i in
+                                    WaitingRow(seed: Double(i))
+                                }
                             }
                         }
                         if done, game.game == .popquiz {

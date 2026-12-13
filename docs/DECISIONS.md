@@ -183,3 +183,16 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 
 ## Build 15 (1.6.2): ship with four games
 App Store review asks us to confirm we have the rights to third-party content. Krillion, MapTap and Kabloom have OK'd it; Globle, Framed and Contexto haven't been asked yet. Abs chose to hide those three until they answer instead of promising Apple rights we don't have. The code stays; `Game.comingSoon` hides them from home, locks, unlock moments, the stamp book, the sticker drawer and the leaderboard.
+
+## Build 17 (1.7.0): not playing means last place, as a 0
+- Abs (Dec 13): "if you don't submit for the game, you get last place. Like it counts as 0."
+- A game used to finish only once everyone in the chat had played, so one friend who skipped (or doesn't have the app) left it on "waiting" forever: no winner, nothing on the club board.
+- Now a game also finishes when its day is over (`GameState.isOver`: the puzzle's calendar day is before today, in the game's own time zone, so New York for Krillion). Whoever hasn't played is listed last with a 0 ("—" for lower-is-better games like Globle, where 0 would be the best score).
+- Their names come from the club board (everyone it has seen play). If there are more candidates than gaps (someone may have left the chat), nobody is guessed and the rows say "Someone".
+- On the club board a missed day counts as a game played with no win. It's stored by adding the name to the result's players, so the line keeps its four fields and older versions still read it.
+- Old bubbles with no date (before 1.6.1) can't tell their day, so they keep waiting as before.
+
+## Builds from the cloud (GitHub Actions)
+- Abs asked to build and submit without their Mac. `.github/workflows/ios.yml` runs on GitHub's `xcode-27` macOS runner: unit tests and a simulator build on every pull request, and on a `v*-build*` tag it archives, signs with the App Store Connect API key (cloud-managed signing, `-allowProvisioningUpdates`) and uploads to TestFlight.
+- The key's .p8 lives only in the repo secret `ASC_KEY_P8`. macOS minutes cost 10x on private repos, so the tests only run when Swift or project files change.
+

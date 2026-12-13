@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 (build 17)
+- Didn't play before the day was over? You place last, with a 0. The game no longer waits forever: the next day it shows the final scores and the winner, and counts on the club leaderboard.
+- Missing friends are named at the bottom of the scores when the club knows who they are, and their missed day counts as a game played with no win.
+
 ## 1.6.3 (build 16)
 - When a friend's guesses don't reach the chat, their row on the scores screen now says so, with a hint to update the app, instead of showing nothing. (Friends on 1.2 or older can't send Krillion answers.)
 
