@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.1 (build 18)
+- Fixed: dragging or scrolling inside a game (spinning MapTap's globe, scrolling a page back to the top) no longer drags the whole iMessage panel down with it. To shrink the panel, drag its handle or the game's title bar.
+
 ## 1.7.0 (build 17)
 - Didn't play before the day was over? You place last, with a 0. The game no longer waits forever: the next day it shows the final scores and the winner, and counts on the club leaderboard.
 - Missing friends are named at the bottom of the scores when the club knows who they are, and their missed day counts as a game played with no win.

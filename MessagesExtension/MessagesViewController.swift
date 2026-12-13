@@ -1,9 +1,12 @@
 @preconcurrency import Messages
+import Combine
 import SwiftUI
 import UIKit
 
 final class MessagesViewController: MSMessagesAppViewController {
     private let model = AppModel()
+    private let sheetLock = SheetLock()
+    private var screenWatch: AnyCancellable?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,6 +30,18 @@ final class MessagesViewController: MSMessagesAppViewController {
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         host.didMove(toParent: self)
+
+        // While a game page is open, keep drags in the page from moving the Messages sheet.
+        screenWatch = model.$screen.removeDuplicates().sink { [weak self] screen in
+            guard let self else { return }
+            self.sheetLock.set(screen == .playing, in: self, host: host)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Ancestors (and any sheet gestures on them) only exist once we're on screen.
+        sheetLock.refresh(in: self)
     }
 
     // MARK: - Conversation lifecycle
@@ -50,6 +65,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     override func didTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
         super.didTransition(to: presentationStyle)
+        sheetLock.refresh(in: self)
         // A drag inside the game page (e.g. spinning MapTap's globe) gets read by Messages as
         // "pull the sheet down". If we were mid-game and the drag started in the page, put it back.
         if presentationStyle == .compact, model.screen == .playing,
@@ -181,5 +197,63 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         model.showGame(state)
         requestPresentationStyle(.compact)
+    }
+}
+
+/// Stops drags inside a game page (MapTap's globe, a page scrolled to its top) from moving the
+/// Messages sheet. Messages' sheet works like any UIKit sheet: it follows the first scroll view it
+/// finds in our views, and when that one is at its top a downward drag moves the sheet instead.
+/// That scroll view was the game's WKWebView. While a game is open we hand the sheet a decoy
+/// scroll view (never touched, never scrolls) to follow instead, the same trick as wrapping a
+/// list in a paging TabView, and we switch off any sheet pan gestures that live on our ancestors.
+/// The grabber and the header above the game still move the sheet.
+@MainActor
+final class SheetLock {
+    private let decoy: UIScrollView = {
+        let v = UIScrollView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+        v.isUserInteractionEnabled = false
+        v.isHidden = true
+        v.scrollsToTop = false
+        v.accessibilityElementsHidden = true
+        return v
+    }()
+    private var on = false
+    private var disabled: [UIGestureRecognizer] = []
+
+    func set(_ on: Bool, in vc: UIViewController, host: UIViewController) {
+        guard on != self.on else { return }
+        self.on = on
+        if on {
+            vc.view.insertSubview(decoy, at: 0)
+            for c in [vc, host] {
+                c.setContentScrollView(decoy, for: .top)
+                c.setContentScrollView(decoy, for: .bottom)
+            }
+        } else {
+            decoy.removeFromSuperview()
+            for c in [vc, host] {
+                c.setContentScrollView(nil, for: .top)
+                c.setContentScrollView(nil, for: .bottom)
+            }
+        }
+        refresh(in: vc)
+    }
+
+    /// Re-check the sheet gestures above us (they come and go as Messages lays out the sheet).
+    func refresh(in vc: UIViewController) {
+        for g in disabled { g.isEnabled = true }
+        disabled = []
+        guard on, let root = vc.view else { return }
+        var ancestor = root.superview
+        var found: [String] = []
+        while let v = ancestor {
+            for g in v.gestureRecognizers ?? [] where g is UIPanGestureRecognizer && g.isEnabled {
+                g.isEnabled = false
+                disabled.append(g)
+                found.append(String(describing: type(of: g)))
+            }
+            ancestor = v.superview
+        }
+        testLog.notice("sheet lock on; paused \(found.count, privacy: .public) ancestor pans: \(found.joined(separator: ","), privacy: .public)")
     }
 }
