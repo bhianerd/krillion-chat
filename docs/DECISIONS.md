@@ -196,3 +196,18 @@ App Store review asks us to confirm we have the rights to third-party content. K
 - Abs asked to build and submit without their Mac. `.github/workflows/ios.yml` runs on GitHub's `xcode-27` macOS runner: unit tests and a simulator build on every pull request, and on a `v*-build*` tag it archives, signs with the App Store Connect API key (cloud-managed signing, `-allowProvisioningUpdates`) and uploads to TestFlight.
 - The key's .p8 lives only in the repo secret `ASC_KEY_P8`. macOS minutes cost 10x on private repos, so the tests only run when Swift or project files change.
 
+
+## Game drags vs the Messages sheet (1.7.1, build 18)
+
+**Build 4's fix didn't hold.** It added a pass-through pan recognizer and re-expanded the sheet
+after a drag collapsed it, so the sheet still visibly moved. Messages' expanded view is a sheet
+that follows the first scroll view it finds in the extension, and when that scroll view (the
+game's WKWebView) is at its top, a downward drag moves the sheet instead of the page.
+
+**While a game is open, the sheet follows a decoy.** `SheetLock` puts a hidden, untouchable
+1x1 `UIScrollView` first in our view tree and names it the content scroll view
+(`setContentScrollView`) for both edges, on the extension and the SwiftUI host. This is the
+UIKit version of the known workaround (wrap the list in a paging TabView so the sheet tracks
+that instead). It also pauses any pan recognizers on our ancestor views while a game is open
+and logs what it found (`sheet lock on`), so if the drag still leaks on a phone we can see why.
+Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand fallback stays.
