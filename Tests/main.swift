@@ -378,5 +378,41 @@ do {
     check(none.missingGuesses.isEmpty, "no note when nobody's guesses were read (e.g. Kabloom)")
 }
 
+// Dec 13: whoever doesn't play before the day is over places last, as a 0, and the game still counts.
+do {
+    let iso = ISO8601DateFormatter()
+    let dec12 = iso.date(from: "2026-12-12T18:00:00Z")!, dec13 = iso.date(from: "2026-12-13T18:00:00Z")!
+    var k = GameState(game: .krillion, day: "#150", players: [p("Abs", 255), p("Sam", 300)]); k.date = "2026-12-12"
+    check(!k.isFinished(expected: 3, now: dec12) && k.missedCount(expected: 3, now: dec12) == 0, "on the day, a missing friend is still waited for")
+    check(k.isFinished(expected: 3, now: dec13) && k.missedCount(expected: 3, now: dec13) == 1, "the next day, the game is over and they missed it")
+    check(k.isFinished(expected: 2, now: dec12), "everyone played: finished straight away")
+    let late = iso.date(from: "2026-12-13T03:00:00Z")!   // 10 pm Dec 12 in New York
+    check(!k.isOver(now: late), "Krillion's day ends at New York midnight")
+    let m = GameState(game: .maptap, day: "December 12", players: [p("Abs", 664)])
+    check(m.calendarDay(now: dec13) == "2026-12-12" && m.isOver(now: dec13) && !m.isOver(now: dec12), "MapTap's dates (no year) close too")
+    let jan = iso.date(from: "2027-01-01T18:00:00Z")!
+    check(GameState(game: .maptap, day: "December 31").calendarDay(now: jan) == "2026-12-31", "a December game read in January is last year's")
+    check(!GameState(game: .krillion, day: "#148").isOver(now: dec13), "an old bubble with no date is never closed early")
+
+    var club = Club(w: "2026-12-07")
+    club.add(.init(game: .maptap, day: "December 11", winners: ["Kim"], players: ["Abs", "Sam", "Kim"]))
+    check(club.missing(k, expected: 3, now: dec13) == ["Kim"], "the club names who missed it")
+    check(club.missing(k, expected: 3, now: dec12).isEmpty, "nobody is named while the day is on")
+    check(k.missedNames(expected: 4, club: club, now: dec13) == ["Kim", "Someone"], "unknown players show as Someone")
+    var crowded = club; crowded.add(.init(game: .maptap, day: "December 10", winners: ["Lee"], players: ["Lee"]))
+    check(crowded.missing(k, expected: 3, now: dec13).isEmpty, "with more candidates than gaps, nobody is guessed")
+    let r = club.result(for: k, expected: 3, now: dec13)
+    check(r.winners == ["Sam"] && r.players == ["Abs", "Sam", "Kim"], "the missed game counts as played (with 0) for Kim")
+    club.add(r)
+    let kim = club.standings.first { $0.name == "Kim" }!
+    check(kim.played == 2 && kim.wins == 1, "Kim's missed day adds a game, no win")
+    check(Club.Result(line: r.line) == r, "the line still reads on older versions (same four fields)")
+
+    // Lower-is-better games: a missing player is still last, not best.
+    var g = GameState(game: .globle, day: "2026-12-12", players: [p("Abs", 4), p("Sam", 9)])
+    g.date = "2026-12-12"
+    check(g.ranked.map(\.name) == ["Abs", "Sam"] && g.missedCount(expected: 3, now: dec13) == 1, "Globle: the missing player comes after the worst score")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

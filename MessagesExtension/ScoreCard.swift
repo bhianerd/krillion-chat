@@ -16,14 +16,17 @@ enum ScoreCard {
         let expected: Int
 
         private var waiting: Int { state.waitingCount(expected: expected) }
-        private var done: Bool { waiting == 0 }
+        private var done: Bool { state.isFinished(expected: expected) }
         private var rows: [GameState.Player] { done ? state.ranked : state.players }
+        /// Whoever missed the day, last, with a 0.
+        private var missed: [String] { state.missedNames(expected: expected, club: state.club) }
 
         private func font(_ size: CGFloat, _ weight: Font.Weight) -> Font { .system(size: size, weight: weight, design: .rounded) }
 
         var body: some View {
             let winners = Set(state.winners.map(\.id))
-            let shownWaiting = max(0, min(waiting, 5 - min(rows.count, 5)))
+            let shownMissed = Array(missed.prefix(max(0, 5 - min(rows.count, 5))))
+            let shownWaiting = done ? 0 : max(0, min(waiting, 5 - min(rows.count, 5)))
             ZStack {
                 LinearGradient(colors: state.game.wash, startPoint: .topLeading, endPoint: .bottomTrailing)
                 FloatingBits(phase: Double(state.players.count) * 7, count: 12)
@@ -67,6 +70,17 @@ enum ScoreCard {
                             .background(DoodleCard(fill: .white.opacity(done && winners.contains(player.id) ? 0.95 : 0.75),
                                                    seed: Double(index) * 1.7, corner: 20))
                         }
+                        ForEach(Array(shownMissed.enumerated()), id: \.offset) { i, name in
+                            HStack(spacing: 10) {
+                                Text("\(rows.count + i + 1)").foregroundStyle(Palette.softInk).frame(width: 32)
+                                Text(name).lineLimit(1).foregroundStyle(Palette.softInk)
+                                Spacer(minLength: 6)
+                                Text(state.game.higherIsBetter ? "0" : "—").foregroundStyle(Palette.softInk)
+                            }
+                            .font(font(24, .bold))
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .background(DoodleCard(fill: .white.opacity(0.35), stroke: Palette.ink.opacity(0.3), seed: Double(i) + 13, corner: 20))
+                        }
                         ForEach(0..<shownWaiting, id: \.self) { i in
                             HStack(spacing: 10) {
                                 Image(systemName: "bubble.left.fill").foregroundStyle(.white)
@@ -82,7 +96,7 @@ enum ScoreCard {
                         Spacer(minLength: 0)
                         HStack(spacing: 6) {
                             Sparkle().fill(Palette.butter).frame(width: 16, height: 16)
-                            if waiting == 0, let headline = state.club?.headline {
+                            if done, let headline = state.club?.headline {
                                 Text("🏆 \(headline)").font(font(18, .bold)).foregroundStyle(Palette.softInk)
                                     .lineLimit(1).minimumScaleFactor(0.6)
                             } else {
@@ -191,6 +205,31 @@ struct PlayerScoreRow: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))
+    }
+}
+
+/// Someone who didn't play before the day was over: last place, scored as 0.
+struct MissedRow: View {
+    let game: GameState
+    let name: String
+    let index: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(index + 1)").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(Palette.softInk)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(1)
+                Text("Didn't play in time").font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.softInk)
+            }
+            Spacer()
+            Text(game.game.higherIsBetter ? "0" : "—").font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(Palette.softInk)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(DoodleCard(fill: .white.opacity(0.4), stroke: Palette.ink.opacity(0.3), seed: Double(index), corner: 18))
+        .accessibilityLabel("\(name) didn't play, last place")
     }
 }
 

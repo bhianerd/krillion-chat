@@ -72,7 +72,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             // Until you've picked a name, everyone is "Player".
             if model.displayName != "Player", champions.contains(model.displayName) { model.newStamps += model.stampBook.wonTheWeek() }
             if let state {
-                let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0
+                let finished = state.isFinished(expected: max(model.chatSize, state.players.count))
                 model.newStamps += model.stampBook.saw(state, me: model.localID, chat: log.chatKey, finished: finished)
             }
         }
@@ -90,8 +90,10 @@ final class MessagesViewController: MSMessagesAppViewController {
         if let state {
             if let club = state.club { saved = store.merge(club) }
             // A bubble from an earlier week must not count again this week.
-            if state.club?.w == saved.club.w, state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0 {
-                saved = store.add(Club.Result(state: state))
+            // A game counts once everyone has played, or once its day is over (whoever missed it gets a 0).
+            let expected = max(model.chatSize, state.players.count)
+            if state.club?.w == saved.club.w, state.isFinished(expected: expected) {
+                saved = store.add(saved.club.result(for: state, expected: expected))
             }
         }
         model.club = saved
@@ -114,7 +116,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         let state = log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses, outOf: capture.outOf),
                         game: capture.game, day: capture.day ?? tapped?.day, opened: tapped)
         if model.earnsStamps {
-            let finished = state.waitingCount(expected: max(model.chatSize, state.players.count)) == 0
+            let finished = state.isFinished(expected: max(model.chatSize, state.players.count))
             let before = model.stampBook.daysPlayed
             model.newStamps += model.stampBook.played(state, me: model.localID, chat: log.chatKey, finished: finished)
             let after = model.stampBook.daysPlayed
@@ -133,21 +135,23 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
+        let finished = state.isFinished(expected: expected)
 
         // Carry this week's leaderboard (with this game, once it's finished) in the bubble.
         if let store = model.clubStore {
-            let saved = waiting == 0 ? store.add(Club.Result(state: state)) : store.load()
+            let current = store.load()
+            let saved = finished ? store.add(current.club.result(for: state, expected: expected)) : current
             state.club = saved.club
             model.club = saved
             logClub(saved)
         }
 
         let roster = state.ranked.map { "\($0.name):\($0.score)\($0.marks.map { ":" + $0 } ?? "")" }.joined(separator: ",")
-        testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(waiting == 0 ? state.winnerLine : "-", privacy: .public)")
+        testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(finished ? state.winnerLine : "-", privacy: .public)")
 
         let layout = MSMessageTemplateLayout()
         layout.image = ScoreCard.image(state: state, expected: expected)
-        if waiting == 0 {
+        if finished {
             layout.caption = state.winnerLine
             layout.subcaption = state.club?.headline.map { "🏆 \($0) · tap for scores" } ?? "Tap to see everyone's scores"
         } else {

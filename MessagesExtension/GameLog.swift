@@ -108,6 +108,41 @@ extension GameState {
         return day.hasPrefix("#") ? date : nil
     }
 
+    /// The puzzle's calendar day, "2026-12-11", when it can tell. MapTap's "December 7" has no year,
+    /// so it's the most recent December 7 (today at the latest).
+    func calendarDay(now: Date = Date()) -> String? {
+        if let d = puzzleDay { return d }
+        guard game == .maptap else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "MMMM d yyyy"
+        let today = game.puzzleDate(now)
+        guard let year = Int(today.prefix(4)) else { return nil }
+        for y in [year, year - 1] {
+            guard let d = f.date(from: "\(day) \(y)") else { return nil }
+            let iso = game.puzzleDate(d)
+            if iso <= today { return iso }
+        }
+        return nil
+    }
+
+    /// The game's day is over, so anyone who hasn't played by now missed it.
+    func isOver(now: Date = Date()) -> Bool {
+        guard let d = calendarDay(now: now) else { return false }
+        return d < game.puzzleDate(now)
+    }
+
+    /// Everyone has played, or the day is over and whoever didn't play missed it.
+    func isFinished(expected: Int, now: Date = Date()) -> Bool {
+        waitingCount(expected: expected) == 0 || isOver(now: now)
+    }
+
+    /// How many in the chat missed the day. They place last, with a score of 0.
+    func missedCount(expected: Int, now: Date = Date()) -> Int {
+        isOver(now: now) ? waitingCount(expected: expected) : 0
+    }
+
     /// Adds guesses we're missing from another copy of the same score.
     mutating func fillIn(from p: Player) {
         guard let i = players.firstIndex(where: { $0.id == p.id }), players[i].score == p.score else { return }
