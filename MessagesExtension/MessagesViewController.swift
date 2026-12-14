@@ -79,9 +79,9 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func load(_ conversation: MSConversation, message: MSMessage?) {
         model.deviceID = conversation.localParticipantIdentifier.uuidString
         model.chatSize = conversation.remoteParticipantIdentifiers.count + 1
-        let log = GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
-                                                 remote: conversation.remoteParticipantIdentifiers))
-        model.gameLog = log
+        model.logKey = ClubStore.key(local: conversation.localParticipantIdentifier,
+                                     remote: conversation.remoteParticipantIdentifiers)
+        let log = model.gameLog!
         // A MapTap Versus bubble: a 1v1 of its own, outside the daily games and the club table.
         if let match = message?.url.flatMap(VersusMatch.from) {
             loadClub(conversation, opened: nil)

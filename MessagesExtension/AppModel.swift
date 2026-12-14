@@ -33,8 +33,17 @@ final class AppModel: NSObject, ObservableObject {
     /// This chat's weekly leaderboard on this device.
     @Published var club: ClubStore.Saved?
     var clubStore: ClubStore?
+    /// The key of this chat's recent games on this device.
+    var logKey: String?
     /// This chat's recent games on this device.
-    var gameLog: GameLog?
+    var gameLog: GameLog? {
+        guard let logKey else { return nil }
+        #if DEBUG
+        // Each debug seat keeps its own copy, like a separate phone: it only knows the bubbles it opened.
+        if debugFriend { return GameLog(chatKey: logKey + ".seat\(debugSeat)") }
+        #endif
+        return GameLog(chatKey: logKey)
+    }
     let stampBook = StampBook()
     /// Stamps just earned, waiting for their moment on screen.
     @Published var newStamps: [Stamp] = []
