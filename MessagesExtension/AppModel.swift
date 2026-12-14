@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club, stamps, stickers }
+    enum Screen { case home, playing, scores, club, stamps, stickers, versus }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -42,6 +42,84 @@ final class AppModel: NSObject, ObservableObject {
     @Published var newGames: [Game] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
+
+    // MARK: MapTap Versus
+
+    /// The Versus match in the bubble that was tapped, if any.
+    @Published var versus: VersusMatch?
+    /// Playing MapTap Versus (the MapTap site, but its 1v1 pages) rather than the daily MapTap.
+    @Published var versusMode = false
+    /// A Versus score MapTap just took in, waiting to be sent to the chat.
+    @Published var versusPlay: VersusPlay?
+    /// Your MapTap nickname, read from MapTap once you're signed in (or typed in).
+    @Published var maptapName: String = UserDefaults.standard.string(forKey: "kc.maptapName") ?? "" {
+        didSet { UserDefaults.standard.set(maptapName, forKey: "kc.maptapName") }
+    }
+    /// A sign-in window MapTap opened (Sign in with Apple / Google), shown over the game.
+    @Published var popup: WKWebView?
+    var sendVersus: (VersusMatch) -> Void = { _ in }
+
+    var myMapTapName: String? {
+        #if DEBUG
+        if debugFriend { return Self.debugFriendNames[debugSeat].lowercased() + "_maps" }
+        #endif
+        let n = maptapName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? nil : n
+    }
+
+    var versusMe: VersusMatch.Side { .init(id: localID, name: displayName, mt: myMapTapName) }
+
+    /// Opens Versus: the tapped match where it's your turn, otherwise MapTap's Versus page.
+    func playVersus() {
+        versusMode = true
+        current = .maptap
+        screen = .playing
+        reload()
+        requestStyle(.expanded)
+    }
+
+    /// Where Versus should open right now.
+    var versusURL: URL { versus.map { $0.playURL(for: localID) } ?? VersusMatch.hub }
+
+    func showVersus(_ match: VersusMatch) {
+        canResend = false
+        comingSoon = nil
+        game = nil
+        captured = nil
+        versus = match
+        versusPlay = nil
+        screen = .versus
+    }
+
+    /// "Challenge the chat": a bubble with your MapTap name, so a friend can start the match against you.
+    func sendVersusInvite() {
+        guard myMapTapName != nil else { return }
+        sendVersus(VersusMatch(sides: [versusMe]))
+    }
+
+    /// Sends the score MapTap just took in, on the tapped match when it's the same one.
+    func sendVersusPlay() {
+        guard let play = versusPlay else { return }
+        if let me = play.me, maptapName.isEmpty { maptapName = me }
+        let base = versus.flatMap { $0.challenge == nil || $0.challenge == play.challenge ? $0 : nil }
+            ?? VersusMatch(sides: [])
+        versusPlay = nil
+        sendVersus(base.adding(play, me: versusMe))
+    }
+
+    fileprivate func receivedVersus(_ body: [String: Any]) {
+        if body["versus"] as? String == "me", let nick = body["me"] as? String, !nick.isEmpty {
+            #if DEBUG
+            if debugFriend { return }
+            #endif
+            if maptapName != nick { maptapName = nick }
+            testLog.notice("versus nickname=\(nick, privacy: .public)")
+            return
+        }
+        guard let play = VersusPlay(body) else { return }
+        versusPlay = play
+        testLog.notice("versus played challenge=\(play.challenge, privacy: .public) score=\(play.score, privacy: .public) their=\(play.theirScore.map(String.init) ?? "-", privacy: .public) outcome=\(String(describing: play.outcome), privacy: .public)")
+    }
 
     /// Today's Pop Quiz, while it's being played (our own game, no website).
     @Published var quiz: QuizSession?
@@ -105,6 +183,8 @@ final class AppModel: NSObject, ObservableObject {
 
     func showGame(_ state: GameState?) {
         canResend = false
+        versus = nil
+        versusPlay = nil
         comingSoon = state?.game.isComingSoon == true ? state?.game : nil
         if comingSoon != nil { game = nil; captured = nil; screen = .home; return }
         game = state
@@ -124,6 +204,8 @@ final class AppModel: NSObject, ObservableObject {
 
     func play(_ game: Game) {
         if current != game { captured = nil }
+        let wasVersus = versusMode
+        versusMode = false
         if game.isNative {
             // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
             let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
@@ -135,7 +217,7 @@ final class AppModel: NSObject, ObservableObject {
         }
         current = game
         screen = .playing
-        if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
+        if webView.url.map(game.isOwn) != true || wasVersus || loadFailed || loadStalled { reload() }
         requestStyle(.expanded)
     }
 
@@ -149,7 +231,7 @@ final class AppModel: NSObject, ObservableObject {
             let safe = await TrackerBlock.start(in: webView)
             guard !Task.isCancelled else { return }
             guard safe else { loadFailed = true; return }
-            webView.load(URLRequest(url: current.home))
+            webView.load(URLRequest(url: versusMode ? versusURL : current.home))
         }
     }
     private var pageLoad: Task<Void, Never>?
@@ -174,10 +256,16 @@ final class AppModel: NSObject, ObservableObject {
         watchdog?.cancel()
     }
 
-    func openInSafari() { openExternally(current.home) }
+    func openInSafari() { openExternally(versusMode ? versusURL : current.home) }
 
     func goHome() {
         screen = .home
+        closePopup()
+    }
+
+    func closePopup() {
+        popup?.stopLoading()
+        popup = nil
     }
 
     func showClub() {
@@ -196,7 +284,7 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     func close() {
-        screen = hasPlayedThisGame ? .scores : .home
+        screen = versusMode && versus != nil ? .versus : hasPlayedThisGame ? .scores : .home
         requestStyle(.compact)
     }
 
@@ -238,6 +326,28 @@ final class AppModel: NSObject, ObservableObject {
         webView.evaluateJavaScript(js) { _, _ in }
         // Also parse directly, in case the page isn't loaded or swallows the clipboard call.
         received(sharedText: text)
+    }
+
+    /// Debug only: pretend MapTap took in a Versus score. Goes through the page's own message
+    /// channel, the same way the real hook reports one. Playing second also gets MapTap's verdict.
+    func debugFakeVersus() {
+        let second = versus?.challenge != nil
+        let score = [884, 907, 861][debugSeat]
+        var body: [String: Any] = ["versus": "played", "challenge": versus?.challenge ?? "dbg\(Int.random(in: 1000...9999))",
+                                   "score": score, "rounds": [100, 98, 92, 81, 64].map { $0 - debugSeat * 3 },
+                                   "me": myMapTapName ?? "", "opponent": versus?.host.mt ?? ""]
+        if second, let theirs = versus?.sides.first(where: { $0.score != nil })?.score {
+            // The other player created this match, so we're MapTap's "opponent".
+            body["result"] = score > theirs ? "OPPONENT_WIN" : score < theirs ? "CHALLENGER_WIN" : "DRAW"
+            body["callerIsChallenger"] = false
+            body["challengerScore"] = theirs
+            body["opponentScore"] = score
+        }
+        let json = (try? JSONSerialization.data(withJSONObject: body)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        webView.evaluateJavaScript("try{window.webkit.messageHandlers.shared.postMessage(\(json))}catch(e){}") { [weak self] _, error in
+            // The page may not be up (no network); report it directly then.
+            if error != nil { Task { @MainActor in self?.receivedVersus(body) } }
+        }
     }
 
     func sampleShare(for game: Game) -> String {
@@ -284,6 +394,7 @@ final class AppModel: NSObject, ObservableObject {
         // Catch each game's own Share / Copy result so we can read the score without scraping the page.
         config.userContentController.addUserScript(WKUserScript(source: Self.shareHookScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(WeakScriptHandler(self), name: "shared")
+        config.userContentController.addUserScript(WKUserScript(source: VersusScript.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         let view = WKWebView(frame: .zero, configuration: config)
         view.allowsBackForwardNavigationGestures = true
@@ -402,6 +513,7 @@ extension AppModel: WKScriptMessageHandler {
         if let text = message.body as? String { return received(sharedText: text) }
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil { return pageIsReady() }
+        if body["versus"] != nil { return receivedVersus(body) }
         guard let text = body["text"] as? String else { return }
         let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         received(sharedText: text, guesses: guesses)
@@ -410,6 +522,7 @@ extension AppModel: WKScriptMessageHandler {
 
 extension AppModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard webView === self.webView else { return }
         // A navigation that was replaced or called off leaves the page as it was.
         let code = (error as NSError).code
         if code == NSURLErrorCancelled { return }
@@ -419,20 +532,29 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         startWatchdog()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         pageIsReady()
+    }
+
+    /// The sign-in pop-up closed itself (signed in, or cancelled).
+    func webViewDidClose(_ webView: WKWebView) {
+        if webView === popup { popup = nil }
     }
 
     /// iOS shut the page down (usually to save memory): load it again rather than leave it blank.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === self.webView else { return }
         testLog.notice("page was shut down; loading again")
         if screen == .playing { reload() } else { loadFailed = true }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         loadFailed = false
     }
 
@@ -440,7 +562,7 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-           !current.isOwn(url), action.navigationType == .linkActivated {
+           !current.isOwn(url), !Self.isSignIn(url), action.navigationType == .linkActivated {
             openExternally(url)
             decisionHandler(.cancel)
             return
@@ -448,8 +570,23 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
         decisionHandler(.allow)
     }
 
+    /// Sign-in pages a game opens in a pop-up window (MapTap Versus needs an account).
+    static func isSignIn(_ url: URL) -> Bool {
+        guard let h = url.host?.lowercased() else { return false }
+        return h.hasSuffix("firebaseapp.com") || h == "accounts.google.com" || h == "appleid.apple.com"
+    }
+
     // Links with target="_blank": load the game's own pages here, others in Safari.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // A sign-in pop-up has to stay a real pop-up (it reports back to the page that opened it).
+        let blank = action.request.url.map { $0.absoluteString.isEmpty || $0.absoluteString == "about:blank" } ?? true
+        if webView === self.webView, versusMode, blank || action.request.url.map(Self.isSignIn) == true {
+            let child = WKWebView(frame: webView.bounds, configuration: configuration)
+            child.navigationDelegate = self
+            child.uiDelegate = self
+            popup = child
+            return child
+        }
         if let url = action.request.url {
             if current.isOwn(url) { webView.load(URLRequest(url: url)) } else { openExternally(url) }
         }

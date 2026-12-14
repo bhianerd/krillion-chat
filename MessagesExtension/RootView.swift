@@ -35,6 +35,8 @@ struct RootView: View {
                 StampBookView(model: model)
             case .stickers:
                 StickersView(model: model)
+            case .versus:
+                VersusScreen(model: model)
             }
             if let stamp = model.newStamps.first {
                 Moment { model.newStamps.removeFirst() } content: { landed in
@@ -53,7 +55,8 @@ struct RootView: View {
     }
 
     private var backdropColors: [Color] {
-        model.screen == .home ? [Palette.cream, Palette.lilac] : model.current.wash
+        model.screen == .home ? [Palette.cream, Palette.lilac]
+            : model.screen == .versus || (model.screen == .playing && model.versusMode) ? VersusLook.wash : model.current.wash
     }
 }
 
@@ -146,11 +149,13 @@ private struct HomeView: View {
             }
             if expanded {
                 VStack(spacing: 12) { cards }
+                VersusTile(expanded: true) { model.playVersus() }
                 LockedTiles(games: locked, daysPlayed: days)
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: 10) {
                         cards.frame(width: 112)
+                        VersusTile(expanded: false) { model.playVersus() }.frame(width: 112)
                         ForEach(locked) { LockedTile(game: $0, days: $0.unlockDays - days) }.frame(width: 112)
                     }
                     .padding(.vertical, 6).padding(.trailing, 6)   // room for "your turn!"
@@ -190,9 +195,12 @@ private struct PlayView: View {
     @State private var askingForScore = false
     @State private var typedScore = ""
     @State private var showTips = true
+    @State private var askingMapTapName = false
+    @State private var typedMapTapName = ""
 
     var body: some View {
         let game = model.current
+        let versus = model.versusMode
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button { model.goHome() } label: {
@@ -200,16 +208,33 @@ private struct PlayView: View {
                         .padding(8)
                 }
                 .accessibilityLabel("Back to games")
-                Mascot(game: game, size: 34)
-                Text(game.name).font(rounded(18, .heavy))
+                if versus {
+                    VersusMascots(size: 26)
+                    Text("Versus").font(rounded(18, .heavy))
+                } else {
+                    Mascot(game: game, size: 34)
+                    Text(game.name).font(rounded(18, .heavy))
+                }
                 if model.isLoading { ProgressView().controlSize(.small).tint(Palette.ink) }
                 Spacer(minLength: 4)
                 #if DEBUG
-                Button("Fake share") { model.debugFakeShare() }
+                Button(versus ? "Fake versus" : "Fake share") { versus ? model.debugFakeVersus() : model.debugFakeShare() }
                     .font(rounded(11, .bold))
                     .buttonStyle(.bordered).controlSize(.mini)
+                    .accessibilityIdentifier("fakeShare")
                 #endif
-                if let capture = model.captured, capture.game == game {
+                if versus {
+                    if let play = model.versusPlay {
+                        Button { model.sendVersusPlay() } label: {
+                            Label("Send \(play.score.formatted())", systemImage: "paperplane.fill").lineLimit(1)
+                        }
+                        .buttonStyle(PillStyle(fill: Palette.blush))
+                    } else if model.versus == nil || model.versus?.isFinished == true {
+                        Button { challenge() } label: { Label("Challenge", systemImage: "bolt.fill").lineLimit(1) }
+                            .buttonStyle(PillStyle(fill: VersusLook.tint))
+                            .accessibilityIdentifier("versusChallenge")
+                    }
+                } else if let capture = model.captured, capture.game == game {
                     Button { model.send(capture) } label: {
                         Label("Send \(game.format(capture.score, outOf: capture.outOf))", systemImage: "paperplane.fill").lineLimit(1)
                     }
@@ -227,7 +252,9 @@ private struct PlayView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.15)).frame(height: 1) }
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: model.captured)
 
-            if let capture = model.captured, capture.game == game {
+            if versus {
+                VersusBanner(model: model)
+            } else if let capture = model.captured, capture.game == game {
                 GotItBanner(game: game, capture: capture) { model.send(capture) }
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else if showTips {
@@ -240,6 +267,17 @@ private struct PlayView: View {
                 .overlay {
                     if model.loadFailed || model.loadStalled { LoadFailedView(model: model) }
                 }
+                .overlay { PopupSheet(model: model).animation(.spring, value: model.popup) }
+        }
+        .alert("Your MapTap name", isPresented: $askingMapTapName) {
+            TextField("MapTap nickname", text: $typedMapTapName).autocorrectionDisabled().textInputAutocapitalization(.never)
+            Button("Send challenge") {
+                let n = typedMapTapName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !n.isEmpty { model.maptapName = n; model.sendVersusInvite() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Friends challenge you by this name. Signed in to MapTap? It's filled in for you.")
         }
         .alert("Send your \(game.name) score", isPresented: $askingForScore) {
             TextField(game.manualPrompt, text: $typedScore).keyboardType(.numberPad)
@@ -254,6 +292,11 @@ private struct PlayView: View {
         } message: {
             Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
         }
+    }
+
+    /// Sends the chat a Versus challenge, asking for your MapTap name first if MapTap hasn't told us.
+    private func challenge() {
+        if model.myMapTapName != nil { model.sendVersusInvite() } else { typedMapTapName = ""; askingMapTapName = true }
     }
 }
 
@@ -393,7 +436,13 @@ private struct CompactPlayingView: View {
         HStack(spacing: 16) {
             BouncyMascot(game: game, size: 90)
             VStack(alignment: .leading, spacing: 10) {
-                if let capture = model.captured, capture.game == game {
+                if model.versusMode, let play = model.versusPlay {
+                    Text("\(play.score.formatted()) pts").font(rounded(30, .heavy))
+                    Button { model.sendVersusPlay() } label: { Label("Send to chat", systemImage: "paperplane.fill") }
+                        .buttonStyle(PillStyle(fill: Palette.blush))
+                } else if model.versusMode {
+                    Text("Mid-Versus…").font(rounded(20, .heavy))
+                } else if let capture = model.captured, capture.game == game {
                     Text(game.format(capture.score, outOf: capture.outOf)).font(rounded(30, .heavy))
                     Button { model.send(capture) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
                         .buttonStyle(PillStyle(fill: Palette.blush))
@@ -682,7 +731,7 @@ private struct WaitingRow: View {
 }
 
 /// A short burst of pastel confetti and sparkles.
-private struct Confetti: View {
+struct Confetti: View {
     @State private var start = Date()
 
     var body: some View {
@@ -717,14 +766,14 @@ private struct Confetti: View {
 
 // MARK: - Bits
 
-private struct WebViewContainer: UIViewRepresentable {
+struct WebViewContainer: UIViewRepresentable {
     let webView: WKWebView
     func makeUIView(context: Context) -> WKWebView { webView }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
 /// Chunky rounded pill with a doodled outline.
-private struct PillStyle: ButtonStyle {
+struct PillStyle: ButtonStyle {
     var fill: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

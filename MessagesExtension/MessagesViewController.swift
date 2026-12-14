@@ -16,6 +16,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
         model.sendScore = { [weak self] capture in self?.sendScore(capture) }
         model.resend = { [weak self] state in self?.send(state) }
+        model.sendVersus = { [weak self] match in self?.sendVersus(match) }
         model.openExternally = { [weak self] url in self?.extensionContext?.open(url) }
 
         let host = UIHostingController(rootView: RootView(model: model))
@@ -81,6 +82,14 @@ final class MessagesViewController: MSMessagesAppViewController {
         let log = GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
                                                  remote: conversation.remoteParticipantIdentifiers))
         model.gameLog = log
+        // A MapTap Versus bubble: a 1v1 of its own, outside the daily games and the club table.
+        if let match = message?.url.flatMap(VersusMatch.from) {
+            loadClub(conversation, opened: nil)
+            model.showVersus(match)
+            testLog.notice("versus opened key=\(match.key, privacy: .public) turn=\(String(describing: match.turn(for: self.model.localID)), privacy: .public)")
+            requestPresentationStyle(.expanded)
+            return
+        }
         let state = message?.url.flatMap(GameLink.state(from:)).map(log.merge)
         loadClub(conversation, opened: state)
         if model.earnsStamps {
@@ -139,6 +148,33 @@ final class MessagesViewController: MSMessagesAppViewController {
             model.newGames += Game.playable.filter { before < $0.unlockDays && $0.unlockDays <= after }
         }
         send(state)
+    }
+
+    private func sendVersus(_ match: VersusMatch) {
+        guard let conversation = activeConversation else { return }
+        let me = model.localID
+        let layout = MSMessageTemplateLayout()
+        layout.image = VersusCard.image(match: match)
+        layout.caption = match.headline
+        switch match.turn(for: me) {
+        case .finished: layout.subcaption = "MapTap Versus · tap for the match"
+        case .waiting where match.challenge == nil: layout.subcaption = "Tap to accept. Needs a free MapTap account"
+        default: layout.subcaption = "MapTap Versus · tap to take your turn"
+        }
+        let selected = conversation.selectedMessage
+        let continuing = selected?.url.flatMap(VersusMatch.from)?.sameMatch(as: match) ?? false
+        let message = MSMessage(session: (continuing ? selected?.session : nil) ?? MSSession())
+        message.layout = layout
+        message.url = match.url
+        message.summaryText = match.headline
+        let roster = match.sides.map { "\($0.name):\($0.score.map(String.init) ?? "-")" }.joined(separator: ",")
+        testLog.notice("versus sent key=\(match.key, privacy: .public) challenge=\(match.challenge ?? "-", privacy: .public) sides=\(roster, privacy: .public) headline=\(match.headline, privacy: .public)")
+        conversation.send(message) { [weak self] error in
+            guard error != nil else { return }
+            DispatchQueue.main.async { self?.activeConversation?.insert(message, completionHandler: nil) }
+        }
+        model.showVersus(match)
+        requestPresentationStyle(.compact)
     }
 
     private func send(_ game: GameState) {
