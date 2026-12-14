@@ -390,6 +390,13 @@ struct GameState: Codable, Equatable {
 
     func hasPlayed(_ id: String) -> Bool { players.contains { $0.id == id } }
 
+    /// "Abs", "Abs and Sam", "Abs, Sam and Kim", "Abs, Sam, Kim and 2 more": everyone who has played, in order.
+    static func nameList(_ names: [String], limit: Int = 4) -> String {
+        guard names.count > 1 else { return names.first ?? "" }
+        if names.count > limit { return names.prefix(limit - 1).joined(separator: ", ") + " and \(names.count - limit + 1) more" }
+        return names.dropLast().joined(separator: ", ") + " and " + names.last!
+    }
+
     func waitingCount(expected: Int) -> Int { max(0, expected - players.count) }
 
     /// Adds a player's score. Their first score for the day is the one that counts.

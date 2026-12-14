@@ -51,6 +51,8 @@ final class AppModel: NSObject, ObservableObject {
     @Published var newGames: [Game] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
+    /// How many players the tapped bubble is missing that this phone knows about (a game split across two bubbles).
+    @Published var bubbleMissing = 0
 
     // MARK: MapTap Versus
 
@@ -192,6 +194,7 @@ final class AppModel: NSObject, ObservableObject {
 
     func showGame(_ state: GameState?) {
         canResend = false
+        bubbleMissing = 0
         versus = nil
         versusPlay = nil
         comingSoon = state?.game.isComingSoon == true ? state?.game : nil
@@ -200,6 +203,12 @@ final class AppModel: NSObject, ObservableObject {
         if let state { current = state.game }
         captured = nil
         screen = hasPlayedThisGame ? .scores : .home
+    }
+
+    /// Today's game in this chat with whoever has played it so far: the tapped bubble, or what this device has seen.
+    func soFar(_ game: Game) -> GameState? {
+        if let tapped = self.game, tapped.game == game, !tapped.players.isEmpty { return tapped }
+        return gameLog?.today(game)
     }
 
     /// Today's game, if you've already played it in this chat.

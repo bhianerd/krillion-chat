@@ -143,7 +143,8 @@ private struct HomeView: View {
             let locked = Game.playable.filter(isLocked)
             let cards = ForEach(Game.playable.filter { !isLocked($0) }) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
-                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
+                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) },
+                         others: others(game, invite: invite)) {
                     if let played { model.openToday(played) } else { model.play(game) }
                 }
             }
@@ -182,9 +183,13 @@ private struct HomeView: View {
         }
     }
 
-    private func names(_ game: GameState) -> String {
-        let all = game.players.map(\.name)
-        return all.count <= 2 ? all.joined(separator: " and ") : "\(all[0]) and \(all.count - 1) others"
+    private func names(_ game: GameState) -> String { GameState.nameList(game.players.map(\.name)) }
+
+    /// Friends who have played today's game when you haven't yet, as far as this phone knows.
+    private func others(_ game: Game, invite: GameState?) -> [String] {
+        guard model.playedToday(game) == nil else { return [] }
+        let known = invite?.game == game ? invite : model.soFar(game)
+        return (known?.players ?? []).filter { $0.id != model.localID }.map(\.name)
     }
 }
 
@@ -260,6 +265,10 @@ private struct PlayView: View {
             } else if showTips {
                 TipBanner(game: game) { withAnimation(.spring) { showTips = false } }
                     .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if !versus {
+                PlayedSoFar(game: game, state: model.soFar(game), chatSize: model.chatSize, me: model.localID)
             }
 
             WebViewContainer(webView: model.webView)
@@ -512,8 +521,14 @@ private struct ScoresView: View {
                             Text("🤫 Everyone sees each other's guesses once the whole chat has played")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                         }
+                        if model.bubbleMissing > 0 {
+                            Text("This bubble was missing \(model.bubbleMissing == 1 ? "a player" : "\(model.bubbleMissing) players") who played in another bubble. Send one with everyone.")
+                                .font(rounded(12, .medium)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
+                        }
                         if model.canResend {
-                            Button { model.resend(game) } label: { Label("Send to chat again", systemImage: "paperplane.fill") }
+                            Button { model.resend(game) } label: {
+                                Label(model.bubbleMissing > 0 ? "Send everyone's scores" : "Send to chat again", systemImage: "paperplane.fill")
+                            }
                                 .buttonStyle(PillStyle(fill: Palette.blush))
                         }
                         HStack(spacing: 10) {

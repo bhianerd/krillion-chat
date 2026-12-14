@@ -53,6 +53,14 @@ final class MessagesViewController: MSMessagesAppViewController {
         load(conversation, message: conversation.selectedMessage)
     }
 
+    /// A bubble arrived while the app was open: remember who has played, so a game started here joins it.
+    override func didReceive(_ message: MSMessage, conversation: MSConversation) {
+        super.didReceive(message, conversation: conversation)
+        guard let state = message.url.flatMap(GameLink.state(from:)), let log = model.gameLog else { return }
+        _ = log.merge(state)
+        model.objectWillChange.send()
+    }
+
     /// A game bubble was tapped while the app was already open.
     override func didSelect(_ message: MSMessage, conversation: MSConversation) {
         super.didSelect(message, conversation: conversation)
@@ -90,7 +98,8 @@ final class MessagesViewController: MSMessagesAppViewController {
             requestPresentationStyle(.expanded)
             return
         }
-        let state = message?.url.flatMap(GameLink.state(from:)).map(log.merge)
+        let bubble = message?.url.flatMap(GameLink.state(from:))
+        let state = bubble.map(log.merge)
         loadClub(conversation, opened: state)
         if model.earnsStamps {
             let champions = model.club?.lastChampion?.components(separatedBy: " & ") ?? []
@@ -102,6 +111,13 @@ final class MessagesViewController: MSMessagesAppViewController {
             }
         }
         model.showGame(state)
+        // Someone started this day's game in a bubble of their own, so this one is missing people
+        // this phone knows have played: offer to send one bubble with everyone in it.
+        if let bubble, let state, model.hasPlayedThisGame, state.players.count > bubble.players.count {
+            model.canResend = true
+            model.bubbleMissing = state.players.count - bubble.players.count
+            testLog.notice("bubble behind by \(self.model.bubbleMissing, privacy: .public) title=\(state.title, privacy: .public)")
+        }
         if message != nil && model.screen == .scores { requestPresentationStyle(.expanded) }
     }
 

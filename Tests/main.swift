@@ -476,5 +476,25 @@ do {
     check(vjs.exception == nil, "Versus script runs cleanly")
 }
 
+// Dec 14: who has played so far. A phone only knows the bubbles it has opened (or that arrived while
+// the app was open), so "today" is whatever it has seen, whoever played.
+do {
+    let t = ISO8601DateFormatter().date(from: "2026-12-14T17:00:00Z")!
+    let sams = GameLog(chatKey: "sofar-sam", defaults: defaults, now: { t })
+    check(sams.today(.krillion) == nil, "nothing seen yet, nobody to show")
+    var absGame = GameState(game: .krillion, day: "#149", players: [p("abs", 300)])
+    absGame.date = "2026-12-14"
+    _ = sams.merge(absGame)
+    check(sams.today(.krillion)?.players.map(\.name) == ["abs"], "a friend's bubble from today shows who played")
+    check(sams.today(.maptap) == nil, "only that game")
+    _ = sams.merge(GameState(game: .maptap, day: "December 13", players: [p("abs", 700)]))
+    check(sams.today(.maptap) == nil, "yesterday's game isn't today's")
+    let joined = sams.record(p("sam", 250), game: .krillion, day: "#149", opened: nil)
+    check(joined.players.map(\.name) == ["abs", "sam"], "starting from the drawer still joins the game this phone has seen")
+    check(GameState.nameList(["Abs"]) == "Abs" && GameState.nameList(["Abs", "Sam"]) == "Abs and Sam"
+          && GameState.nameList(["Abs", "Sam", "Kim"]) == "Abs, Sam and Kim"
+          && GameState.nameList(["A", "B", "C", "D", "E", "F"]) == "A, B, C and 3 more", "names read naturally")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

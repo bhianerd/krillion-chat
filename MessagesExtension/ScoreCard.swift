@@ -287,3 +287,57 @@ struct GuessChips: View {
         }
     }
 }
+
+/// A thin strip over a game: who in the chat has played today's round so far (names only, scores stay hidden).
+/// When this phone hasn't seen anyone's bubble yet, it says how to land in the same game as a friend.
+struct PlayedSoFar: View {
+    let game: Game
+    /// Today's game as far as this phone knows, if anyone has played.
+    let state: GameState?
+    let chatSize: Int
+    let me: String
+
+    private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight, design: .rounded)
+    }
+
+    var body: some View {
+        let players = state?.players ?? []
+        let waiting = state.map { $0.waitingCount(expected: max(chatSize, $0.players.count)) } ?? 0
+        Group {
+            if players.isEmpty {
+                Text("Nobody's in yet. Friend already played? Tap their bubble in the chat so you're in the same game.")
+                    .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        Text("Played so far").font(rounded(11, .heavy)).foregroundStyle(Palette.softInk)
+                        ForEach(players) { p in
+                            HStack(spacing: 3) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.mint)
+                                Text(p.id == me ? "\(p.name) (you)" : p.name).lineLimit(1)
+                            }
+                            .font(rounded(12, .bold))
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Capsule().fill(.white.opacity(0.8)))
+                            .overlay(Capsule().stroke(Palette.ink.opacity(0.25), lineWidth: 1))
+                        }
+                        if waiting > 0 {
+                            Text("· \(waiting) to go").font(rounded(11, .bold)).foregroundStyle(Palette.softInk)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .foregroundStyle(Palette.ink)
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .background(game.tint.opacity(0.25))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(players.isEmpty ? "Nobody has played yet"
+                            : "Played so far: \(GameState.nameList(players.map(\.name), limit: 20))" + (waiting > 0 ? ", \(waiting) to go" : ""))
+        .accessibilityIdentifier("playedSoFar")
+    }
+}

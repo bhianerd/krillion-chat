@@ -217,3 +217,10 @@ Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand 
 - MapTap names a challenge's opponent; it can't be open to "whoever in the chat". So the invite carries the sender's MapTap nickname and the friend opens `maptap.gg/versus?challenge=<nickname>` (MapTap's own shared-profile link). The friend plays first; the sender then opens `maptap.gg/adventures?gametype=versus&challengeId=<id>` (the URL MapTap's hub launches).
 - Scores come from wrapping MapTap's own `versusService.submitChallengeScore` (`VersusScript`): the call goes out untouched, and its reply (both scores, CHALLENGER_WIN/OPPONENT_WIN, tiebreaks) decides the winner. Nicknames come from `window._versusNickname`.
 - Versus needs a MapTap account. Sign-in pop-ups (Firebase on jjexperiment-12af6.firebaseapp.com, Apple, Google) now open as a real pop-up web view over the game while in Versus. Google may refuse embedded sign-in; email and Apple don't.
+
+## Who has played so far (1.9.0, build 20)
+- Messages gives an app no chat history: it only sees the bubble that was tapped, and bubbles that arrive while it is open. So "who has played" is everything this phone has seen (the tapped bubble, else the game log, which now also takes in bubbles that arrive while the app is open). Nothing is sent to a server; the app stays serverless.
+- A friend who opens the app from the drawer without tapping the bubble can't know who played. The game screen says "Nobody's in yet. Friend already played? Tap their bubble" rather than guessing.
+- When a game has split into two bubbles, whoever has played and taps the other bubble sees the merged game and gets "Send everyone's scores", which updates that bubble in place with everyone.
+- Names only before the end: scores stay hidden until everyone has played.
+- Debug builds give each seat (me/Sam/Kim) its own game log, so one simulator behaves like separate phones.

@@ -72,6 +72,13 @@ struct GameLog {
         return load().last { $0.state.game == game && $0.played[id] == today }?.state
     }
 
+    /// Today's game in this chat as far as this device knows: every bubble it has opened or sent, whoever played.
+    func today(_ game: Game) -> GameState? {
+        let today = game.puzzleDate(now())
+        return load().last { $0.state.game == game && !$0.state.players.isEmpty
+            && ($0.state.calendarDay(now: now()) == today || $0.played.values.contains(today)) }?.state
+    }
+
     /// The saved game for this puzzle. If it was saved under both its date and its number, the two are joined.
     private func index(of state: GameState, in entries: inout [Entry]) -> Int {
         let matches = entries.indices.filter { entries[$0].state.sameGame(as: state) }

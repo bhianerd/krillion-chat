@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 (build 20)
+- See who has played so far: a strip over every game lists everyone in the chat who's already in today (names only, scores stay hidden until the end), and how many are still to go.
+- Game cards on the home screen say which friends already played today's game, and the "your turn" note names everyone, not "and 2 others".
+- Started a game from the app drawer instead of tapping a friend's bubble? The strip says so and tells you to tap their bubble so you land in the same game.
+- If a game did split into two bubbles, tapping the other one shows everyone together, with a button to send one bubble with everyone's scores.
+
 ## 1.8.0 (build 19)
 - New: MapTap Versus, a 1v1 next to the daily games. Tap Versus, sign in to MapTap (free), then Challenge to send the chat an invite with your MapTap name.
 - A friend taps the invite and MapTap's own challenge screen opens, aimed at you. They play first; their score is caught as MapTap takes it, and they send it back: your turn.

@@ -29,7 +29,11 @@ struct GameCard: View {
     /// Today's game when you've already played it, and your score in it.
     var played: GameState?
     var score: String?
+    /// Friends who already played today's game, when you haven't.
+    var others: [String] = []
     var action: () -> Void
+
+    private var othersLine: String? { others.isEmpty ? nil : "✓ \(GameState.nameList(others, limit: 3)) played" }
 
     var body: some View {
         Button(action: action) {
@@ -39,7 +43,7 @@ struct GameCard: View {
                         BouncyMascot(game: game, size: 86)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(rounded(24, .heavy))
-                            Text(score.map { "You already played today's \(game.name): \($0)" } ?? game.tagline)
+                            Text(score.map { "You already played today's \(game.name): \($0)" } ?? othersLine.map { "\($0). Your turn!" } ?? game.tagline)
                                 .font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
                                 .multilineTextAlignment(.leading)
                             if played != nil { Text("Open today's game").font(rounded(13, .heavy)) }
@@ -52,7 +56,7 @@ struct GameCard: View {
                     VStack(spacing: 2) {
                         BouncyMascot(game: game, size: 64)
                         Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(score.map { "Played: \($0)" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                        Text(score.map { "Played: \($0)" } ?? othersLine ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .padding(.vertical, 10).padding(.horizontal, 6)
