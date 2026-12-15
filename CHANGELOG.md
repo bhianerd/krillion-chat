@@ -6,6 +6,7 @@
 - Started a game from the app drawer instead of tapping a friend's bubble? The strip says so and tells you to tap their bubble so you land in the same game.
 - Played already? You see everyone's guesses as soon as they play, instead of waiting for the whole chat. Friends who haven't played still can't see them.
 - No more "Player": the first time you send a score without a name, the app asks what friends should call you. Change it any time in the Your name box; a new name replaces "Player" (or your old name) in today's games as friends open your bubbles.
+- The Your name box is easier to spot: a yellow pencil tag with dark text until you've filled it in.
 - If a game did split into two bubbles, tapping the other one shows everyone together, with a button to send one bubble with everyone's scores.
 
 ## 1.8.0 (build 19)

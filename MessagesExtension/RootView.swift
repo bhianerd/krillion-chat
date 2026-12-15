@@ -112,14 +112,21 @@ private struct HomeView: View {
                     RoundButton(icon: "📖", label: "Stamp book", fill: Palette.lavender) { model.showStamps() }
                     RoundButton(icon: "😜", label: "Stickers", fill: Palette.blush) { model.showStickers() }
                 }
-                TextField("Your name", text: $model.name)
-                    .focused($nameFocused)
-                    .autocorrectionDisabled()
-                    .font(rounded(14))
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 6).padding(.horizontal, 10)
-                    .frame(width: 92)
-                    .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
+                // Easy to spot: a butter-yellow pencil tag while it's empty, so nobody stays "Player".
+                let unnamed = model.name.trimmingCharacters(in: .whitespaces).isEmpty
+                HStack(spacing: 4) {
+                    Image(systemName: "pencil").font(.system(size: 12, weight: .heavy))
+                    TextField("", text: $model.name, prompt: Text("Your name").foregroundStyle(Palette.ink.opacity(0.75)))
+                        .focused($nameFocused)
+                        .autocorrectionDisabled()
+                        .font(rounded(14, .bold))
+                        .accessibilityLabel("Your name")
+                }
+                .foregroundStyle(Palette.ink)
+                .padding(.vertical, 6).padding(.horizontal, 9)
+                .frame(width: 112)
+                .background(DoodleCard(fill: unnamed ? Palette.butter : .white, stroke: Palette.ink.opacity(0.85), seed: 4, corner: 14))
+                .onTapGesture { nameFocused = true }
             }
             if expanded {
                 HStack(spacing: 8) {
