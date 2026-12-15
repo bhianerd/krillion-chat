@@ -211,3 +211,9 @@ UIKit version of the known workaround (wrap the list in a paging TabView so the 
 that instead). It also pauses any pan recognizers on our ancestor views while a game is open
 and logs what it found (`sheet lock on`), so if the drag still leaks on a phone we can see why.
 Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand fallback stays.
+
+## MapTap Versus (1.8.0, build 19)
+- Versus is a 1v1 with no daily puzzle, so it's its own bubble (`vs=` on a maptap.gg/versus link), not a `Game` case: it stays out of the daily log, the "missed the day" zeros, the club table and stamps.
+- MapTap names a challenge's opponent; it can't be open to "whoever in the chat". So the invite carries the sender's MapTap nickname and the friend opens `maptap.gg/versus?challenge=<nickname>` (MapTap's own shared-profile link). The friend plays first; the sender then opens `maptap.gg/adventures?gametype=versus&challengeId=<id>` (the URL MapTap's hub launches).
+- Scores come from wrapping MapTap's own `versusService.submitChallengeScore` (`VersusScript`): the call goes out untouched, and its reply (both scores, CHALLENGER_WIN/OPPONENT_WIN, tiebreaks) decides the winner. Nicknames come from `window._versusNickname`.
+- Versus needs a MapTap account. Sign-in pop-ups (Firebase on jjexperiment-12af6.firebaseapp.com, Apple, Google) now open as a real pop-up web view over the game while in Versus. Google may refuse embedded sign-in; email and Apple don't.

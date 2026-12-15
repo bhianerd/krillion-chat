@@ -414,5 +414,67 @@ do {
     check(g.ranked.map(\.name) == ["Abs", "Sam"] && g.missedCount(expected: 3, now: dec13) == 1, "Globle: the missing player comes after the worst score")
 }
 
+// MapTap Versus: invite, first turn, second turn with MapTap's verdict.
+do {
+    let abs = VersusMatch.Side(id: "abs", name: "Abs", mt: "absmaps"), sam = VersusMatch.Side(id: "sam", name: "Sam", mt: "samgeo")
+    let invite = VersusMatch(key: "k1", sides: [abs])
+    check(invite.turn(for: "abs") == .waiting && invite.turn(for: "sam") == .open, "an invite: the host waits, a friend can accept")
+    check(invite.playURL(for: "sam").absoluteString == "https://maptap.gg/versus?challenge=absmaps", "accepting opens MapTap's challenge screen aimed at the host")
+    check(invite.headline == "Abs wants a MapTap Versus" && !invite.isFinished, "invite headline")
+
+    let first = invite.adding(VersusPlay(challenge: "ch9", score: 907, rounds: [100, 98, 92]), me: sam)
+    check(first.challenge == "ch9" && first.sides.map(\.name) == ["Abs", "Sam"] && first.sides[1].score == 907, "the first score and MapTap's match id go in")
+    check(first.turn(for: "abs") == .yourTurn && first.turn(for: "sam") == .waiting && first.turn(for: "kim") == .watching, "then it's the host's turn")
+    check(first.playURL(for: "abs").absoluteString == "https://maptap.gg/adventures?gametype=versus&challengeId=ch9", "the host goes straight into that match")
+    check(first.headline == "Sam played. Abs, your turn" && first.winnerID == nil, "nobody has won yet")
+
+    // Sam started the match, so in MapTap's reply Abs is the "opponent".
+    let reply = VersusPlay(["versus": "played", "challenge": "ch9", "score": NSNumber(value: 884), "rounds": [NSNumber(value: 90)],
+                            "me": "absmaps", "result": "CHALLENGER_WIN", "callerIsChallenger": false,
+                            "challengerScore": NSNumber(value: 907), "opponentScore": NSNumber(value: 884)])!
+    check(reply.outcome == .lost && reply.theirScore == 907 && reply.rounds == [90], "MapTap's reply reads from the loser's side")
+    let done = first.adding(reply, me: abs)
+    check(done.isFinished && done.winnerID == "sam" && done.headline == "Sam beats Abs 907 to 884", "finished: Sam wins")
+    check(done.turn(for: "abs") == .finished && done.turn(for: "kim") == .finished, "everyone sees the result")
+
+    let tie = first.adding(VersusPlay(challenge: "ch9", score: 907, theirScore: 907, outcome: .won), me: abs)
+    check(tie.winnerID == "abs", "a tiebreak MapTap gave to you is a win, not a draw")
+    let even = first.adding(VersusPlay(challenge: "ch9", score: 907), me: abs)
+    check(even.winnerID == VersusMatch.draw && even.headline == "Abs and Sam draw 907 to 907", "same score and no verdict is a draw")
+    check(VersusPlay(["challenge": "x", "score": NSNumber(value: 5), "result": "OPPONENT_WIN", "callerIsChallenger": true])?.outcome == .lost, "challenger loses on OPPONENT_WIN")
+    check(VersusPlay(["challenge": "", "score": NSNumber(value: 5)]) == nil && VersusPlay(["challenge": "x"]) == nil, "no match id or score, nothing to send")
+
+    // Started on MapTap's own page, then sent: the sender is the host and has played.
+    let own = VersusMatch(key: "k2", sides: []).adding(VersusPlay(challenge: "ch10", score: 700, me: "absmaps"), me: .init(id: "abs", name: "Abs"))
+    check(own.host.mt == "absmaps" && own.turn(for: "sam") == .yourTurn && own.turn(for: "abs") == .waiting, "a match started on MapTap: the friend's turn")
+
+    let url = done.url
+    check(url.host == "maptap.gg" && VersusMatch.from(url) == done && GameLink.state(from: url) == nil, "the bubble link round-trips and isn't a daily game")
+    check(VersusMatch.from(GameLink.url(for: GameState(game: .maptap, day: "December 9"))) == nil, "a daily bubble isn't a Versus")
+    check(first.sameMatch(as: done) && !done.sameMatch(as: own), "updates stay in one bubble")
+
+    // The page hook: catches MapTap's submit and your nickname, and leaves MapTap's call alone.
+    let vjs = JSContext()!
+    vjs.evaluateScript("""
+    var posted = []; var location = { hostname: 'maptap.gg' }; var window = this;
+    window.webkit = { messageHandlers: { shared: { postMessage: function (m) { posted.push(m); } } } };
+    function setInterval() {}
+    window._versusNickname = 'absmaps';
+    window._versusOpponentInfo = { opponentNickname: 'samgeo' };
+    var calls = 0;
+    window.versusService = { submitChallengeScore: function (id, score, rounds) { calls++; return Promise.resolve({ result: 'CHALLENGER_WIN', callerIsChallenger: false, challengerScore: 907, opponentScore: score }); } };
+    """ + VersusScript.source + """
+    var got = null; window.versusService.submitChallengeScore('ch9', 884, [{score: 90}, {score: 80}]).then(function (r) { got = r; });
+    """)
+    let posted = vjs.evaluateScript("JSON.stringify(posted)").toString() ?? ""
+    let msgs = (try? JSONSerialization.jsonObject(with: Data(posted.utf8))) as? [[String: Any]] ?? []
+    let played = msgs.first { $0["versus"] as? String == "played" }
+    check(msgs.first?["me"] as? String == "absmaps", "the hook reports your MapTap name")
+    check(played.flatMap(VersusPlay.init)?.score == 884 && played.flatMap(VersusPlay.init)?.outcome == .lost
+          && played?["opponent"] as? String == "samgeo" && (played?["rounds"] as? [Int]) == [90, 80], "the hook reports the submitted score and MapTap's reply")
+    check(vjs.evaluateScript("calls === 1 && got && got.opponentScore === 884").toBool(), "MapTap's own submit still runs and returns its answer")
+    check(vjs.exception == nil, "Versus script runs cleanly")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

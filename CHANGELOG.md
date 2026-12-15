@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (build 19)
+- New: MapTap Versus, a 1v1 next to the daily games. Tap Versus, sign in to MapTap (free), then Challenge to send the chat an invite with your MapTap name.
+- A friend taps the invite and MapTap's own challenge screen opens, aimed at you. They play first; their score is caught as MapTap takes it, and they send it back: your turn.
+- You tap it and go straight into that match. MapTap scores it (and moves your Elo on rated matches); the bubble shows who won, with a crown. Scores stay hidden until both have played. Rematch from the result.
+- Started a match on MapTap's own Versus page instead? Your score still comes back to send.
+- Sign in with Apple or Google opens in a small window over the game.
+
 ## 1.7.1 (build 18)
 - Fixed: dragging or scrolling inside a game (spinning MapTap's globe, scrolling a page back to the top) no longer drags the whole iMessage panel down with it. To shrink the panel, drag its handle or the game's title bar.
 
