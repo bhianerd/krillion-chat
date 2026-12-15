@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 (build 21)
+- New: the first time you open this version, the app asks for your first name, so Abs can see who's testing which version on which phone. You can skip it.
+- From then on, each time the app opens it notes your name, the app version, your phone model and iOS version. Nothing else: no contacts, location, chats or scores.
+
 ## 1.9.0 (build 20)
 - See who has played so far: a strip over every game lists everyone in the chat who's already in today (names only, scores stay hidden until the end), and how many are still to go.
 - Game cards on the home screen say which friends already played today's game, and the "your turn" note names everyone, not "and 2 others".

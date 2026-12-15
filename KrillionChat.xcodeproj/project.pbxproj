@@ -67,6 +67,7 @@
 		E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98042123FC8F4767EC2FE65F /* GameTiles.swift */; };
 		2703230087EBA67A13CEE60F /* VersusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D037037173FD279066EF9B3 /* VersusView.swift */; };
 		DA44CD07855D491CAFE81F4A /* Versus.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1CB9A00B21CF5349C126B /* Versus.swift */; };
+		A1B2C3D4E5F6071829304050 /* TesterLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304051 /* TesterLog.swift */; };
 		E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB264F02AD3DE67DA54359F /* PopQuizView.swift */; };
 		E212198F9CF61F9569067303 /* glazing.png in Resources */ = {isa = PBXBuildFile; fileRef = B698E2720B431FD393F3C3AE /* glazing.png */; };
 		E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */; };
@@ -148,6 +149,7 @@
 		98042123FC8F4767EC2FE65F /* GameTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTiles.swift; sourceTree = "<group>"; };
 		2D037037173FD279066EF9B3 /* VersusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersusView.swift; sourceTree = "<group>"; };
 		D7A1CB9A00B21CF5349C126B /* Versus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Versus.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304051 /* TesterLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TesterLog.swift; sourceTree = "<group>"; };
 		986ECDF1891729E5ED9C4EF2 /* epicFail.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = epicFail.png; sourceTree = "<group>"; };
 		A37BD5CBDDB47EFBD6BC7642 /* onFleek.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = onFleek.png; sourceTree = "<group>"; };
 		A88FF999A14922F533C26327 /* latchkey.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = latchkey.png; sourceTree = "<group>"; };
@@ -275,6 +277,7 @@
 				98042123FC8F4767EC2FE65F /* GameTiles.swift */,
 				2D037037173FD279066EF9B3 /* VersusView.swift */,
 				D7A1CB9A00B21CF5349C126B /* Versus.swift */,
+				A1B2C3D4E5F6071829304051 /* TesterLog.swift */,
 				7B2DCE8E6161C6E5EC2517B8 /* Info.plist */,
 				91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */,
 				2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */,
@@ -451,6 +454,7 @@
 				E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */,
 				2703230087EBA67A13CEE60F /* VersusView.swift in Sources */,
 				DA44CD07855D491CAFE81F4A /* Versus.swift in Sources */,
+				A1B2C3D4E5F6071829304050 /* TesterLog.swift in Sources */,
 				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
 				D54022981B281FF148ED95A4 /* PageReady.swift in Sources */,
 				E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */,

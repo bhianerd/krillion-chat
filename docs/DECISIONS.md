@@ -226,3 +226,9 @@ Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand 
 - Debug builds give each seat (me/Sam/Kim) its own game log, so one simulator behaves like separate phones.
 - Guesses show to anyone who has played (Abs, Dec 15), not only once everyone has. Safe because the scores screen only opens for someone who has played; the bubble, which everyone sees, still hides scores and guesses until the end.
 - Names (Abs, Dec 15): ask for a name right before the first score goes out, not at install, so it only appears for people who play. A bubble's name for a player replaces the saved one unless it is the unset default "Player", so a rename spreads as friends open newer bubbles and an old bubble can't put "Player" back.
+
+## Tester log (1.9.1, build 21)
+- Abs (Dec 15) wanted to see which friend is on which build and phone. Friends join through the public TestFlight link, so App Store Connect shows them as Anonymous and only ties each phone to its current build.
+- On first open of 1.9.1 (new and existing installs alike) a card asks for a first name and says plainly it's so Abs knows who's testing. It's prefilled with the chat name if there is one. Skip is allowed and still logs the build and phone with no name.
+- Each open logs: a random install id, a session id, the name, app version, build, hardware model id (e.g. iPhone17,1), iOS version, and whether it's a Debug build. Opens within 10 minutes on the same build count as one session, so the log isn't one row per drawer tap. Nothing else is collected.
+- Rows go to an insert-only table: the app's publishable key can add rows but can't read any back, so friends can't see each other's entries. Abs reads it in his dashboard. Sending is fire-and-forget and never blocks play. `TesterLogSink.endpoint` empty turns it off.

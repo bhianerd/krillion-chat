@@ -66,6 +66,43 @@ final class AppModel: NSObject, ObservableObject {
     @Published var maptapName: String = UserDefaults.standard.string(forKey: "kc.maptapName") ?? "" {
         didSet { UserDefaults.standard.set(maptapName, forKey: "kc.maptapName") }
     }
+    // MARK: Tester log
+
+    let tester = TesterLog(defaults: .standard)
+    /// Show the one-time "who's testing?" card.
+    @Published var askTesterName = false
+
+    /// Called each time the app opens in a chat.
+    func appOpened() {
+        if tester.needsName {
+            askTesterName = true
+        } else {
+            logOpen(force: false)
+        }
+    }
+
+    /// The answer to the "who's testing?" card (nil when skipped).
+    func answerTester(_ name: String?) {
+        tester.answer(name)
+        if let first = tester.name, self.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { self.name = first }
+        askTesterName = false
+        logOpen(force: true)
+    }
+
+    private func logOpen(force: Bool) {
+        #if DEBUG
+        let debug = true
+        #else
+        let debug = false
+        #endif
+        guard let entry = tester.entryForOpen(version: TesterLog.appVersion, build: TesterLog.appBuild,
+                                              device: TesterLog.deviceModel, os: TesterLog.osVersion,
+                                              debug: debug, force: force) else { return }
+        TesterLogSink.send(entry) { status in
+            testLog.notice("tester log sent build=\(entry.build, privacy: .public) device=\(entry.device_model, privacy: .public) status=\(status.map(String.init) ?? "off", privacy: .public)")
+        }
+    }
+
     /// A sign-in window MapTap opened (Sign in with Apple / Google), shown over the game.
     @Published var popup: WKWebView?
     var sendVersus: (VersusMatch) -> Void = { _ in }
