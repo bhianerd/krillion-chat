@@ -90,10 +90,10 @@ struct TesterLog {
 
 /// Where the log goes: an insert-only table (the app can add rows but can't read any back).
 enum TesterLogSink {
-    /// Empty until the table exists, which turns sending off.
-    static let endpoint = ""
+    /// The daily-doodle Supabase project's doodle_tester_log table. Empty turns sending off.
+    static let endpoint = "https://osucbdoaguhvdlsgmpau.supabase.co/rest/v1/doodle_tester_log"
     /// A publishable (client-side) key, safe to ship in the app.
-    static let apiKey = ""
+    static let apiKey = "sb_publishable_UunUByr579DOGO7K_0jZNw_uu-aaz7Z" // gitleaks:allow (publishable client key, public by design)
 
     static func request(for entry: TesterLog.Entry) -> URLRequest? {
         guard !endpoint.isEmpty, !apiKey.isEmpty, let url = URL(string: endpoint),
