@@ -5,6 +5,7 @@
 - Game cards on the home screen say which friends already played today's game, and the "your turn" note names everyone, not "and 2 others".
 - Started a game from the app drawer instead of tapping a friend's bubble? The strip says so and tells you to tap their bubble so you land in the same game.
 - Played already? You see everyone's guesses as soon as they play, instead of waiting for the whole chat. Friends who haven't played still can't see them.
+- No more "Player": the first time you send a score without a name, the app asks what friends should call you. Change it any time in the Your name box; a new name replaces "Player" (or your old name) in today's games as friends open your bubbles.
 - If a game did split into two bubbles, tapping the other one shows everyone together, with a button to send one bubble with everyone's scores.
 
 ## 1.8.0 (build 19)

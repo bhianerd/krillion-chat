@@ -60,6 +60,7 @@ struct GameLog {
             entries[i].played[player.id] = game.puzzleDate(now())
         } else {
             entries[i].state.fillIn(from: player)
+            entries[i].state.rename(from: player)
         }
         entries[i].touched = now()
         save(entries)
@@ -159,6 +160,16 @@ extension GameState {
         players[i].outOf = players[i].outOf ?? p.outOf
     }
 
+    /// Takes a player's newer name: someone who was "Player" before setting a name, or who changed it.
+    /// The unset default never replaces a real name.
+    mutating func rename(from p: Player) {
+        guard p.name != Self.unnamed, let i = players.firstIndex(where: { $0.id == p.id }) else { return }
+        players[i].name = p.name
+    }
+
+    /// The name of someone who hasn't set one.
+    static let unnamed = "Player"
+
     /// Adds players we don't have yet. Never changes or drops a score that's already here.
     mutating func merge(_ other: GameState) {
         guard sameGame(as: other) else { return }
@@ -168,6 +179,7 @@ extension GameState {
         for p in other.players {
             record(p)
             fillIn(from: p)
+            rename(from: p)
             if let s = p.stamps, let i = players.firstIndex(where: { $0.id == p.id }) { players[i].stamps = s }
         }
     }

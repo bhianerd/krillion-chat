@@ -496,5 +496,21 @@ do {
           && GameState.nameList(["A", "B", "C", "D", "E", "F"]) == "A, B, C and 3 more", "names read naturally")
 }
 
+// Dec 15: friends showed as "Player". A name set later reaches games already under way.
+do {
+    let t = ISO8601DateFormatter().date(from: "2026-12-15T17:00:00Z")!
+    let mine = GameLog(chatKey: "names", defaults: defaults, now: { t })
+    func named(_ id: String, _ name: String, _ score: Int) -> GameState.Player { .init(id: id, name: name, score: score) }
+    _ = mine.record(named("me", "Abs", 300), game: .krillion, day: "#150", opened: nil)
+    var s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Player", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Player"], "an unnamed friend shows as Player")
+    s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Sam", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Sam"], "their name replaces Player once they set it")
+    s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Player", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Sam"], "an old bubble doesn't undo a real name")
+    s = mine.record(named("me", "Abhi", 300), game: .krillion, day: "#150", opened: nil)
+    check(s.players.map(\.name) == ["Abhi", "Sam"] && s.players[0].score == 300, "renaming yourself keeps your score")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

@@ -192,7 +192,7 @@ final class AppModel: NSObject, ObservableObject {
         if debugFriend { return Self.debugFriendNames[debugSeat] }
         #endif
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Player" : String(trimmed.prefix(20))
+        return trimmed.isEmpty ? GameState.unnamed : String(trimmed.prefix(20))
     }
 
     /// One web view for the whole session, so a round survives switching between compact and expanded.
@@ -314,6 +314,36 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     func send(_ capture: Capture) {
+        // Without a name you'd be "Player" to everyone: ask once, right before the first score goes out.
+        if needsName {
+            pendingSend = capture
+            askingName = true
+            requestStyle(.expanded)
+            return
+        }
+        captured = nil
+        sendScore(capture)
+    }
+
+    /// Asking for your name before a score goes out.
+    @Published var askingName = false
+    private var pendingSend: Capture?
+
+    var needsName: Bool {
+        #if DEBUG
+        if debugFriend { return false }
+        #endif
+        return name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Saves the name (if one was typed) and sends the score that was waiting for it.
+    func finishNaming(_ typed: String) {
+        let n = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !n.isEmpty { name = String(n.prefix(20)) }
+        askingName = false
+        testLog.notice("named name=\(self.displayName, privacy: .public)")
+        guard let capture = pendingSend else { return }
+        pendingSend = nil
         captured = nil
         sendScore(capture)
     }

@@ -8,6 +8,7 @@ private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font
 
 struct RootView: View {
     @ObservedObject var model: AppModel
+    @State private var typedName = ""
 
     var body: some View {
         ZStack {
@@ -52,6 +53,13 @@ struct RootView: View {
         }
         .foregroundStyle(Palette.ink)
         .preferredColorScheme(.light)
+        .alert("What should friends call you?", isPresented: $model.askingName) {
+            TextField("Your name", text: $typedName).autocorrectionDisabled()
+            Button("Send") { model.finishNaming(typedName); typedName = "" }
+            Button("Skip", role: .cancel) { model.finishNaming(""); typedName = "" }
+        } message: {
+            Text("It shows next to your score in the chat. Change it any time in the Your name box on the home screen.")
+        }
     }
 
     private var backdropColors: [Color] {
