@@ -680,6 +680,36 @@ do {
     """)
     check(page.evaluateScript("posted.length + ' ' + posted[0].dlePick.split('\\n')[0] + ' ' + posted[0].url").toString() == "1 Worldle https://worldle.teuteuf.fr/", "the dles list reports the game tapped, not its own pages")
     check(page.exception == nil, "dles list script runs cleanly")
+// Tester log: a first name, the build and the phone, once per session.
+do {
+    let d = UserDefaults(suiteName: "kc.tests.tester")!
+    d.removePersistentDomain(forName: "kc.tests.tester")
+    var t = ISO8601DateFormatter().date(from: "2026-12-15T18:00:00Z")!
+    let tl = TesterLog(defaults: d, now: { t })
+    check(tl.needsName, "a new install asks who's testing")
+    check(tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false) == nil, "nothing is sent before the name question is answered")
+    tl.answer("  Priya  ")
+    check(!tl.needsName && tl.name == "Priya", "the name is saved, trimmed")
+    let first = tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false, force: true)
+    check(first?.name == "Priya" && first?.build == "20" && first?.app_version == "1.9.0" && first?.device_model == "iPhone17,1" && first?.ios_version == "27.2.1", "the first row has name, version, build, phone and iOS")
+    let json = String(decoding: try! JSONEncoder().encode(first!), as: UTF8.self)
+    check(Set((try! JSONSerialization.jsonObject(with: Data(json.utf8)) as! [String: Any]).keys) == ["install_id", "session_id", "name", "app_version", "build", "device_model", "ios_version", "is_debug"], "the row holds only those fields")
+    t = t.addingTimeInterval(5 * 60)
+    check(tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false) == nil, "reopening within 10 minutes is the same session")
+    t = t.addingTimeInterval(6 * 60)
+    let second = tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false)
+    check(second != nil && second?.session_id != first?.session_id && second?.install_id == first?.install_id, "a later open is a new session on the same install")
+    check(tl.entryForOpen(version: "1.9.1", build: "21", device: "iPhone17,1", os: "27.2.1", debug: false)?.build == "21", "a new build logs straight away")
+    tl.answer(String(repeating: "x", count: 60))
+    check(tl.name?.count == 40, "long names are cut to 40 characters")
+    let skipper = TesterLog(defaults: UserDefaults(suiteName: "kc.tests.tester2")!, now: { t })
+    skipper.defaults.removePersistentDomain(forName: "kc.tests.tester2")
+    skipper.answer("   ")
+    check(!skipper.needsName && skipper.name == nil, "skipping counts as answered, with no name")
+    check(skipper.entryForOpen(version: "1.9.0", build: "20", device: "iPhone15,4", os: "26.6.1", debug: false, force: true)?.name == nil, "a skipper's rows have no name")
+    check(TesterLogSink.endpoint.isEmpty || TesterLogSink.request(for: first!)?.value(forHTTPHeaderField: "Prefer") == "return=minimal", "the request asks for nothing back")
+    d.removePersistentDomain(forName: "kc.tests.tester")
+    skipper.defaults.removePersistentDomain(forName: "kc.tests.tester2")
 }
 
 defaults.removePersistentDomain(forName: suite)

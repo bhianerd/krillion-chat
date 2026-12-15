@@ -39,7 +39,9 @@ struct RootView: View {
             case .versus:
                 VersusScreen(model: model)
             }
-            if let stamp = model.newStamps.first {
+            if model.askTesterName {
+                TesterNameCard(model: model)
+            } else if let stamp = model.newStamps.first {
                 Moment { model.newStamps.removeFirst() } content: { landed in
                     StampUnlock(stamp: stamp, landed: landed, size: model.presentationStyle == .expanded ? 140 : 90)
                 }
@@ -877,3 +879,60 @@ struct PillStyle: ButtonStyle {
 }
 
 /// Cards squish a little when pressed.
+
+// MARK: - Who's testing? (asked once)
+
+/// Asks for a first name once, so Abs can tell which friend is on which TestFlight build and phone.
+struct TesterNameCard: View {
+    @ObservedObject var model: AppModel
+    @State private var typed = ""
+    @FocusState private var focused: Bool
+
+    private var expanded: Bool { model.presentationStyle == .expanded }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.25).ignoresSafeArea()
+            VStack(spacing: expanded ? 12 : 7) {
+                Text("Who's testing? 👋")
+                    .font(rounded(expanded ? 22 : 17, .heavy))
+                Text("Abs is testing Daily Doodle Club with friends. Add your first name so he knows who's on which version and phone.")
+                    .font(rounded(expanded ? 15 : 13))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextField("First name", text: $typed)
+                    .focused($focused)
+                    .textContentType(.givenName)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { model.answerTester(typed) }
+                    .font(rounded(16))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, expanded ? 8 : 5).padding(.horizontal, 12)
+                    .background(DoodleCard(fill: .white, seed: 5, corner: 14))
+                    .accessibilityIdentifier("testerName")
+                Text("Each time the app opens, it notes your name, the app version, your phone model and iOS version. Nothing else.")
+                        .font(rounded(expanded ? 12 : 11, .regular))
+                        .foregroundStyle(Palette.ink.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("Skip") { model.answerTester(nil) }
+                        .buttonStyle(PillStyle(fill: Palette.lilac))
+                        .accessibilityIdentifier("testerSkip")
+                    Button("Save") { model.answerTester(typed) }
+                        .buttonStyle(PillStyle(fill: Palette.butter))
+                        .disabled(TesterLog.clean(typed) == nil)
+                        .accessibilityIdentifier("testerSave")
+                }
+            }
+            .padding(expanded ? 20 : 12)
+            .background(DoodleCard(fill: Palette.cream, seed: 9, corner: 22))
+            .padding(.horizontal, 16)
+        }
+        .onAppear {
+            let current = model.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if typed.isEmpty, !current.isEmpty { typed = String(current.prefix(40)) }
+        }
+    }
+}

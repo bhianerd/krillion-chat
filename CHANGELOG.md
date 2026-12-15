@@ -14,6 +14,9 @@
 - The bubble names the game ("NYT Wordle #1642", "Worldle · Dec 16"). Friends who tap it go straight into the same game; friends without the app get a link to it.
 - Same as the other games: who has played so far, scores hidden until everyone's in, a winner, missed-the-day zeros, the weekly club leaderboard and all-time wins (dle wins show as 🧩). Wordle and Worldle on the same day are two separate games.
 - The grid button next to the game's name goes back to the list to pick another.
+## 1.9.1 (build 21)
+- New: the first time you open this version, the app asks for your first name, so Abs can see who's testing which version on which phone. You can skip it.
+- From then on, each time the app opens it notes your name, the app version, your phone model and iOS version. Nothing else: no contacts, location, chats or scores.
 
 ## 1.9.0 (build 20)
 - See who has played so far: a strip over every game lists everyone in the chat who's already in today (names only, scores stay hidden until the end), and how many are still to go.
