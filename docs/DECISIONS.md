@@ -224,3 +224,4 @@ Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand 
 - When a game has split into two bubbles, whoever has played and taps the other bubble sees the merged game and gets "Send everyone's scores", which updates that bubble in place with everyone.
 - Names only before the end: scores stay hidden until everyone has played.
 - Debug builds give each seat (me/Sam/Kim) its own game log, so one simulator behaves like separate phones.
+- Guesses show to anyone who has played (Abs, Dec 15), not only once everyone has. Safe because the scores screen only opens for someone who has played; the bubble, which everyone sees, still hides scores and guesses until the end.

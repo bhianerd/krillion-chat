@@ -320,7 +320,7 @@ struct GameState: Codable, Equatable {
         var rounds: [Int]?
         /// Each round's emoji as one short string (keeps the bubble's link small). Missing in old bubbles.
         var marks: String?
-        /// MapTap guesses (see `Guesses`). Shown only once everyone has played.
+        /// MapTap guesses (see `Guesses`). Shown only to players who have played too.
         var guesses: String?
         /// Kabloom: how many questions there were that day.
         var outOf: Int?

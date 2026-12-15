@@ -154,7 +154,7 @@ struct RoundChips: View {
 }
 
 /// One player's line on the scores screen: place or crown, name, round chips, score, and
-/// their guesses: yours straight away, everyone else's once the whole chat has played.
+/// their guesses. Only players who have played see this screen, so the guesses show straight away.
 struct PlayerScoreRow: View {
     let game: GameState
     let player: GameState.Player
@@ -181,7 +181,9 @@ struct PlayerScoreRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text((isYou ? "\(player.name) (you)" : player.name) + (player.stamps.map { " " + $0.drop(while: \.isASCII) } ?? ""))
                     .font(rounded(17, .bold)).lineLimit(1)
-                let guesses = done || isYou ? Guesses.decode(player.guesses) : []
+                // This screen only opens once you've played, so everyone's guesses are safe to show here.
+                // Friends who haven't played only ever see the bubble, which keeps them hidden.
+                let guesses = Guesses.decode(player.guesses)
                 if game.game == .popquiz {
                     // The report card letters, then every answer once it's safe to show.
                     RoundChips(player: player, best: [], size: 15, showScores: false)
@@ -193,7 +195,7 @@ struct PlayerScoreRow: View {
                     RoundChips(player: player, best: game.players.count > 1 ? game.bestPerRound : [])
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                if done, game.missingGuesses.contains(where: { $0.id == player.id }) {
+                if game.missingGuesses.contains(where: { $0.id == player.id }) {
                     // Their phone didn't send any answers, so say why instead of leaving a gap.
                     Text(isYou ? "Your guesses didn't come through" : "Guesses didn't come through. Their app may need updating")
                         .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
