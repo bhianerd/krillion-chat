@@ -306,7 +306,7 @@ struct PlayedSoFar: View {
         let waiting = state.map { $0.waitingCount(expected: max(chatSize, $0.players.count)) } ?? 0
         Group {
             if players.isEmpty {
-                Text("Nobody's in yet. Friend already played? Tap their bubble in the chat so you're in the same game.")
+                Text("No scores have reached this phone yet. If a friend already played, tap their bubble in the chat so you're in the same game.")
                     .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                     .lineLimit(2).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -336,7 +336,7 @@ struct PlayedSoFar: View {
         .padding(.horizontal, 12).padding(.vertical, 5)
         .background(game.tint.opacity(0.25))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(players.isEmpty ? "Nobody has played yet"
+        .accessibilityLabel(players.isEmpty ? "No scores have reached this phone yet"
                             : "Played so far: \(GameState.nameList(players.map(\.name), limit: 20))" + (waiting > 0 ? ", \(waiting) to go" : ""))
         .accessibilityIdentifier("playedSoFar")
     }
