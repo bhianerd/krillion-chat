@@ -171,6 +171,9 @@ private struct HomeView: View {
             .pickerStyle(.segmented).controlSize(.mini).font(rounded(11))
             .frame(maxWidth: 240)
             .accessibilityIdentifier("debugSeat")
+            Button(model.debugThreeInChat ? "Debug: 3 in chat ✓" : "Debug: 3 in chat") { model.debugThreeInChat.toggle() }
+                .font(rounded(11, .bold)).buttonStyle(.bordered).controlSize(.mini)
+                .accessibilityIdentifier("debugThreeInChat")
             #endif
             if expanded { Spacer(minLength: 0) }
         }

@@ -154,6 +154,13 @@ final class AppModel: NSObject, ObservableObject {
         didSet { captured = nil }
     }
     var debugFriend: Bool { debugSeat != 0 }
+    /// Debug only: count the chat as three people (the simulator only has one-to-one chats).
+    @Published var debugThreeInChat = UserDefaults.standard.bool(forKey: "kc.debugThreeInChat") {
+        didSet {
+            UserDefaults.standard.set(debugThreeInChat, forKey: "kc.debugThreeInChat")
+            if debugThreeInChat { chatSize = max(chatSize, 3) } else if chatSize == 3 { chatSize = 2 }
+        }
+    }
     static let debugFriendIDs = ["", "00000000-0000-0000-0000-00000000F00D", "00000000-0000-0000-0000-000000000C1D"]
     static let debugFriendNames = ["", "Sam", "Kim"]
     #endif

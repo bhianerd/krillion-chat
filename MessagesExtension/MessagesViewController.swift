@@ -87,6 +87,10 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func load(_ conversation: MSConversation, message: MSMessage?) {
         model.deviceID = conversation.localParticipantIdentifier.uuidString
         model.chatSize = conversation.remoteParticipantIdentifiers.count + 1
+        #if DEBUG
+        // The simulator only has one-to-one chats: pretend there's a third person, to test a game still under way.
+        if model.debugThreeInChat { model.chatSize = max(model.chatSize, 3) }
+        #endif
         model.logKey = ClubStore.key(local: conversation.localParticipantIdentifier,
                                      remote: conversation.remoteParticipantIdentifiers)
         let log = model.gameLog!
