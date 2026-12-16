@@ -12,6 +12,8 @@ struct Dle: Codable, Equatable {
     /// Fewer is better: the most guesses allowed (more is a miss, "X/6").
     /// More is better: how many there were to get ("8/10").
     var m: Int?
+    /// What the number is when it isn't guesses or points: "time" (seconds), "hints", "extra" (guesses over par).
+    var t: String?
 
     /// The list of games to pick from.
     static let directory = URL(string: "https://dles.aukspot.com/")!
@@ -22,8 +24,8 @@ struct Dle: Codable, Equatable {
     var id: String { Self.id(for: url) }
     var host: String { Self.bareHost(url) }
 
-    init(n: String, u: String, lo: Bool? = nil, m: Int? = nil) {
-        self.n = n; self.u = u; self.lo = lo; self.m = m
+    init(n: String, u: String, lo: Bool? = nil, m: Int? = nil, t: String? = nil) {
+        self.n = n; self.u = u; self.lo = lo; self.m = m; self.t = t
     }
 
     /// The dle a page belongs to, named by the link the player tapped (or after its address).
@@ -76,13 +78,20 @@ struct Dle: Codable, Equatable {
         return score > m
     }
 
-    /// "3/6", "X/6", "4 tries", "8/10", "1,250"
+    /// "3/6", "X/6", "4 tries", "8/10", "1,250", "1:23", "2 hints", "+2"
     func format(_ score: Int) -> String {
+        switch t {
+        case "time": return score >= 3600 ? String(format: "%ld:%02ld:%02ld", score / 3600, score / 60 % 60, score % 60)
+                                          : String(format: "%ld:%02ld", score / 60, score % 60)
+        case "hints": return "\(score) hint\(score == 1 ? "" : "s")"
+        case "extra": return "+\(score)"
+        default: break
+        }
         if lo == true {
             if let m { return isMiss(score) ? "X/\(m)" : "\(score)/\(m)" }
             return "\(score) tr\(score == 1 ? "y" : "ies")"
         }
-        if let m { return "\(score)/\(m)" }
+        if let m { return "\(score.formatted())/\(m.formatted())" }
         return score.formatted()
     }
 
@@ -111,20 +120,35 @@ extension ShareParser {
         }
         let rows = gridRows(text)
         let marks = rows.isEmpty ? nil : String(rows.suffix(10).map(rowMark).joined())
+        let says = { (p: String) in text.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil }
         var picked = dle
-        func done(_ score: Int, lo: Bool, m: Int? = nil, day: String? = nil) -> Capture {
+        func done(_ score: Int, lo: Bool, m: Int? = nil, day: String? = nil, unit: String? = nil) -> Capture {
             picked.lo = lo
             picked.m = m
+            picked.t = unit
             return Capture(game: .dles, day: day ?? puzzleNumber(text), score: score, marks: marks, dle: picked)
         }
+        func int(_ s: String) -> Int? { Int(s.replacingOccurrences(of: ",", with: "")) }
 
-        // "4/6", "X/6", "8/10": not a date (12/16/2026) or a time.
-        if let f = firstMatch(text, #"(?<![\w/.:])(X|\d{1,2})\s*/\s*(\d{1,2})(?![\d/.:])"#),
+        // Strands: the hints used ("💡🔵🔵🟡"), fewer wins.
+        if says(#"\bstrands\b"#), text.contains("💡") || text.contains("🔵") {
+            return done(text.filter { $0 == "💡" }.count, lo: true, unit: "hints")
+        }
+        // Quordle, Octordle: one keycap digit per word ("6️⃣5️⃣ 4️⃣8️⃣"), 🟥 for one missed. Total guesses, a miss as 10.
+        let caps = allGroups(text, #"(\d)\x{FE0F}?\x{20E3}"#).compactMap { Int($0) }
+        if caps.count >= 2 {
+            return done(caps.reduce(0, +) + text.filter { $0 == "🟥" }.count * 10, lo: true)
+        }
+        // "27/27 words" found (Squaredle and the like): more wins.
+        if let w = firstMatch(text, #"(?<![\d/])(\d{1,4})\s*/\s*(\d{1,4})\s+words\b"#), let n = int(w.groups[0]), let m = int(w.groups[1]) {
+            return done(n, lo: false, m: m)
+        }
+        // "4/6", "X/6", "8/10": not a date (12/16/2026).
+        if let f = firstMatch(text, #"(?<![\w/.:])(X|\d{1,2})\s*/\s*(\d{1,2})(?![\d/.])"#),
            let m = Int(f.groups[1]), (2...30).contains(m) {
             let n = Int(f.groups[0]) ?? m + 1
             if n <= m + 1 {
                 // Points words or a row per question mean it's right answers; otherwise it's guesses (fewer wins).
-                let says = { (p: String) in text.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil }
                 let isGuesses = Int(f.groups[0]) == nil
                     || (!says(#"\b(correct|right|points?|pts|score)\b"#) && rows.count != m
                         && (says(#"\b(guess|guesses|tries|attempts?)\b"#) || m <= 8))
@@ -132,18 +156,56 @@ extension ShareParser {
                 if n <= m { return done(n, lo: false, m: m, day: numberBefore(f.range, in: text)) }
             }
         }
+        // Points out of a big total: "38,742/50,000" (TimeGuessr), "12,500 / 15,000".
+        if let b = firstMatch(text, #"(?<![\d./])(\d[\d,]*)\s*/\s*(\d{2,3}(?:,\d{3})+|\d{2,7})(?![\d/])"#),
+           let n = int(b.groups[0]), let m = int(b.groups[1]), m >= 50, n <= m {
+            return done(n, lo: false, m: m, day: numberBefore(b.range, in: text))
+        }
         if let p = firstMatch(text, #"([\d][\d,]*)\s*(?:points|pts|pt)\b"#) ?? firstMatch(text, #"\b(?:score|points)\s*(?:of|:|=)?\s*([\d][\d,]*)"#),
-           let n = Int(p.groups[0].replacingOccurrences(of: ",", with: "")) {
+           let n = int(p.groups[0]) {
             return done(n, lo: false)
         }
         if let g = firstMatch(text, #"\bin\s+(\d{1,4})\s+(?:guess|tr(?:y|ies)|attempt|move|step|click|hint)"#), let n = Int(g.groups[0]) {
             return done(n, lo: true)
         }
+        // A time, fastest wins: "1:23", "0:42", "1:02:03" (not a clock time like 9:30 am), "5m 21s", "1 minute 40 seconds".
+        if let t = firstMatch(text, #"(?<![\d:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?![\d:])(?!\s*[ap]\.?m\b)"#),
+           let a = Int(t.groups[0]), let b = Int(t.groups[1]) {
+            let secs = Int(t.groups[2]).map { a * 3600 + b * 60 + $0 } ?? a * 60 + b
+            return done(secs, lo: true, unit: "time")
+        }
+        if let t = firstMatch(text, #"\b(\d{1,2})\s*(?:m|min|mins|minutes?)\s*(?:and\s*)?(\d{1,2})\s*(?:s|sec|secs|seconds?)\b"#),
+           let a = Int(t.groups[0]), let b = Int(t.groups[1]) {
+            return done(a * 60 + b, lo: true, unit: "time")
+        }
+        if let t = firstMatch(text, #"\b(\d{1,3})\s*(?:s|sec|secs|seconds)\b"#), says(#"solved|time|\bin\s"#), let n = Int(t.groups[0]) {
+            return done(n, lo: true, unit: "time")
+        }
         if let e = firstMatch(text, #"=\s*(\d{1,3})\b"#), !rows.isEmpty, let n = Int(e.groups[0]) {
             return done(n, lo: true)
         }
+        // Travle: guesses over the shortest route, "#travle #456 +2".
+        if let x = firstMatch(text, #"#\d+\s*\+(\d{1,2})\b"#), let n = Int(x.groups[0]) {
+            return done(n, lo: true, unit: "extra")
+        }
+        // One strip of tries (Heardle, Guess The Game, Spotle): the try that turned green.
+        if rows.count == 1, let row = rows.first {
+            let tiles = Array(row)
+            let fixed = tiles.last.map { !"🟩🟢".contains($0) } ?? false   // tries left over show as blanks
+            if let hit = tiles.firstIndex(where: { "🟩🟢".contains($0) }) {
+                return done(hit + 1, lo: true, m: fixed ? tiles.count : nil)
+            }
+            return done(tiles.count + 1, lo: true, m: tiles.count)
+        }
         if !rows.isEmpty { return done(rows.count, lo: true) }
         return nil
+    }
+
+    private static func allGroups(_ text: String, _ pattern: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range(at: 1), in: text).map { String(text[$0]) }
+        }
     }
 
     /// One of the club's own games, listed on dles under its own address.

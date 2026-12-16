@@ -596,6 +596,59 @@ do {
     check(club.standings.first { $0.name == "sam" }?.winsByGame[.dles] == 1 && club.standings.first { $0.name == "abs" }?.wins == 1, "dle wins count on the leaderboard")
 }
 
+// Dec 16: share texts of popular dles (formats from players' posts), read without anyone playing them.
+do {
+    let any = Dle(url: URL(string: "https://example.com/")!, name: "Any")
+    let cases: [(String, String, String)] = [
+        ("Wordle", "Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩", "#1642 4 4/6"),
+        ("Wordle new", "Wordle 2,006 3/6*\n\n⬛🟨⬛⬛⬛\n🟩🟩⬛🟩⬛\n🟩🟩🟩🟩🟩", "#2006 3 3/6"),
+        ("Connections", "Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟦🟪🟦🟦\n🟦🟦🟦🟦\n🟩🟩🟩🟩\n🟪🟪🟪🟪", "#567 5 5 tries"),
+        ("Strands", "Strands #276\n“Fly me to the moon”\n💡🔵🔵🟡\n🔵🔵", "#276 1 1 hint"),
+        ("Worldle", "#Worldle #1047 (05.12.2024) 3/6 (100%)\n🟩🟩🟩🟩🟨↖️\n🟩🟩🟩🟩🟩🎉\n\nhttps://worldle.teuteuf.fr", "#1047 3 3/6"),
+        ("Flagle", "#Flagle #866 (01.06.2024) 2/6\n🟩🟩🟥\n🟩🟩🟩\n\nhttps://www.flagle.io", "#866 2 2/6"),
+        ("Nerdle", "nerdlegame 712 3/6\n\n🟪⬛🟪🟪⬛🟩🟪⬛\n🟩🟩🟩🟩🟩🟩🟩🟩", "#712 3 3/6"),
+        ("Mathler", "Mathler #1024 3/6\n\n🟨⬛🟩⬛🟨⬛\n🟩🟩🟩🟩🟩🟩", "#1024 3 3/6"),
+        ("Heardle", "#Heardle #123\n\n🔉🟥⬛🟩⬜⬜⬜\n\n#Heardle @heardle", "#123 3 3/6"),
+        ("Bandle", "Bandle #500 3/6\n⬛🟥🟩⬜⬜⬜\nFound: 3/6 (50%)\n#Bandle #Heardle", "#500 3 3/6"),
+        ("Costcodle", "Costcodle #489 3/6\n⬆️🟥\n⬇️🟨\n✅\nhttps://costcodle.com", "#489 3 3/6"),
+        ("Travle", "#travle #456 +2\n🟩🟩🟧✅\nhttps://travle.earth", "#456 2 +2"),
+        ("TimeGuessr", "TimeGuessr #452 38,742/50,000\n🌎🟩⬛️⬛️ 📅🟩🟩🟨\nhttps://timeguessr.com", "#452 38742 38,742/50,000"),
+        ("Spotle", "Spotle #874🎧\n\n⬜⬜⬜🟩\n\nspotle.io", "#874 4 4 tries"),
+        ("Semantle", "I solved Semantle #1400 in 57 guesses. My first guess had a similarity of 12.5.", "#1400 57 57 tries"),
+        ("PokeDoku", "PokeDoku 🔴\nScore: 7/9\nUniqueness: 123\n⬜🟩🟩\n🟩🟩🟩\n🟩⬜🟩", "- 7 7/9"),
+        ("Immaculate Grid", "Immaculate Grid 345 7/9:\nRarity: 456\n⬜🟩🟩\n🟩🟩🟩\n🟩⬜🟩", "#345 7 7/9"),
+        ("Waffle", "#waffle1618 2/5\n\n🟩🟩🟩🟩🟩\n🟩⭐🟩⬜🟩\n🟩🟩🟩🟩🟩\n🟩⬜🟩⭐🟩\n🟩🟩🟩🟩🟩\n\n🔥 streak: 2\nwafflegame.net", "#1618 2 2/5"),
+        ("Quordle", "Daily Quordle 1034\n6️⃣5️⃣\n4️⃣8️⃣\nm-w.com/games/quordle/\n⬜🟨⬜⬜🟩", "- 23 23 tries"),
+        ("Quordle miss", "Daily Quordle 1034\n6️⃣🟥\n4️⃣8️⃣\nm-w.com/games/quordle/", "- 28 28 tries"),
+        ("Tradle", "#Tradle #812 3/6\n🟩🟩🟩🟩🟨\n🟩🟩🟩🟩🟩\nhttps://oec.world/en/tradle", "#812 3 3/6"),
+        ("Angle", "#Angle #619 3/4\n⬆️⬆️⬇️: 🎉\nhttps://angle.wtf", "#619 3 3/4"),
+        ("Chronophoto", "I got a score of 4,321 on today's Chronophoto: 12/16/2024 #chronophoto", "- 4321 4,321"),
+        ("Metazooa", "🐾 Metazooa Animal #123 🐾\nI figured it out in 6 guesses!\n🟥🟥🟥🟥🟥🟩", "#123 6 6 tries"),
+        ("GuessTheGame", "🎮 #GuessTheGame #1010\n\n🎮 🟥 🟥 🟩 ⬜ ⬜ ⬜\n\n#ScreenshotSleuth", "#1010 3 3/6"),
+        ("LoLdle", "I've solved today's #LoLdle classic mode in 5 tries!\n🟥🟥🟩🟥🟥", "- 5 5 tries"),
+        ("Daily Akari", "Daily Akari 😊 #456\n✅Solved in 1:23", "#456 83 1:23"),
+        ("NYT Mini", "I solved the 12/16/2024 New York Times Mini Crossword in 0:42!", "- 42 0:42"),
+        ("Zip", "Zip #123 | 0:25 🏁\nWith 1 backtrack", "#123 25 0:25"),
+        ("One up", "One up Puzzle #1001 (7x7)\nFinished in 1 minute 40 seconds", "#1001 100 1:40"),
+        ("Minute Cryptic", "Minute Cryptic - 15 December, 2026\nSolved in 5m 21s with no hints", "- 321 5:21"),
+        ("Countryle", "#Countryle 123\nGuessed in 4 tries.\n🟩🟩🟩🟩🟩", "- 4 4 tries"),
+        ("FoodGuessr", "FoodGuessr 16 Dec 2024\nTotal score: 12,500 / 15,000", "- 12500 12,500/15,000"),
+        ("Squaredle", "Squaredle 12/16 ⭐️\nI found\n 27/27 words\nsquaredle.app", "- 27 27/27"),
+        ("FoxiMax", "FoxiMax #1571 6/8", "#1571 6 6/8"),
+        ("SMUSH", "SMUSH #169\nPerfect score! 671 points", "#169 671 671"),
+        ("Emovi", "Emovi #123\n🟥🟩⬜\nhttps://emovi.teuteuf.fr", "#123 2 2/3"),
+        ("Hexcodle", "I got Hexcodle #123 in 3! Score: 93%", "#123 93 93"),
+        ("Wordle loss", "Wordle 1,642 X/6\n\n⬛⬛⬛⬛⬛", "#1642 7 X/6"),
+        ("TimeTurtle", "TimeTurtle #43\nScore: 743/1000", "#43 743 743/1,000"),
+    ]
+    for (name, text, want) in cases {
+        let got = ShareParser.dle(text, dle: any).map { "\($0.day ?? "-") \($0.score) \($0.format())" } ?? "nil"
+        check(got == want, "\(name) share reads as \(want) (got \(got))")
+    }
+    var strands = any; strands.lo = true; strands.t = "hints"
+    check(GameState(game: .dles, day: "#276", players: [p("abs", 2), p("sam", 0)], dle: strands).winners.map(\.id) == ["sam"], "no hints beats two")
+}
+
 // The dles list tells us the name of the game tapped.
 do {
     let page = JSContext()!

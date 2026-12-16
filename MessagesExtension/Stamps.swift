@@ -265,7 +265,8 @@ struct StampBook {
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
-        if mine.score == 0 || state.isMiss(mine.score) { win(.cantEven) }
+        // A 0 is a flop, except where fewer wins (no hints in Strands).
+        if (mine.score == 0 && state.higherIsBetter) || state.isMiss(mine.score) { win(.cantEven) }
         if state.players.count >= 4 { win(.squadGoals) }
         switch state.game {
         case .maptap:

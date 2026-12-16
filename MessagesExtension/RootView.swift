@@ -351,7 +351,7 @@ private struct PlayView: View {
         guard let score = Int(typedScore.filter(\.isNumber)), score > 0 else { return }
         var dle = picked
         // Keep what a share already told us; a typed score only says which way it goes.
-        if dle.lo != lowerIsBetter { dle.lo = lowerIsBetter; dle.m = nil }
+        if dle.lo != lowerIsBetter { dle.lo = lowerIsBetter; dle.m = nil; dle.t = nil }
         model.send(Capture(game: .dles, day: nil, score: score, dle: dle))
     }
 

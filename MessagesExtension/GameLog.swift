@@ -179,7 +179,7 @@ extension GameState {
         if day == other.day { date = date ?? other.date }
         // A dle's scoring is learnt from the first share read; keep it once known.
         if var mine = dle ?? other.dle {
-            if mine.lo == nil { mine.lo = other.dle?.lo; mine.m = other.dle?.m }
+            if mine.lo == nil { mine.lo = other.dle?.lo; mine.m = other.dle?.m; mine.t = other.dle?.t }
             dle = mine
         }
         for p in other.players {
