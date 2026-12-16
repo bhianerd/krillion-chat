@@ -277,7 +277,7 @@ play(b, game(.maptap, 1, day: "e")); check(b.daysPlayed == 2, "days don't have t
 b = fresh(); check(!b.tryReviewCode("Doodle") && b.unlockDays == 0, "a name isn't the review code")
 check(b.tryReviewCode(" doodlereview26 ") && Game.allCases.allSatisfy { b.unlockDays >= $0.unlockDays } && b.daysPlayed == 0, "the review code opens every game")
 check(fresh().unlockDays == 0, "games start locked")
-check(Game.allCases.map(\.unlockDays) == [0, 0, 0, 7, 14, 21, 28], "games unlock in order, Pop Quiz first")
+check(Game.allCases.map(\.unlockDays) == [0, 0, 0, 7, 14, 21, 28, 0], "games unlock in order, Pop Quiz first; Dles from the start")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.ermahgerd], "Ermahgerd")
 b = fresh(); var squad = game(.maptap, 60, 70); squad.players += [p("kim", 1)]; check(play(b, squad).isEmpty, "three isn't a squad")
 squad.players += [p("lee", 2)]; check(b.saw(squad, me: "me", chat: "a", finished: true) == [.squadGoals], "Squad goals, when a friend joins later")
@@ -352,8 +352,8 @@ b = fresh(); check(play(b, game(.contexto, 8)) == [.ftw] && play(b, game(.contex
 b = fresh(); check(play(b, game(.contexto, 30, 80)) == [.pwned, .brb] && !play(b, game(.contexto, 30, 79, day: "e")).contains(.pwned), "Pwned by 50")
 
 // 1.6.2: Globle, Framed and Contexto wait for their creators' OK.
-check(Game.playable == [.krillion, .maptap, .kabloom, .popquiz], "only the four cleared games show")
-check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7], "Pop Quiz still unlocks at 7 days")
+check(Game.playable == [.krillion, .maptap, .kabloom, .popquiz, .dles], "only the cleared games show, Dles last")
+check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7, 0], "Pop Quiz still unlocks at 7 days")
 check(Stamp.Edition.shown == [.starter, .genZ, .millennial, .genAlpha], "no stamp pages for hidden games")
 check(Stamp.shown.count == 29 && Stamp.shown.allSatisfy { $0.edition.game?.isComingSoon != true }, "the stamp book counts only stamps you can get")
 
@@ -587,7 +587,7 @@ do {
     club.add(Club.Result(state: joined))
     club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: [p("abs", 2), p("sam", 5)], dle: { var x = worldle; x.lo = true; return x }())))
     check(club.results.count == 2 && club.results.map(\.day) == ["nytimes.com/games/wordle #1642", "worldle.teuteuf.fr #1642"], "Wordle and Worldle are two games on the board")
-    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: joined.players, dle: samWordle)))
+    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: joined.players, dle: { var x = samWordle; x.lo = true; x.m = 6; return x }())))
     check(club.results.count == 2, "one game named two ways (NYT Wordle, Wordle) counts once")
     var commas = Club(w: "2026-12-14")
     let odd = Club.Result(game: .dles, day: "a,b|c #1", winners: ["abs"], players: ["abs"])
