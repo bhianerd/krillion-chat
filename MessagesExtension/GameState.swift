@@ -378,8 +378,9 @@ struct GameState: Codable, Equatable {
     func isMiss(_ score: Int) -> Bool { dle?.isMiss(score) ?? game.isMiss(score) }
     func format(_ score: Int, outOf: Int? = nil) -> String { dle.map { $0.format(score) } ?? game.format(score, outOf: outOf) }
 
-    /// The day as the leaderboard and stamps file it: a dle's name goes with it, so Wordle and Worldle stay apart.
-    var boardDay: String { dle.map { "\($0.n) \(day)" } ?? day }
+    /// The day as the leaderboard and stamps file it: a dle's address goes with it, so Wordle and Worldle stay apart
+    /// and one game named two ways ("NYT Wordle", "Wordle") is still one.
+    var boardDay: String { dle.map { "\($0.id) \(day)" } ?? day }
 
     /// Best score first; ties keep the order people played in.
     var ranked: [Player] {

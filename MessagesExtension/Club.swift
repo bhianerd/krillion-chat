@@ -17,10 +17,13 @@ struct Club: Codable, Equatable {
         var day: String
         var winners: [String]
         var players: [String]
-        var key: String { "\(game.rawValue)|\(day)" }
+        /// Cleaned like the saved line, so a day with a comma or "|" still matches its own copy.
+        var key: String { "\(game.rawValue)|\(Self.clean(day))" }
+
+        static func clean(_ s: String) -> String { s.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: ",", with: " ") }
 
         var line: String {
-            func clean(_ s: String) -> String { s.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: ",", with: " ") }
+            let clean = Self.clean
             return [game.rawValue, clean(day), winners.map(clean).joined(separator: ","), players.map(clean).joined(separator: ",")].joined(separator: "|")
         }
 

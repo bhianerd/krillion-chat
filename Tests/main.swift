@@ -586,7 +586,13 @@ do {
     var club = Club(w: "2026-12-14")
     club.add(Club.Result(state: joined))
     club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: [p("abs", 2), p("sam", 5)], dle: { var x = worldle; x.lo = true; return x }())))
-    check(club.results.count == 2 && club.results.map(\.day) == ["NYT Wordle #1642", "Worldle #1642"], "Wordle and Worldle are two games on the board")
+    check(club.results.count == 2 && club.results.map(\.day) == ["nytimes.com/games/wordle #1642", "worldle.teuteuf.fr #1642"], "Wordle and Worldle are two games on the board")
+    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: joined.players, dle: samWordle)))
+    check(club.results.count == 2, "one game named two ways (NYT Wordle, Wordle) counts once")
+    var commas = Club(w: "2026-12-14")
+    let odd = Club.Result(game: .dles, day: "a,b|c #1", winners: ["abs"], players: ["abs"])
+    commas.add(odd); commas.add(odd); commas.merge(commas)
+    check(commas.r.count == 1 && commas.standings.first?.wins == 1, "a day with a comma or | is still added once")
     check(club.standings.first { $0.name == "sam" }?.winsByGame[.dles] == 1 && club.standings.first { $0.name == "abs" }?.wins == 1, "dle wins count on the leaderboard")
 }
 
