@@ -290,9 +290,9 @@ enum GuessScript {
           var a = li.querySelector('.free-a');
           if (!a) return '';
           var said = Array.prototype.filter.call(a.childNodes, function (n) { return n.nodeType === 3; })
-            .map(function (n) { return n.textContent; }).join(' ').replace(/\s+/g, ' ');
+            .map(function (n) { return n.textContent; }).join(' ').replace(/\\s+/g, ' ');
           var small = a.querySelector('small'), others = small ? Number(small.textContent.replace(/[^0-9]/g, '')) : NaN;
-          var out = /\bout\b/.test(li.className) || !small;
+          var out = /\\bout\\b/.test(li.className) || !small;
           if (/time ran out/i.test(said)) said = '';
           return (clip(said) || '—') + '~' + (out ? -1 : (isFinite(others) ? others : -1));
         }).filter(Boolean).slice(0, 12).join('|');
