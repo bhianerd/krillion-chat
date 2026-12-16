@@ -92,7 +92,9 @@ final class AppModel: NSObject, ObservableObject {
 
     /// Called each time the app opens in a chat.
     func appOpened() {
-        if tester.needsName {
+        if tester.follow(chatName: name) {
+            logOpen(force: true)
+        } else if tester.needsName {
             askTesterName = true
         } else {
             logOpen(force: false)
@@ -102,7 +104,8 @@ final class AppModel: NSObject, ObservableObject {
     /// The answer to the "who's testing?" card (nil when skipped).
     func answerTester(_ name: String?) {
         tester.answer(name)
-        if let first = tester.name, self.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { self.name = first }
+        // The same name goes on your scores, so the send-time name question doesn't come up again.
+        if let first = tester.name, GameState.needsName(self.name) { self.name = String(first.prefix(20)) }
         askTesterName = false
         logOpen(force: true)
     }
@@ -200,6 +203,7 @@ final class AppModel: NSObject, ObservableObject {
                 return
             }
             UserDefaults.standard.set(name, forKey: "kc.name")
+            tester.follow(chatName: name)
         }
     }
 

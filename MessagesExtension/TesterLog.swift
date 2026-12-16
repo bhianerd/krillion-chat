@@ -45,6 +45,17 @@ struct TesterLog {
         defaults.set(true, forKey: Self.askedKey)
     }
 
+    /// One name for both: the log follows the name friends see on scores. Someone who already
+    /// set one never gets the "who's testing?" card, and a later rename updates the log too.
+    /// Returns true when this answered the card's question.
+    @discardableResult
+    func follow(chatName: String) -> Bool {
+        guard let n = Self.clean(chatName) else { return false }
+        let wasWaiting = needsName
+        if wasWaiting || name != n { answer(n) }
+        return wasWaiting
+    }
+
     static func clean(_ raw: String?) -> String? {
         let t = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : String(t.prefix(40))

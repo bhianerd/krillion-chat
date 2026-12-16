@@ -680,6 +680,8 @@ do {
     """)
     check(page.evaluateScript("posted.length + ' ' + posted[0].dlePick.split('\\n')[0] + ' ' + posted[0].url").toString() == "1 Worldle https://worldle.teuteuf.fr/", "the dles list reports the game tapped, not its own pages")
     check(page.exception == nil, "dles list script runs cleanly")
+}
+
 // Tester log: a first name, the build and the phone, once per session.
 do {
     let d = UserDefaults(suiteName: "kc.tests.tester")!
@@ -708,8 +710,21 @@ do {
     check(!skipper.needsName && skipper.name == nil, "skipping counts as answered, with no name")
     check(skipper.entryForOpen(version: "1.9.0", build: "20", device: "iPhone15,4", os: "26.6.1", debug: false, force: true)?.name == nil, "a skipper's rows have no name")
     check(TesterLogSink.endpoint.isEmpty || TesterLogSink.request(for: first!)?.value(forHTTPHeaderField: "Prefer") == "return=minimal", "the request asks for nothing back")
+    // One name for both: the tester log follows the name friends see.
+    let named = TesterLog(defaults: UserDefaults(suiteName: "kc.tests.tester3")!, now: { t })
+    named.defaults.removePersistentDomain(forName: "kc.tests.tester3")
+    check(named.follow(chatName: "Sam"), "someone who already has a name answers the card without seeing it")
+    check(!named.needsName && named.name == "Sam", "their tester name is that name")
+    check(!named.follow(chatName: "Samwise") && named.name == "Samwise", "renaming yourself updates the log")
+    check(!named.follow(chatName: "  ") && named.name == "Samwise", "clearing the name box doesn't wipe the log's name")
+    let fresh = TesterLog(defaults: UserDefaults(suiteName: "kc.tests.tester4")!, now: { t })
+    fresh.defaults.removePersistentDomain(forName: "kc.tests.tester4")
+    check(!fresh.follow(chatName: "") && fresh.needsName, "no name yet: the card still asks")
+    check(!skipper.follow(chatName: "") && skipper.follow(chatName: "Kim") == false && skipper.name == "Kim", "a skipper who names themselves later gets that name in the log")
     d.removePersistentDomain(forName: "kc.tests.tester")
     skipper.defaults.removePersistentDomain(forName: "kc.tests.tester2")
+    named.defaults.removePersistentDomain(forName: "kc.tests.tester3")
+    fresh.defaults.removePersistentDomain(forName: "kc.tests.tester4")
 }
 
 defaults.removePersistentDomain(forName: suite)

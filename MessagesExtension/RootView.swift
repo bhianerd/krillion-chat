@@ -896,7 +896,7 @@ struct TesterNameCard: View {
             VStack(spacing: expanded ? 12 : 7) {
                 Text("Who's testing? 👋")
                     .font(rounded(expanded ? 22 : 17, .heavy))
-                Text("Abs is testing Daily Doodle Club with friends. Add your first name so he knows who's on which version and phone.")
+                Text("Abs is testing Daily Doodle Club with friends. Add your first name so Abs knows who's on which version and phone. Friends see it on your scores too.")
                     .font(rounded(expanded ? 15 : 13))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
