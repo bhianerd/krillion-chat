@@ -1,12 +1,14 @@
 # Changelog
 
+## 1.10.1 (build 23)
+- Dles picks up more kinds of results: times ("1:23", "5m 21s", fastest wins), Strands hints, Quordle/Octordle totals, single strips of tries (Heardle, Guess The Game, Spotle), big point totals ("38,742/50,000"), "27/27 words", and Travle's "+2". Checked against share texts from 40 popular dles.
+
 ## 1.10.0 (build 22, after the tester log's build 21)
 - New, last in the list: Dles. It opens dles.aukspot.com, a list of 800+ free daily games. Pick any one and play it right in the chat.
 - Tap the game's own Share or Copy button and the score is picked up like the other games: "4/6" and "X/6" count as guesses (fewer wins, X is a miss), points count as points (more wins), and a grid with no number counts its rows as tries. Didn't catch it? Enter score asks whether it's guesses or points.
 - The bubble names the game ("NYT Wordle #1642", "Worldle · Dec 16"). Friends who tap it go straight into the same game; friends without the app get a link to it.
 - Same as the other games: who has played so far, scores hidden until everyone's in, a winner, missed-the-day zeros, the weekly club leaderboard and all-time wins (dle wins show as 🧩). Wordle and Worldle on the same day are two separate games.
 - The grid button next to the game's name goes back to the list to pick another.
-- Also read: times ("1:23", "5m 21s", fastest wins), Strands hints, Quordle/Octordle totals, single strips of tries (Heardle, Guess The Game, Spotle), big point totals ("38,742/50,000"), "27/27 words", and Travle's "+2". Checked against share texts from 40 popular dles.
 
 ## 1.9.0 (build 20)
 - See who has played so far: a strip over every game lists everyone in the chat who's already in today (names only, scores stay hidden until the end), and how many are still to go.
