@@ -145,7 +145,7 @@ struct IconGen {
                             Spacer()
                         }
                         ForEach(Array(g.ranked.enumerated()), id: \.element.id) { i, p in
-                            PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a")
+                            PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a", viewer: "a")
                         }
                         Spacer(minLength: 0)
                     }
@@ -181,7 +181,7 @@ struct IconGen {
                         Spacer()
                     }
                     ForEach(Array(g.ranked.enumerated()), id: \.element.id) { i, p in
-                        PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a")
+                        PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a", viewer: "a")
                     }
                     Spacer(minLength: 0)
                 }
@@ -267,7 +267,7 @@ struct IconGen {
                     Spacer()
                 }
                 ForEach(Array(state.ranked.enumerated()), id: \.element.id) { i, p in
-                    PlayerScoreRow(game: state, player: p, index: i, done: done, isWinner: winners.contains(p.id), isYou: p.id == "a")
+                    PlayerScoreRow(game: state, player: p, index: i, done: done, isWinner: winners.contains(p.id), isYou: p.id == "a", viewer: "a")
                 }
                 ForEach(0..<waiting, id: \.self) { _ in
                     HStack { Text("💬  waiting…").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Palette.softInk); Spacer() }
