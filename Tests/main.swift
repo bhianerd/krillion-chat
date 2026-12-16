@@ -130,6 +130,13 @@ check(kabloom("Kabloom #46 · 5 of 8 · kabloom.io") == "#46 5/8 -", "Kabloom pi
 check(kabloom("Kabloom #40 · 5 out of 7") == "#40 5/7 -" && kabloom("Kabloom #50 · 10/12") == "#50 10/12 -", "any number of questions up to 12")
 check(kabloom("Kabloom #46 🌋\n🟩🟩💥⬛⬛⬛⬛⬛") == "#46 2/8 🟩🟩💥⬛⬛⬛⬛⬛", "squares alone; a miss isn't a point")
 check(kabloom("Kabloom 12/10/2026") == "nil" && kabloom("Add me on Kabloom!") == "nil" && kabloom("5/8") == "nil", "other text isn't a score")
+// Dec 16: Kabloom's new text share, with 🔥 for an answer that burned one a later question needed.
+check(kabloom("Kabloom #52 🌋 7/8\n🟩🟩🟩🟩🟩🟩🔥💥\nBurned my answer at Q7. Needed it at Q8.\nBeat my climb 👉 https://kabloom.io/#beat=52-7") == "#52 7/8 🟩🟩🟩🟩🟩🟩🔥💥", "Kabloom's text share with a burned answer")
+check(kabloom("Kabloom #52 🌋\n🟩🔥🟩💥") == "#52 3/4 🟩🔥🟩💥", "a burned answer still counts as right")
+// Kabloom guesses: what you said and how many others said it; -1 is where the climb ended.
+let kg = Guesses.decode("Ring~12667|Star~-1|—~-1")
+check(kg.map { Guesses.label($0, game: .kabloom) } == ["Ring, 12,667 others said it", "Star, out", "time ran out"], "Kabloom guesses read out")
+check(Guesses.short(12667) == "12.7k" && Guesses.short(940) == "940" && Guesses.short(8000) == "8k", "short counts for the chips")
 check(Game.kabloom.format(6, outOf: 8) == "6/8" && Game.kabloom.format(6) == "6 right", "Kabloom score shown with its total")
 let older = try! JSONDecoder().decode(GameState.Player.self, from: Data(#"{"id":"a","name":"A","score":5}"#.utf8))
 check(older.outOf == nil && older.stamps == nil, "players from older versions still open")
@@ -376,6 +383,13 @@ do {
     check(back.missingGuesses.isEmpty, "nothing flagged when everyone's answers came through")
     var none = k; for i in none.players.indices { none.players[i].guesses = nil }
     check(none.missingGuesses.isEmpty, "no note when nobody's guesses were read (e.g. Kabloom)")
+    // Kabloom answers come through now too, so a friend on an older app gets the same note.
+    var kb = GameState(game: .kabloom, day: "#52", players: [
+        .init(id: "me", name: "Abs", score: 7, marks: "🟩🟩🟩🟩🟩🟩🔥💥", guesses: "Ring~12667|—~-1", outOf: 8),
+        .init(id: "sam", name: "Sam", score: 5, marks: "🟩🟩🟩🟩🟩💥", outOf: 8)])
+    check(kb.missingGuesses.map(\.id) == ["sam"], "Kabloom flags a friend whose answers didn't come")
+    kb.players[1].guesses = "Glove~8061|—~-1"
+    check(kb.missingGuesses.isEmpty && kb.canSeeGuesses("me") && !kb.canSeeGuesses("kim"), "Kabloom guesses only for players who've played")
 }
 
 // Dec 13: whoever doesn't play before the day is over places last, as a 0, and the game still counts.

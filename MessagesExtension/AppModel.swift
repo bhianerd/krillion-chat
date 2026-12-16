@@ -426,6 +426,9 @@ final class AppModel: NSObject, ObservableObject {
         case .krillion:
             debugGuesses = debugFriend ? "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30"
                                        : "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100"
+        case .kabloom:
+            debugGuesses = debugFriend ? "Glove~8061|Buzz~10577|Terms and conditio~16721|Muffin~7396|—~-1"
+                                       : "Ring~12667|Beep~7642|Cookie~15893|Chocolate brownie~15439|Christmas tree~11778|Shield~8869|Star~7256|—~-1"
         default:
             debugGuesses = nil
         }

@@ -287,7 +287,8 @@ struct Capture: Equatable {
 }
 
 /// A compact list of guesses: "Tokyo~120|Lima~2300" (MapTap: place, km off) or
-/// "dolphin~10|Mars~40" (Krillion: answer, points).
+/// "dolphin~10|Mars~40" (Krillion: answer, points) or "Ring~12667|—~-1" (Kabloom: answer, how many
+/// others said it; -1 is the question the climb ended on, "—" when time ran out).
 enum Guesses {
     static let maxLength = 200
 
@@ -312,6 +313,13 @@ enum Guesses {
         }
     }
 
+    /// "12.7k", "940": how many others said a Kabloom answer, short enough for a chip.
+    static func short(_ n: Int) -> String {
+        guard n >= 1000 else { return "\(n)" }
+        let k = (Double(n) / 100).rounded() / 10
+        return (k == k.rounded() ? "\(Int(k))" : "\(k)") + "k"
+    }
+
     /// The same guesses without the wrong tries, for when a bubble's link gets too long.
     static func withoutTries(_ s: String) -> String {
         s.split(separator: "|").map { $0.split(separator: "~").prefix(2).joined(separator: "~") }.joined(separator: "|")
@@ -326,6 +334,9 @@ enum Guesses {
             if n == 0 { return g.place == "—" ? "\(tried)missed" : "\(tried)\(g.place), missed" }
             return "\(tried)\(g.place) · +\(n)"
         case .contexto: return n == 0 ? "\(g.place), found it" : "\(g.place), number \(n + 1)"
+        case .kabloom:
+            if n < 0 { return g.place == "—" ? "time ran out" : "\(g.place), out" }
+            return "\(g.place), \(n.formatted()) others said it"
         case .popquiz: return g.place == "pass" ? "hall pass" : "\(g.place), \(n == 1 ? "right" : "wrong")"
         default: return n == 0 ? "\(g.place) · spot on" : "\(g.place) · \(n.formatted()) km"
         }
@@ -422,7 +433,7 @@ struct GameState: Codable, Equatable {
     /// (it has its emoji) but no answers came with it. Almost always a friend on an older app:
     /// before 1.3 (build 9) Krillion answers couldn't be read. A typed-in score has no emoji, so it isn't listed.
     var missingGuesses: [Player] {
-        guard game != .kabloom, players.contains(where: { $0.guesses != nil }) else { return [] }
+        guard players.contains(where: { $0.guesses != nil }) else { return [] }
         return players.filter { $0.guesses == nil && !($0.marks ?? "").isEmpty }
     }
 
@@ -548,14 +559,15 @@ enum ShareParser {
                        rounds: ok ? rounds : nil, marks: ok && !marks.isEmpty ? marks : nil)
     }
 
-    /// Kabloom's own shares: "Kabloom #46 · 6/8" over rows like 🟩🟩💥⬛ (💥 is the miss that ended that try),
+    /// Kabloom's own shares: "Kabloom #46 · 6/8" over rows like 🟩🟩💥⬛ (💥 is the miss that ended that try,
+    /// 🔥 a right answer that "burned" one a later question needed),
     /// or "Kabloom #46 · 5 of 8 · kabloom.io". The number of questions changes, so any up to 12 is fine.
     /// The text has to mention Kabloom so other games' shares never count.
     static func kabloom(_ text: String) -> Capture? {
         guard text.range(of: "kabloom", options: .caseInsensitive) != nil else { return nil }
         let number = firstInt(text, #"#\s?(\d{1,5})"#)
         let day = number.map { "#\($0)" } ?? isoDate(in: text)
-        let good: Set<Character> = ["✅", "🟩"], bad: Set<Character> = ["❌", "🟥", "💥", "⬛", "⬜"]
+        let good: Set<Character> = ["✅", "🟩", "🔥"], bad: Set<Character> = ["❌", "🟥", "💥", "⬛", "⬜"]
         // Each try is a line of marks; the best one counts.
         let rows: [String] = text.split(whereSeparator: \.isNewline).map { line in
             String(line.filter { good.contains($0) || bad.contains($0) })

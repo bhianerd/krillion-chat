@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (planned for build 24)
+- Kabloom guesses: when you tap Share on Kabloom's results, the app also reads your answer to each question and how many others gave it. They show on the scores screen next to each round's emoji ("Ring · 12.7k", "time ran out"), only to friends who have played, like Krillion and MapTap answers.
+- Kabloom's new text share ("🟩🟩🔥💥…") now shows its emoji row; 🔥 (an answer a later question needed) counts as right.
+- A friend whose Kabloom answers didn't come through (an older app) gets the same "Guesses didn't come through" note as the other games.
+
 ## 1.10.1 (build 23)
 - Dles picks up more kinds of results: times ("1:23", "5m 21s", fastest wins), Strands hints, Quordle/Octordle totals, single strips of tries (Heardle, Guess The Game, Spotle), big point totals ("38,742/50,000"), "27/27 words", and Travle's "+2". Checked against share texts from 40 popular dles.
 
