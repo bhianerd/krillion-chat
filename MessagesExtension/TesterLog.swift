@@ -1,8 +1,11 @@
+#if TESTER_LOG
 import Foundation
 
+/// TestFlight builds only: App Store builds don't define TESTER_LOG, so none of this is in them.
 /// Who's testing which build: on each open the app notes a first name, the app's version and
 /// build, the phone model and the iOS version, so Abs can match TestFlight's anonymous testers
-/// to friends. Nothing else is recorded (no contacts, location, chats or scores).
+/// to friends. Nothing else is recorded (no contacts, location, chats or scores), and nothing at
+/// all is sent until someone taps Save on the card. Skip sends nothing, then or later.
 struct TesterLog {
     /// One row in the log.
     struct Entry: Codable, Equatable {
@@ -39,21 +42,17 @@ struct TesterLog {
 
     var name: String? { Self.clean(defaults.string(forKey: Self.nameKey)) }
 
-    /// Saves the answer to the name question. Skipping (nil or blank) still counts as answered.
+    /// Saves the answer to the name question. Skipping (nil or blank) counts as answered, and as a no.
     func answer(_ raw: String?) {
         defaults.set(Self.clean(raw), forKey: Self.nameKey)
         defaults.set(true, forKey: Self.askedKey)
     }
 
-    /// One name for both: the log follows the name friends see on scores. Someone who already
-    /// set one never gets the "who's testing?" card, and a later rename updates the log too.
-    /// Returns true when this answered the card's question.
-    @discardableResult
-    func follow(chatName: String) -> Bool {
-        guard let n = Self.clean(chatName) else { return false }
-        let wasWaiting = needsName
-        if wasWaiting || name != n { answer(n) }
-        return wasWaiting
+    /// One name for both: once someone has said yes, renaming themselves updates the log too.
+    /// Having a name on scores is not a yes: they still see the card, and a skip stays a skip.
+    func follow(chatName: String) {
+        guard name != nil, let n = Self.clean(chatName) else { return }
+        answer(n)
     }
 
     static func clean(_ raw: String?) -> String? {
@@ -61,11 +60,11 @@ struct TesterLog {
         return t.isEmpty ? nil : String(t.prefix(40))
     }
 
-    /// The row to send for an app open, or nil when the name question is still waiting or the
+    /// The row to send for an app open, or nil when the name question is waiting or was skipped, or the
     /// last row was sent less than `sessionGap` ago from this same build (same session).
     /// `force` sends right after the name question is answered.
     func entryForOpen(version: String, build: String, device: String, os: String, debug: Bool, force: Bool = false) -> Entry? {
-        if needsName { return nil }
+        guard !needsName, let name else { return nil }
         let t = now()
         if !force, let last = defaults.dictionary(forKey: Self.lastKey),
            last["build"] as? String == build, let at = last["at"] as? Double,
@@ -127,3 +126,4 @@ enum TesterLogSink {
         }.resume()
     }
 }
+#endif

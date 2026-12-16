@@ -51,7 +51,9 @@ final class MessagesViewController: MSMessagesAppViewController {
         super.willBecomeActive(with: conversation)
         model.presentationStyle = presentationStyle
         load(conversation, message: conversation.selectedMessage)
+        #if TESTER_LOG
         model.appOpened()
+        #endif
     }
 
     /// A bubble arrived while the app was open: remember who has played, so a game started here joins it.

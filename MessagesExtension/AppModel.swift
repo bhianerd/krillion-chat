@@ -84,28 +84,28 @@ final class AppModel: NSObject, ObservableObject {
     @Published var maptapName: String = UserDefaults.standard.string(forKey: "kc.maptapName") ?? "" {
         didSet { UserDefaults.standard.set(maptapName, forKey: "kc.maptapName") }
     }
-    // MARK: Tester log
+    // MARK: Tester log (TestFlight builds only)
 
-    let tester = TesterLog(defaults: .standard)
-    /// Show the one-time "who's testing?" card.
+    /// Show the one-time "who's testing?" card. Always false in App Store builds.
     @Published var askTesterName = false
+
+    #if TESTER_LOG
+    let tester = TesterLog(defaults: .standard)
 
     /// Called each time the app opens in a chat.
     func appOpened() {
-        if tester.follow(chatName: name) {
-            logOpen(force: true)
-        } else if tester.needsName {
+        if tester.needsName {
             askTesterName = true
         } else {
             logOpen(force: false)
         }
     }
 
-    /// The answer to the "who's testing?" card (nil when skipped).
+    /// The answer to the "who's testing?" card (nil when skipped: nothing is sent).
     func answerTester(_ name: String?) {
         tester.answer(name)
         // The same name goes on your scores, so the send-time name question doesn't come up again.
-        if let first = tester.name, GameState.needsName(self.name) { self.name = String(first.prefix(20)) }
+        if let first = tester.name { self.name = String(first.prefix(20)) }
         askTesterName = false
         logOpen(force: true)
     }
@@ -123,6 +123,7 @@ final class AppModel: NSObject, ObservableObject {
             testLog.notice("tester log sent build=\(entry.build, privacy: .public) device=\(entry.device_model, privacy: .public) status=\(status.map(String.init) ?? "off", privacy: .public)")
         }
     }
+    #endif
 
     /// A sign-in window MapTap opened (Sign in with Apple / Google), shown over the game.
     @Published var popup: WKWebView?
@@ -203,7 +204,9 @@ final class AppModel: NSObject, ObservableObject {
                 return
             }
             UserDefaults.standard.set(name, forKey: "kc.name")
+            #if TESTER_LOG
             tester.follow(chatName: name)
+            #endif
         }
     }
 

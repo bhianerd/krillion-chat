@@ -40,7 +40,9 @@ struct RootView: View {
                 VersusScreen(model: model)
             }
             if model.askTesterName {
+                #if TESTER_LOG
                 TesterNameCard(model: model)
+                #endif
             } else if let stamp = model.newStamps.first {
                 Moment { model.newStamps.removeFirst() } content: { landed in
                     StampUnlock(stamp: stamp, landed: landed, size: model.presentationStyle == .expanded ? 140 : 90)
@@ -880,7 +882,8 @@ struct PillStyle: ButtonStyle {
 
 /// Cards squish a little when pressed.
 
-// MARK: - Who's testing? (asked once)
+#if TESTER_LOG
+// MARK: - Who's testing? (asked once, TestFlight builds only)
 
 /// Asks for a first name once, so Abs can tell which friend is on which TestFlight build and phone.
 struct TesterNameCard: View {
@@ -896,7 +899,7 @@ struct TesterNameCard: View {
             VStack(spacing: expanded ? 12 : 7) {
                 Text("Who's testing? 👋")
                     .font(rounded(expanded ? 22 : 17, .heavy))
-                Text("Abs is testing Daily Doodle Club with friends. Add your first name so Abs knows who's on which version and phone. Friends see it on your scores too.")
+                Text("Abs is testing Daily Doodle Club with friends. Save your first name so Abs knows who's on which version and phone. Friends see it on your scores too.")
                     .font(rounded(expanded ? 15 : 13))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -911,7 +914,7 @@ struct TesterNameCard: View {
                     .padding(.vertical, expanded ? 8 : 5).padding(.horizontal, 12)
                     .background(DoodleCard(fill: .white, seed: 5, corner: 14))
                     .accessibilityIdentifier("testerName")
-                Text("Each time the app opens, it notes your name, the app version, your phone model and iOS version. Nothing else.")
+                Text("If you save, each time the app opens it sends Abs your name, the app version, your phone model, iOS version and a random ID for this install. Skip sends nothing.")
                         .font(rounded(expanded ? 12 : 11, .regular))
                         .foregroundStyle(Palette.ink.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -936,3 +939,4 @@ struct TesterNameCard: View {
         }
     }
 }
+#endif

@@ -4,8 +4,9 @@
 - Kabloom guesses: when you tap Share on Kabloom's results, the app also reads your answer to each question and how many others gave it. They show on the scores screen next to each round's emoji ("Ring · 12.7k", "time ran out"), only to friends who have played, like Krillion and MapTap answers.
 - Kabloom's new text share ("🟩🟩🔥💥…") now shows its emoji row; 🔥 (an answer a later question needed) counts as right.
 - A friend whose Kabloom answers didn't come through (an older app) gets the same "Guesses didn't come through" note as the other games.
-- New: the first time you open this version, the app asks for your first name, so Abs can see who's testing which version on which phone. It's the same name friends see on your scores, so if you've already set one you won't be asked. You can skip it.
-- From then on, each time the app opens it notes your name, the app version, your phone model and iOS version. Nothing else: no contacts, location, chats or scores. Change your name in the Your name box and the log follows.
+- New, TestFlight builds only: the first time you open this version, a card asks who's testing, so Abs can see which version is on which phone. If you've already set a name it's filled in for you. It's the same name friends see on your scores.
+- If you tap Save, each time the app opens it sends Abs your name, the app version, your phone model, your iOS version and a random ID for this install. No contacts, location, chats or scores. Change your name in the Your name box and the log follows.
+- If you tap Skip, nothing is sent, then or later.
 
 ## 1.10.1 (build 23)
 - Dles picks up more kinds of results: times ("1:23", "5m 21s", fastest wins), Strands hints, Quordle/Octordle totals, single strips of tries (Heardle, Guess The Game, Spotle), big point totals ("38,742/50,000"), "27/27 words", and Travle's "+2". Checked against share texts from 40 popular dles.
