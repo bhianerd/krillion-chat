@@ -522,5 +522,92 @@ do {
     check(GameState.needsName("") && GameState.needsName("   ") && !GameState.needsName("Abs"), "asks for a name only when none is set")
 }
 
+// Dec 16: Dles, any of the daily games on dles.aukspot.com, scored from whatever the game shares.
+do {
+    let wordle = Dle(url: URL(string: "https://www.nytimes.com/games/wordle/index.html")!, name: "NYT Wordle")
+    let worldle = Dle(url: URL(string: "https://worldle.teuteuf.fr/")!, name: "Worldle\nGuess the country from its shape")
+    func dle(_ s: String, _ d: Dle = wordle) -> String {
+        ShareParser.dle(s, dle: d).map { "\($0.day ?? "-") \($0.score) \($0.format()) \($0.marks ?? "-")" } ?? "nil"
+    }
+    check(dle("Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩") == "#1642 4 4/6 🟨🟨🟨🟩", "Wordle: guesses out of 6, puzzle number before it")
+    check(dle("Wordle 1,642 X/6*\n\n⬛⬛⬛⬛⬛") == "#1642 7 X/6 ⬛", "Wordle miss is X, ranked after 6")
+    check(ShareParser.dle("Wordle 1,642 X/6", dle: wordle).map { $0.dle!.isMiss($0.score) } == true, "X counts as a miss")
+    check(dle("#Worldle #1234 (16.12.2026) 3/6 (100%)\n🟩🟩🟩🟩🟨⬅️\n🟩🟩🟩🟩🟩🎉", worldle) == "#1234 3 3/6 🟨🟩", "Worldle: a date with dots isn't the score")
+    check(dle("Flagle 12/16/2026 2/6") == "- 2 2/6 -", "a date with slashes isn't the score")
+    check(dle("Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟦🟪🟦🟦\n🟦🟦🟦🟦\n🟩🟩🟩🟩\n🟪🟪🟪🟪") == "#567 5 5 tries 🟨⬛🟦🟩🟪", "no number: one row per try")
+    check(dle("I scored 1,250 points on TimeGuessr #88") == "#88 1250 1,250 -", "points: more is better")
+    check(dle("Daily trivia #12: 8/10 correct!") == "#12 8 8/10 -", "right answers out of 10: more is better")
+    check(dle("Semantle #1400 ✅ got it in 57 guesses") == "#1400 57 57 tries -", "got it in N guesses")
+    check(dle("Check out this fun game!") == "nil" && dle("") == "nil", "other text isn't a score")
+    // The club's own games use their own readers, even when picked from dles.
+    let framedDle = Dle(url: URL(string: "https://framed.wtf/")!)
+    check(dle("Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf", framedDle) == "#1735 3 3/6 🟥🟥🟩⬛⬛⬛", "Framed from dles reads like Framed")
+
+    check(Dle.guessName(URL(string: "https://www.nytimes.com/games/wordle/index.html")!) == "Wordle"
+          && Dle.guessName(URL(string: "https://worldle.teuteuf.fr/")!) == "Worldle"
+          && Dle.guessName(URL(string: "https://jackli.gg/chessle")!) == "Chessle", "a name from the link when there's no link text")
+    check(worldle.n == "Worldle", "link text keeps just its first line")
+    check(Dle(url: URL(string: "https://nytimes.com/games/wordle/?ref=x#top")!).id == wordle.id, "same game whatever the page address")
+    check(wordle.sameSite(URL(string: "https://www.nytimes.com/games/wordle/stats")!) && !wordle.sameSite(URL(string: "https://worldle.teuteuf.fr")!), "same site")
+    check(Dle.isDirectory(Dle.directory) && !Dle.isDirectory(URL(string: "https://estimate-me.aukspot.com")!), "the list isn't a game")
+    check(Game.playable.last == .dles && Game.dles.unlockDays == 0 && !Game.dles.isComingSoon, "Dles is open from the start, last in the list")
+
+    // Ranking: fewer guesses wins; a miss never wins.
+    var w = wordle; w.lo = true; w.m = 6
+    var g = GameState(game: .dles, day: "#1642", players: [p("abs", 4), p("sam", 3), p("kim", 7)], dle: w)
+    check(g.ranked.map(\.id) == ["sam", "abs", "kim"] && g.winnerLine == "sam wins NYT Wordle #1642", "fewer guesses wins")
+    check(g.format(7) == "X/6" && g.format(3) == "3/6" && !g.higherIsBetter, "Wordle scores read as guesses")
+    g.players = [p("abs", 7), p("sam", 7)]
+    check(g.winners.isEmpty, "nobody wins when everyone missed")
+    var pts = worldle; pts.lo = false
+    check(GameState(game: .dles, day: "2026-12-16", players: [p("abs", 300), p("sam", 900)], dle: pts).ranked.first?.id == "sam", "points: more wins")
+    check(GameState(game: .dles, day: "2026-12-16", dle: worldle).title == "Worldle · Dec 16", "a dated dle is titled by its name")
+
+    // Two dles on the same day are two games; the same dle is one game, whatever page it was on.
+    let t = ISO8601DateFormatter().date(from: "2026-12-16T17:00:00Z")!
+    let dl = GameLog(chatKey: "dles", defaults: defaults, now: { t })
+    let a = dl.record(p("abs", 4), game: .dles, day: "#1642", opened: nil, dle: w)
+    let b = dl.record(p("abs", 3), game: .dles, day: nil, opened: nil, dle: worldle)
+    check(a.players.count == 1 && b.players.count == 1 && !a.sameGame(as: b), "Wordle and Worldle stay apart")
+    check(dl.playedToday(.dles, by: "abs", dle: w)?.title == "NYT Wordle #1642" && dl.playedToday(.dles, by: "abs", dle: worldle)?.day == "2026-12-16", "played today is per dle")
+    check(dl.playedToday(.dles, by: "abs") == nil && dl.playedToday(.krillion, by: "abs") == nil, "no dle named, nothing played")
+    let samWordle = Dle(url: URL(string: "https://nytimes.com/games/wordle/")!, name: "Wordle")
+    let joined = dl.merge(GameState(game: .dles, day: "#1642", players: [p("sam", 3)], dle: samWordle))
+    check(joined.players.map(\.id) == ["abs", "sam"] && joined.dle?.lo == true, "a friend's Wordle joins yours and keeps how it scores")
+    check(dl.today(.dles, dle: samWordle)?.players.count == 2, "who has played so far, for this dle")
+
+    // The bubble carries the dle and opens it for friends without the app.
+    let link = GameLink.url(for: joined)
+    check(link.host == "www.nytimes.com" && GameLink.state(from: link)?.dle?.id == wordle.id, "the bubble's link is the dle itself")
+    let oldBubble = GameState(game: .krillion, day: "#150")
+    check(GameLink.state(from: GameLink.url(for: oldBubble))?.dle == nil && oldBubble.sameGame(as: GameState(game: .krillion, day: "#150")), "other games' bubbles are unchanged")
+
+    // The leaderboard counts each dle game once, under its own name.
+    var club = Club(w: "2026-12-14")
+    club.add(Club.Result(state: joined))
+    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: [p("abs", 2), p("sam", 5)], dle: { var x = worldle; x.lo = true; return x }())))
+    check(club.results.count == 2 && club.results.map(\.day) == ["NYT Wordle #1642", "Worldle #1642"], "Wordle and Worldle are two games on the board")
+    check(club.standings.first { $0.name == "sam" }?.winsByGame[.dles] == 1 && club.standings.first { $0.name == "abs" }?.wins == 1, "dle wins count on the leaderboard")
+}
+
+// The dles list tells us the name of the game tapped.
+do {
+    let page = JSContext()!
+    page.evaluateScript("""
+      var posted = [], handler = null;
+      var location = { hostname: 'dles.aukspot.com' };
+      var document = { addEventListener: function (t, f) { if (t === 'click') handler = f; } };
+      var window = { webkit: { messageHandlers: { shared: { postMessage: function (m) { posted.push(m); } } } } };
+    """)
+    page.evaluateScript(DlesScript.source)
+    page.evaluateScript("""
+      var link = { href: 'https://worldle.teuteuf.fr/', hostname: 'worldle.teuteuf.fr', innerText: 'Worldle\\nGuess the country', getAttribute: function () { return null; } };
+      handler({ target: { closest: function () { return link; } } });
+      handler({ target: { closest: function () { return { href: 'https://dles.aukspot.com/category/words', hostname: 'dles.aukspot.com', getAttribute: function () { return null; } }; } } });
+    """)
+    check(page.evaluateScript("posted.length + ' ' + posted[0].dlePick.split('\\n')[0] + ' ' + posted[0].url").toString() == "1 Worldle https://worldle.teuteuf.fr/", "the dles list reports the game tapped, not its own pages")
+    check(page.exception == nil, "dles list script runs cleanly")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

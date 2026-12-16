@@ -33,8 +33,8 @@ enum ScoreCard {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(spacing: 6) {
                         Mascot(game: state.game, size: 170)
-                        Text(state.game.name).font(font(30, .heavy))
-                        Text(state.title.replacingOccurrences(of: state.game.name, with: "").trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
+                        Text(state.name).font(font(30, .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(state.title.replacingOccurrences(of: state.name, with: "").trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
                             .font(font(22, .bold)).foregroundStyle(Palette.softInk)
                     }
                     .frame(width: 190)
@@ -62,7 +62,7 @@ enum ScoreCard {
                                     }
                                 }
                                 Spacer(minLength: 6)
-                                Text(done ? state.game.format(player.score, outOf: player.outOf) : "• • •")
+                                Text(done ? state.format(player.score, outOf: player.outOf) : "• • •")
                                     .foregroundStyle(done ? Palette.ink : Palette.softInk)
                             }
                             .font(font(26, .heavy))
@@ -75,7 +75,7 @@ enum ScoreCard {
                                 Text("\(rows.count + i + 1)").foregroundStyle(Palette.softInk).frame(width: 32)
                                 Text(name).lineLimit(1).foregroundStyle(Palette.softInk)
                                 Spacer(minLength: 6)
-                                Text(state.game.higherIsBetter ? "0" : "—").foregroundStyle(Palette.softInk)
+                                Text(state.higherIsBetter ? "0" : "—").foregroundStyle(Palette.softInk)
                             }
                             .font(font(24, .bold))
                             .padding(.horizontal, 14).padding(.vertical, 9)
@@ -205,7 +205,7 @@ struct PlayerScoreRow: View {
                 }
             }
             Spacer()
-            Text(game.game.format(player.score, outOf: player.outOf)).font(rounded(17, .heavy))
+            Text(game.format(player.score, outOf: player.outOf)).font(rounded(17, .heavy))
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))
@@ -228,7 +228,7 @@ struct MissedRow: View {
                     .foregroundStyle(Palette.softInk)
             }
             Spacer()
-            Text(game.game.higherIsBetter ? "0" : "—").font(.system(size: 17, weight: .heavy, design: .rounded))
+            Text(game.higherIsBetter ? "0" : "—").font(.system(size: 17, weight: .heavy, design: .rounded))
                 .foregroundStyle(Palette.softInk)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)

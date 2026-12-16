@@ -39,7 +39,7 @@ struct Club: Codable, Equatable {
         /// Whoever missed the day counts as having played it, with a 0: no win, one more game played.
         init(state: GameState, missed: [String] = []) {
             let names = state.players.map(\.name)
-            self.init(game: state.game, day: state.day, winners: state.winners.map(\.name),
+            self.init(game: state.game, day: state.boardDay, winners: state.winners.map(\.name),
                       players: names + missed.filter { !names.contains($0) })
         }
     }

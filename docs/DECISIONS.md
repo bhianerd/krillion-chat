@@ -226,3 +226,11 @@ Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand 
 - Debug builds give each seat (me/Sam/Kim) its own game log, so one simulator behaves like separate phones.
 - Guesses show to anyone who has played (Abs, Dec 15), not only once everyone has. Safe because the scores screen only opens for someone who has played; the bubble, which everyone sees, still hides scores and guesses until the end.
 - Names (Abs, Dec 15): ask for a name right before the first score goes out, not at install, so it only appears for people who play. A bubble's name for a player replaces the saved one unless it is the unset default "Player", so a rename spreads as friends open newer bubbles and an old bubble can't put "Player" back.
+
+## Dles (1.10.0, build 22)
+- One `Game` case, `.dles`, plus a `Dle` (name, address, which way it scores) carried in the bubble. `sameGame`, the game log, the club board (`boardDay`, "Worldle #1234") and stamps all key on the dle too, so two dles on one day never merge. Old bubbles have no dle and are unchanged.
+- Which game: the dles list page posts the name of the link tapped (`DlesScript`); the address it leads to is the game. Redirects keep the name; going back to the list puts the game down. No copy of the dles list is bundled (the dles repo is GPL-3), so a link with no text is named from its address.
+- Scores: one best-effort reader for any share (`ShareParser.dle`). "n/m" with m up to 8 (or "X/m", or the word guesses/tries) is guesses, fewer wins, X is a miss; "n/m" with points words, a row per question, or m over 8 is right answers; "N points" is points; "in N guesses" is guesses; a grid alone counts its rows. The puzzle number is "#N" or the number just before "n/m" ("Wordle 1,642 4/6"); otherwise the day is the date. Krillion, MapTap, Kabloom, Globle, Framed and Contexto picked from dles use their own readers.
+- Any page stays in the app while in Dles (nothing is sent to Safari), since every game lives on its own site.
+- App Store: these are 800+ third-party games without their creators' OK (guideline 5.2). Fine for TestFlight; hide `.dles` with `Game.comingSoon` before an App Store build, or ask about it first.
+

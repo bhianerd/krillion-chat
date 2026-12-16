@@ -27,6 +27,24 @@ final class AppModel: NSObject, ObservableObject {
     @Published var comingSoon: Game?
     /// The game being played right now (the site loaded in the web view).
     @Published var current: Game = .krillion
+    /// Dles: the game picked from the list, once one is open (nil while choosing).
+    @Published var dle: Dle?
+    /// The name of the link just tapped on the dles list, for the game it opens.
+    private var pendingDle: (name: String, url: URL)?
+    private var dlePickedAt: Date?
+
+    /// "Worldle" while playing it from the dles list, otherwise the game's own name.
+    var playingName: String { current == .dles ? dle?.n ?? Game.dles.name : current.name }
+    var playingHost: String { current == .dles ? dle?.host ?? Dle.directoryHost : current.host }
+    /// Where the game opens: for dles, the picked game (or the list).
+    var playingURL: URL { versusMode ? versusURL : current == .dles ? dle?.url ?? Dle.directory : current.home }
+
+    /// Back to the dles list to pick another game.
+    func pickAnotherDle() {
+        dle = nil
+        captured = nil
+        reload()
+    }
     /// This device's id in the current chat, and how many people are in it (including you).
     @Published var deviceID = ""
     @Published var chatSize = 2
@@ -214,12 +232,18 @@ final class AppModel: NSObject, ObservableObject {
 
     /// Today's game in this chat with whoever has played it so far: the tapped bubble, or what this device has seen.
     func soFar(_ game: Game) -> GameState? {
-        if let tapped = self.game, tapped.game == game, !tapped.players.isEmpty { return tapped }
-        return gameLog?.today(game)
+        // Dles: only once a game is picked, and only that one.
+        if game == .dles && dle == nil { return nil }
+        let dle = game == .dles ? self.dle : nil
+        if let tapped = self.game, tapped.game == game, tapped.dle?.id == dle?.id, !tapped.players.isEmpty { return tapped }
+        return gameLog?.today(game, dle: dle)
     }
 
-    /// Today's game, if you've already played it in this chat.
-    func playedToday(_ game: Game) -> GameState? { gameLog?.playedToday(game, by: localID) }
+    /// Today's game, if you've already played it in this chat. For dles, the one being played.
+    func playedToday(_ game: Game) -> GameState? {
+        if game == .dles && dle == nil { return nil }
+        return gameLog?.playedToday(game, by: localID, dle: game == .dles ? dle : nil)
+    }
 
     func openToday(_ state: GameState) {
         showGame(state)
@@ -240,6 +264,25 @@ final class AppModel: NSObject, ObservableObject {
             requestStyle(.expanded)
             return
         }
+        if game == .dles {
+            // A friend's dle bubble opens their game straight away; otherwise pick one from the list
+            // (or carry on with the one that's open).
+            // The web view still has the list or the picked game open (not another game's site).
+            let onPage = { (d: Dle?) in self.webView.url.map { d?.sameSite($0) ?? Dle.isDirectory($0) } ?? false }
+            let wasDles = current == .dles && !wasVersus && (onPage(nil) || onPage(dle))
+            current = game
+            screen = .playing
+            if let tapped = self.game, tapped.game == .dles, let theirs = tapped.dle, theirs.id != dle?.id || !onPage(theirs) || wasVersus {
+                dle = theirs
+                captured = nil
+                reload()
+            } else if !wasDles || loadFailed || loadStalled {
+                if !wasDles { dle = nil; captured = nil }
+                reload()
+            }
+            requestStyle(.expanded)
+            return
+        }
         current = game
         screen = .playing
         if webView.url.map(game.isOwn) != true || wasVersus || loadFailed || loadStalled { reload() }
@@ -256,7 +299,7 @@ final class AppModel: NSObject, ObservableObject {
             let safe = await TrackerBlock.start(in: webView)
             guard !Task.isCancelled else { return }
             guard safe else { loadFailed = true; return }
-            webView.load(URLRequest(url: versusMode ? versusURL : current.home))
+            webView.load(URLRequest(url: playingURL))
         }
     }
     private var pageLoad: Task<Void, Never>?
@@ -281,7 +324,7 @@ final class AppModel: NSObject, ObservableObject {
         watchdog?.cancel()
     }
 
-    func openInSafari() { openExternally(versusMode ? versusURL : current.home) }
+    func openInSafari() { openExternally(playingURL) }
 
     func goHome() {
         screen = .home
@@ -349,6 +392,15 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     fileprivate func received(sharedText: String, guesses: String? = nil) {
+        if current == .dles {
+            // Shared before we noted which game this is: it's the page that's open.
+            let page = webView.url.flatMap { Dle.isDirectory($0) ? nil : $0 }
+            guard let picked = dle ?? page.map({ Dle(url: $0) }), let capture = ShareParser.dle(sharedText, dle: picked) else { return }
+            dle = capture.dle
+            captured = capture
+            testLog.notice("captured game=dles dle=\(picked.id, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) shown=\(capture.format(), privacy: .public) marks=\(capture.marks ?? "-", privacy: .public)")
+            return
+        }
         if var capture = current.parse(sharedText) {
             capture.guesses = guesses
             #if DEBUG
@@ -425,6 +477,11 @@ final class AppModel: NSObject, ObservableObject {
             return "I played contexto.me 12/10/2026 and got it in 45 guesses.\n\n🟩🟩 5\n🟨🟨🟨 8\n🟥🟥🟥🟥 32"
         case .popquiz:
             return ""
+        case .dles:
+            if dle == nil { dle = Dle(url: URL(string: "https://www.nytimes.com/games/wordle/index.html")!, name: "NYT Wordle") }
+            return ["Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩",
+                    "Wordle 1,642 3/6\n\n⬛⬛🟩⬛🟨\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩",
+                    "Wordle 1,642 X/6\n\n⬛⬛⬛⬛⬛\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n⬛🟩🟩⬛⬛\n🟩🟩🟩⬛⬛\n🟩🟩🟩⬛🟩"][debugSeat]
         case .kabloom:
             let n = Int.random(in: 2...8)
             return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
@@ -450,6 +507,7 @@ final class AppModel: NSObject, ObservableObject {
         config.userContentController.addUserScript(WKUserScript(source: Self.shareHookScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(WeakScriptHandler(self), name: "shared")
         config.userContentController.addUserScript(WKUserScript(source: VersusScript.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: DlesScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let view = WKWebView(frame: .zero, configuration: config)
         view.allowsBackForwardNavigationGestures = true
@@ -543,7 +601,8 @@ final class AppModel: NSObject, ObservableObject {
             var t = [d && d.title, d && d.text, d && d.url].filter(Boolean).join('\\n');
             report(t);
             // A daily result goes straight to the chat: skip the share sheet that would cover the Send button.
-            if (/Final score|krillion|kabloom|globle|contexto/i.test(t)) { return Promise.resolve(); }
+            // So does a dle's ("Wordle 1,642 4/6", a grid of coloured squares).
+            if (/Final score|krillion|kabloom|globle|contexto/i.test(t) || (location.hostname !== '\(Dle.directoryHost)' && !/maptap/.test(location.hostname) && /\\d\\s*\\/\\s*\\d|#\\d|\\uD83D\\uDFE9|\\uD83D\\uDFE8|\\u2B1B|\\u2B1C/.test(t))) { return Promise.resolve(); }
             return share(d);
           };
         }
@@ -569,6 +628,10 @@ extension AppModel: WKScriptMessageHandler {
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil { return pageIsReady() }
         if body["versus"] != nil { return receivedVersus(body) }
+        if let name = body["dlePick"] as? String, let url = (body["url"] as? String).flatMap(URL.init(string:)) {
+            pendingDle = (name, url)
+            return
+        }
         guard let text = body["text"] as? String else { return }
         let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         received(sharedText: text, guesses: guesses)
@@ -615,6 +678,9 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
 
     // Keep the current game's own site inside the chat; open everything else in Safari.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        if webView === self.webView, current == .dles, !versusMode, action.targetFrame?.isMainFrame ?? true, let url = action.request.url {
+            noteDle(url, tapped: action.navigationType == .linkActivated)
+        }
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
            !current.isOwn(url), !Self.isSignIn(url), action.navigationType == .linkActivated {
@@ -623,6 +689,24 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
             return
         }
         decisionHandler(.allow)
+    }
+
+    /// Dles: leaving the list for a game picks that game; going back to the list puts it down.
+    private func noteDle(_ url: URL, tapped: Bool) {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+        if Dle.isDirectory(url) {
+            if dle != nil { dle = nil; captured = nil }
+            return
+        }
+        if let dle, dle.sameSite(url) { return }
+        // A game that moved to another address on the way in keeps the name it was picked by.
+        let redirected = !tapped && dlePickedAt.map { Date().timeIntervalSince($0) < 8 } == true
+        let name = pendingDle?.name ?? (redirected ? dle?.n : nil)
+        pendingDle = nil
+        dlePickedAt = Date()
+        dle = Dle(url: url, name: name)
+        captured = nil
+        testLog.notice("dle picked name=\(self.dle?.n ?? "-", privacy: .public) id=\(self.dle?.id ?? "-", privacy: .public)")
     }
 
     /// Sign-in pages a game opens in a pop-up window (MapTap Versus needs an account).

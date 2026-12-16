@@ -39,15 +39,16 @@ struct GameLog {
     }
 
     /// Adds a local player's score. A score already recorded for that game and day stays.
-    func record(_ player: GameState.Player, game: Game, day: String?, opened: GameState?) -> GameState {
+    /// A dle (`game` is `.dles`) says which one; the tapped bubble only counts if it's the same one.
+    func record(_ player: GameState.Player, game: Game, day: String?, opened: GameState?, dle: Dle? = nil) -> GameState {
         // A typed score has no puzzle number; if this player already has a game today, it's that one.
-        let opened = opened?.game == game ? opened : nil
+        let opened = opened?.game == game && opened?.dle?.id == dle?.id ? opened : nil
         let day = day ?? opened?.day
-        let already = playedToday(game, by: player.id)
+        let already = playedToday(game, by: player.id, dle: dle)
         var target = day ?? game.todayKey(now())
         if let already, day == nil || already.day == game.todayKey(now()) { target = already.day }
 
-        var base = GameState(game: game, day: target)
+        var base = GameState(game: game, day: target, dle: dle)
         // A numbered puzzle shared today is today's puzzle.
         if target.hasPrefix("#") { base.date = target == opened?.day ? opened?.date : game.puzzleDate(now()) }
         // The tapped bubble may name the same puzzle another way (a typed-in "Dec 11" vs a shared "#149").
@@ -68,15 +69,15 @@ struct GameLog {
     }
 
     /// Today's game, if this player's score is already in it.
-    func playedToday(_ game: Game, by id: String) -> GameState? {
+    func playedToday(_ game: Game, by id: String, dle: Dle? = nil) -> GameState? {
         let today = game.puzzleDate(now())
-        return load().last { $0.state.game == game && $0.played[id] == today }?.state
+        return load().last { $0.state.game == game && $0.state.dle?.id == dle?.id && $0.played[id] == today }?.state
     }
 
     /// Today's game in this chat as far as this device knows: every bubble it has opened or sent, whoever played.
-    func today(_ game: Game) -> GameState? {
+    func today(_ game: Game, dle: Dle? = nil) -> GameState? {
         let today = game.puzzleDate(now())
-        return load().last { $0.state.game == game && !$0.state.players.isEmpty
+        return load().last { $0.state.game == game && $0.state.dle?.id == dle?.id && !$0.state.players.isEmpty
             && ($0.state.calendarDay(now: now()) == today || $0.played.values.contains(today)) }?.state
     }
 
@@ -84,7 +85,7 @@ struct GameLog {
     private func index(of state: GameState, in entries: inout [Entry]) -> Int {
         let matches = entries.indices.filter { entries[$0].state.sameGame(as: state) }
         guard let i = matches.first else {
-            entries.append(Entry(state: GameState(game: state.game, day: state.day), touched: now()))
+            entries.append(Entry(state: GameState(game: state.game, day: state.day, dle: state.dle), touched: now()))
             return entries.count - 1
         }
         for j in matches.dropFirst() {
@@ -102,7 +103,7 @@ extension GameState {
     /// when the score was typed in or the share had no number): bubbles carry the date of a numbered
     /// puzzle so the two still match.
     func sameGame(as other: GameState) -> Bool {
-        guard game == other.game else { return false }
+        guard game == other.game, dle?.id == other.dle?.id else { return false }
         if day == other.day { return true }
         guard let mine = puzzleDay, let theirs = other.puzzleDay else { return false }
         // Two different numbers are two different puzzles, whatever dates they carry.
@@ -176,6 +177,11 @@ extension GameState {
         // The puzzle number is what the game shows, so it wins over a date.
         if !day.hasPrefix("#"), other.day.hasPrefix("#") { day = other.day }
         if day == other.day { date = date ?? other.date }
+        // A dle's scoring is learnt from the first share read; keep it once known.
+        if var mine = dle ?? other.dle {
+            if mine.lo == nil { mine.lo = other.dle?.lo; mine.m = other.dle?.m }
+            dle = mine
+        }
         for p in other.players {
             record(p)
             fillIn(from: p)

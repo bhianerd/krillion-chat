@@ -265,7 +265,7 @@ struct StampBook {
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
-        if mine.score == 0 || state.game.isMiss(mine.score) { win(.cantEven) }
+        if mine.score == 0 || state.isMiss(mine.score) { win(.cantEven) }
         if state.players.count >= 4 { win(.squadGoals) }
         switch state.game {
         case .maptap:
@@ -307,6 +307,9 @@ struct StampBook {
             if marks.count >= 5, marks.prefix(5).allSatisfy({ "BC".contains($0) }) { win(.mid) }
             if mine.score % 100 == 67 { win(.sixSeven) }
             if QuizScore.greatMinds(state.players).contains(where: { $0.2.contains(mine.name) }) { win(.npc) }
+        case .dles:
+            // First try, or every one right.
+            if let d = state.dle, d.lowerIsBetter ? mine.score == 1 : mine.score == d.m { win(.noCap) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
@@ -362,8 +365,8 @@ struct StampBook {
     }
 
     private static func index(_ state: GameState, _ chat: String, _ saved: inout Saved) -> Int {
-        if let i = saved.plays.firstIndex(where: { $0.chat == chat && $0.game == state.game && $0.day == state.day }) { return i }
-        saved.plays.append(Play(chat: chat, game: state.game, day: state.day))
+        if let i = saved.plays.firstIndex(where: { $0.chat == chat && $0.game == state.game && $0.day == state.boardDay }) { return i }
+        saved.plays.append(Play(chat: chat, game: state.game, day: state.boardDay))
         return saved.plays.count - 1
     }
 

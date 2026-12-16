@@ -67,6 +67,7 @@
 		E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98042123FC8F4767EC2FE65F /* GameTiles.swift */; };
 		2703230087EBA67A13CEE60F /* VersusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D037037173FD279066EF9B3 /* VersusView.swift */; };
 		DA44CD07855D491CAFE81F4A /* Versus.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1CB9A00B21CF5349C126B /* Versus.swift */; };
+		D1E5D1E5D1E5D1E5D1E5D1E5 /* Dles.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E5F11EF11EF11EF11EF11E /* Dles.swift */; };
 		E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB264F02AD3DE67DA54359F /* PopQuizView.swift */; };
 		E212198F9CF61F9569067303 /* glazing.png in Resources */ = {isa = PBXBuildFile; fileRef = B698E2720B431FD393F3C3AE /* glazing.png */; };
 		E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */; };
@@ -148,6 +149,7 @@
 		98042123FC8F4767EC2FE65F /* GameTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTiles.swift; sourceTree = "<group>"; };
 		2D037037173FD279066EF9B3 /* VersusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersusView.swift; sourceTree = "<group>"; };
 		D7A1CB9A00B21CF5349C126B /* Versus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Versus.swift; sourceTree = "<group>"; };
+		D1E5F11EF11EF11EF11EF11E /* Dles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dles.swift; sourceTree = "<group>"; };
 		986ECDF1891729E5ED9C4EF2 /* epicFail.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = epicFail.png; sourceTree = "<group>"; };
 		A37BD5CBDDB47EFBD6BC7642 /* onFleek.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = onFleek.png; sourceTree = "<group>"; };
 		A88FF999A14922F533C26327 /* latchkey.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = latchkey.png; sourceTree = "<group>"; };
@@ -275,6 +277,7 @@
 				98042123FC8F4767EC2FE65F /* GameTiles.swift */,
 				2D037037173FD279066EF9B3 /* VersusView.swift */,
 				D7A1CB9A00B21CF5349C126B /* Versus.swift */,
+				D1E5F11EF11EF11EF11EF11E /* Dles.swift */,
 				7B2DCE8E6161C6E5EC2517B8 /* Info.plist */,
 				91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */,
 				2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */,
@@ -451,6 +454,7 @@
 				E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */,
 				2703230087EBA67A13CEE60F /* VersusView.swift in Sources */,
 				DA44CD07855D491CAFE81F4A /* Versus.swift in Sources */,
+				D1E5D1E5D1E5D1E5D1E5D1E5 /* Dles.swift in Sources */,
 				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
 				D54022981B281FF148ED95A4 /* PageReady.swift in Sources */,
 				E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */,
@@ -526,7 +530,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -546,7 +550,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 1.10.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -639,7 +643,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -653,7 +657,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 1.10.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

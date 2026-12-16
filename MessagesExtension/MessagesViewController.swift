@@ -154,12 +154,12 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     private func sendScore(_ capture: Capture) {
         guard let conversation = activeConversation else { return }
-        let tapped = model.game?.game == capture.game ? model.game : nil
+        let tapped = model.game?.game == capture.game && model.game?.dle?.id == capture.dle?.id ? model.game : nil
         let log = model.gameLog ?? GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
                                                                   remote: conversation.remoteParticipantIdentifiers))
         // A typed-in score has no day of its own: keep the tapped game's day, or let the log pick today's.
         let state = log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses, outOf: capture.outOf),
-                        game: capture.game, day: capture.day ?? tapped?.day, opened: tapped)
+                        game: capture.game, day: capture.day ?? tapped?.day, opened: tapped, dle: capture.dle)
         if model.earnsStamps {
             let finished = state.isFinished(expected: max(model.chatSize, state.players.count))
             let before = model.stampBook.daysPlayed
