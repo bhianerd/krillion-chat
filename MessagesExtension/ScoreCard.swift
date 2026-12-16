@@ -286,6 +286,7 @@ struct GuessChips: View {
         switch game.game {
         case .krillion: return n == 0 ? "missed" : "\(g.place) +\(n)"
         case .contexto: return n == 0 ? "\(g.place) ✓" : "\(g.place) #\(n + 1)"
+        case .kabloom: return n < 0 ? (g.place == "—" ? "time ran out" : "\(g.place) ✗") : "\(g.place) · \(Guesses.short(n))"
         case .popquiz: return g.place == "pass" ? "🎟️ pass" : n == 1 ? "✓ \(g.place)" : "✗ \(g.place)"
         default: return n == 0 ? "\(g.place) spot on" : "\(g.place) \(n.formatted()) km"
         }

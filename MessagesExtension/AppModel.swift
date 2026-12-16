@@ -84,6 +84,46 @@ final class AppModel: NSObject, ObservableObject {
     @Published var maptapName: String = UserDefaults.standard.string(forKey: "kc.maptapName") ?? "" {
         didSet { UserDefaults.standard.set(maptapName, forKey: "kc.maptapName") }
     }
+    // MARK: Tester log
+
+    let tester = TesterLog(defaults: .standard)
+    /// Show the one-time "who's testing?" card.
+    @Published var askTesterName = false
+
+    /// Called each time the app opens in a chat.
+    func appOpened() {
+        if tester.follow(chatName: name) {
+            logOpen(force: true)
+        } else if tester.needsName {
+            askTesterName = true
+        } else {
+            logOpen(force: false)
+        }
+    }
+
+    /// The answer to the "who's testing?" card (nil when skipped).
+    func answerTester(_ name: String?) {
+        tester.answer(name)
+        // The same name goes on your scores, so the send-time name question doesn't come up again.
+        if let first = tester.name, GameState.needsName(self.name) { self.name = String(first.prefix(20)) }
+        askTesterName = false
+        logOpen(force: true)
+    }
+
+    private func logOpen(force: Bool) {
+        #if DEBUG
+        let debug = true
+        #else
+        let debug = false
+        #endif
+        guard let entry = tester.entryForOpen(version: TesterLog.appVersion, build: TesterLog.appBuild,
+                                              device: TesterLog.deviceModel, os: TesterLog.osVersion,
+                                              debug: debug, force: force) else { return }
+        TesterLogSink.send(entry) { status in
+            testLog.notice("tester log sent build=\(entry.build, privacy: .public) device=\(entry.device_model, privacy: .public) status=\(status.map(String.init) ?? "off", privacy: .public)")
+        }
+    }
+
     /// A sign-in window MapTap opened (Sign in with Apple / Google), shown over the game.
     @Published var popup: WKWebView?
     var sendVersus: (VersusMatch) -> Void = { _ in }
@@ -163,6 +203,7 @@ final class AppModel: NSObject, ObservableObject {
                 return
             }
             UserDefaults.standard.set(name, forKey: "kc.name")
+            tester.follow(chatName: name)
         }
     }
 
@@ -426,6 +467,9 @@ final class AppModel: NSObject, ObservableObject {
         case .krillion:
             debugGuesses = debugFriend ? "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30"
                                        : "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100"
+        case .kabloom:
+            debugGuesses = debugFriend ? "Glove~8061|Buzz~10577|Terms and conditio~16721|Muffin~7396|—~-1"
+                                       : "Ring~12667|Beep~7642|Cookie~15893|Chocolate brownie~15439|Christmas tree~11778|Shield~8869|Star~7256|—~-1"
         default:
             debugGuesses = nil
         }

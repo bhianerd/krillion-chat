@@ -271,6 +271,7 @@ enum GuessScript {
           if (!f || !f.guesses) return '';
           return f.guesses.slice(0, (Number(f.currentGuess) || 0) + 1).map(function (t) { return clip(t) || '—'; }).join('|');
         }
+        if (/kabloom/.test(host)) return kabloomAnswers();
         if (/contexto/.test(host)) {
           var all = read('contexto-games-en') || {};
           var id = Object.keys(all).map(Number).filter(isFinite).sort(function (a, b) { return a - b; }).pop();
@@ -279,6 +280,22 @@ enum GuessScript {
             .map(function (w) { return clip(w.word) + '~' + w.distance; }).join('|');
         }
         return '';
+      }
+      // Kabloom lists the climb on its results page, question by question: what you said and how many
+      // others said it ("Ring~12667"). The question you went out on has no count: "~-1" after what you
+      // said, or "—~-1" when time ran out.
+      function kabloomAnswers() {
+        var rows = document.querySelectorAll('section.climb-list > ol > li');
+        return Array.prototype.map.call(rows, function (li) {
+          var a = li.querySelector('.free-a');
+          if (!a) return '';
+          var said = Array.prototype.filter.call(a.childNodes, function (n) { return n.nodeType === 3; })
+            .map(function (n) { return n.textContent; }).join(' ').replace(/\\s+/g, ' ');
+          var small = a.querySelector('small'), others = small ? Number(small.textContent.replace(/[^0-9]/g, '')) : NaN;
+          var out = /\\bout\\b/.test(li.className) || !small;
+          if (/time ran out/i.test(said)) said = '';
+          return (clip(said) || '—') + '~' + (out ? -1 : (isFinite(others) ? others : -1));
+        }).filter(Boolean).slice(0, 12).join('|');
       }
     """
 }
