@@ -162,6 +162,8 @@ struct PlayerScoreRow: View {
     let done: Bool
     let isWinner: Bool
     let isYou: Bool
+    /// Who is looking at the scores.
+    let viewer: String
 
     private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
         .system(size: size, weight: weight, design: .rounded)
@@ -183,7 +185,7 @@ struct PlayerScoreRow: View {
                     .font(rounded(17, .bold)).lineLimit(1)
                 // This screen only opens once you've played, so everyone's guesses are safe to show here.
                 // Friends who haven't played only ever see the bubble, which keeps them hidden.
-                let guesses = Guesses.decode(player.guesses)
+                let guesses = game.canSeeGuesses(viewer) ? Guesses.decode(player.guesses) : []
                 if game.game == .popquiz {
                     // The report card letters, then every answer once it's safe to show.
                     RoundChips(player: player, best: [], size: 15, showScores: false)

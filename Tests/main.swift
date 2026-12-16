@@ -512,5 +512,15 @@ do {
     check(s.players.map(\.name) == ["Abhi", "Sam"] && s.players[0].score == 300, "renaming yourself keeps your score")
 }
 
+// Dec 15: guesses show to whoever has played, before the whole chat is done; never to someone still to play.
+do {
+    var g = GameState(game: .krillion, day: "#150", players: [.init(id: "abs", name: "Abs", score: 300, guesses: "Dolphin~10")])
+    check(g.canSeeGuesses("abs") && !g.canSeeGuesses("sam"), "only players who've played see guesses")
+    g.record(.init(id: "sam", name: "Sam", score: 200, guesses: "Penguin~30"))
+    check(g.canSeeGuesses("sam") && g.waitingCount(expected: 3) == 1, "Sam sees them as soon as Sam plays, with Kim still to go")
+    check(!g.canSeeGuesses("kim"), "Kim, still to play, doesn't")
+    check(GameState.needsName("") && GameState.needsName("   ") && !GameState.needsName("Abs"), "asks for a name only when none is set")
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

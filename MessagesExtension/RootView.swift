@@ -515,7 +515,8 @@ private struct ScoresView: View {
                         VStack(spacing: 6) {
                             ForEach(Array(game.ranked.enumerated()), id: \.element.id) { index, player in
                                 PlayerScoreRow(game: game, player: player, index: index, done: done,
-                                               isWinner: winners.contains(player.id), isYou: player.id == model.localID)
+                                               isWinner: winners.contains(player.id), isYou: player.id == model.localID,
+                                               viewer: model.localID)
                             }
                             // Missed the day: last place, as a 0.
                             ForEach(Array(missed.enumerated()), id: \.offset) { i, name in

@@ -333,7 +333,7 @@ final class AppModel: NSObject, ObservableObject {
         #if DEBUG
         if debugFriend { return false }
         #endif
-        return name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return GameState.needsName(name)
     }
 
     /// Saves the name (if one was typed) and sends the score that was waiting for it.

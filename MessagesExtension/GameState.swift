@@ -390,6 +390,12 @@ struct GameState: Codable, Equatable {
 
     func hasPlayed(_ id: String) -> Bool { players.contains { $0.id == id } }
 
+    /// Guesses are only for people who have played this game: no spoilers for anyone still to play.
+    func canSeeGuesses(_ viewer: String) -> Bool { hasPlayed(viewer) }
+
+    /// No name typed yet (you'd be "Player" to everyone), so ask before a score goes out.
+    static func needsName(_ typed: String) -> Bool { typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
     /// "Abs", "Abs and Sam", "Abs, Sam and Kim", "Abs, Sam, Kim and 2 more": everyone who has played, in order.
     static func nameList(_ names: [String], limit: Int = 4) -> String {
         guard names.count > 1 else { return names.first ?? "" }
