@@ -56,6 +56,12 @@ final class MessagesViewController: MSMessagesAppViewController {
         #endif
     }
 
+    /// The app is closing or going to the background: send the debug log now (TestFlight builds only).
+    override func willResignActive(with conversation: MSConversation) {
+        super.willResignActive(with: conversation)
+        Debug.flush()
+    }
+
     /// A bubble arrived while the app was open: remember who has played, so a game started here joins it.
     override func didReceive(_ message: MSMessage, conversation: MSConversation) {
         super.didReceive(message, conversation: conversation)
@@ -191,6 +197,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         message.url = match.url
         message.summaryText = match.headline
         let roster = match.sides.map { "\($0.name):\($0.score.map(String.init) ?? "-")" }.joined(separator: ",")
+        Debug.event("versus_send", game: "maptap_versus", "sides=\(match.sides.count)")
         testLog.notice("versus sent key=\(match.key, privacy: .public) challenge=\(match.challenge ?? "-", privacy: .public) sides=\(roster, privacy: .public) headline=\(match.headline, privacy: .public)")
         conversation.send(message) { [weak self] error in
             guard error != nil else { return }
@@ -222,6 +229,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
 
         let roster = state.ranked.map { "\($0.name):\($0.score)\($0.marks.map { ":" + $0 } ?? "")" }.joined(separator: ",")
+        Debug.event("send_score", game: state.dle.map { "dles:" + $0.id } ?? state.game.rawValue,
+                    "players=\(state.players.count) expected=\(expected) waiting=\(waiting) finished=\(finished)")
         testLog.notice("sent title=\(state.title, privacy: .public) players=\(roster, privacy: .public) waiting=\(waiting, privacy: .public) winner=\(finished ? state.winnerLine : "-", privacy: .public)")
 
         let layout = MSMessageTemplateLayout()

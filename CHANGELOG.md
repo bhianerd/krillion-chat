@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 (build 25)
+- New, TestFlight builds only: a debug log, so problems can be found and fixed without asking friends what happened. When the app can't read a game's score, it notes which game and the share text it couldn't read. It also notes page load errors, and which games are opened, scored and sent, so Abs can see what gets played.
+- It follows the "Who's testing?" card: nothing is sent until you tap Save, and Skip sends nothing (anything noted while the card was up is thrown away). The card now says what the log holds, so anyone who tapped Save on the old card sees it once more. A skip stays a skip.
+- No names in the log itself, no contacts, location or messages. At most 300 entries a day per phone. App Store builds don't contain any of it.
+
 ## 1.11.0 (build 24)
 - Kabloom guesses: when you tap Share on Kabloom's results, the app also reads your answer to each question and how many others gave it. They show on the scores screen next to each round's emoji ("Ring · 12.7k", "time ran out"), only to friends who have played, like Krillion and MapTap answers.
 - Kabloom's new text share ("🟩🟩🔥💥…") now shows its emoji row; 🔥 (an answer a later question needed) counts as right.

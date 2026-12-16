@@ -94,6 +94,7 @@ final class AppModel: NSObject, ObservableObject {
 
     /// Called each time the app opens in a chat.
     func appOpened() {
+        Debug.event("open", presentationStyle == .expanded ? "expanded" : "compact")
         if tester.needsName {
             askTesterName = true
         } else {
@@ -104,6 +105,8 @@ final class AppModel: NSObject, ObservableObject {
     /// The answer to the "who's testing?" card (nil when skipped: nothing is sent).
     func answerTester(_ name: String?) {
         tester.answer(name)
+        // A skip throws away what was noted while the card was up; a yes sends it.
+        Debug.flush()
         // The same name goes on your scores, so the send-time name question doesn't come up again.
         if let first = tester.name { self.name = String(first.prefix(20)) }
         askTesterName = false
@@ -164,6 +167,7 @@ final class AppModel: NSObject, ObservableObject {
     /// "Challenge the chat": a bubble with your MapTap name, so a friend can start the match against you.
     func sendVersusInvite() {
         guard myMapTapName != nil else { return }
+        Debug.event("versus_invite", game: "maptap_versus")
         sendVersus(VersusMatch(sides: [versusMe]))
     }
 
@@ -188,6 +192,7 @@ final class AppModel: NSObject, ObservableObject {
         }
         guard let play = VersusPlay(body) else { return }
         versusPlay = play
+        Debug.event("versus_play", game: "maptap_versus", "score=\(play.score)")
         testLog.notice("versus played challenge=\(play.challenge, privacy: .public) score=\(play.score, privacy: .public) their=\(play.theirScore.map(String.init) ?? "-", privacy: .public) outcome=\(String(describing: play.outcome), privacy: .public)")
     }
 
@@ -296,6 +301,7 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     func play(_ game: Game) {
+        Debug.event("play", game: game.rawValue)
         if current != game { captured = nil }
         let wasVersus = versusMode
         versusMode = false
@@ -342,7 +348,11 @@ final class AppModel: NSObject, ObservableObject {
             guard let self else { return }
             let safe = await TrackerBlock.start(in: webView)
             guard !Task.isCancelled else { return }
-            guard safe else { loadFailed = true; return }
+            guard safe else {
+                Debug.error("tracker_block_failed", game: current.rawValue)
+                loadFailed = true
+                return
+            }
             webView.load(URLRequest(url: playingURL))
         }
     }
@@ -357,6 +367,7 @@ final class AppModel: NSObject, ObservableObject {
             try? await Task.sleep(for: .seconds(10))
             guard !Task.isCancelled, let self, !self.pageReady, !self.loadFailed else { return }
             testLog.notice("load stalled game=\(self.current.rawValue, privacy: .public)")
+            Debug.error("load_stalled", game: self.current.rawValue, self.webView.url?.host)
             self.loadStalled = true
         }
     }
@@ -381,16 +392,19 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     func showClub() {
+        Debug.event("screen", "club")
         screen = .club
         requestStyle(.expanded)
     }
 
     /// Stays in the small drawer, so stickers can be dropped straight onto the chat.
     func showStickers() {
+        Debug.event("screen", "stickers")
         screen = .stickers
     }
 
     func showStamps() {
+        Debug.event("screen", "stamps")
         screen = .stamps
         requestStyle(.expanded)
     }
@@ -439,7 +453,11 @@ final class AppModel: NSObject, ObservableObject {
         if current == .dles {
             // Shared before we noted which game this is: it's the page that's open.
             let page = webView.url.flatMap { Dle.isDirectory($0) ? nil : $0 }
-            guard let picked = dle ?? page.map({ Dle(url: $0) }), let capture = ShareParser.dle(sharedText, dle: picked) else { return }
+            guard let picked = dle ?? page.map({ Dle(url: $0) }), let capture = ShareParser.dle(sharedText, dle: picked) else {
+                Debug.error("capture_failed", game: "dles:" + (dle?.id ?? page?.host ?? "-"), sharedText)
+                return
+            }
+            Debug.event("capture", game: "dles:" + picked.id, "score=\(capture.score) day=\(capture.day ?? "-")")
             dle = capture.dle
             captured = capture
             testLog.notice("captured game=dles dle=\(picked.id, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) shown=\(capture.format(), privacy: .public) marks=\(capture.marks ?? "-", privacy: .public)")
@@ -451,7 +469,13 @@ final class AppModel: NSObject, ObservableObject {
             if capture.guesses == nil, let sample = debugGuesses { capture.guesses = sample }
             #endif
             captured = capture
+            Debug.event("capture", game: capture.game.rawValue,
+                        "score=\(capture.score) day=\(capture.day ?? "-") guesses=\(capture.guesses == nil ? "no" : "yes")")
             testLog.notice("captured game=\(capture.game.rawValue, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) rounds=\(capture.rounds?.map(String.init).joined(separator: ",") ?? "-", privacy: .public) marks=\(capture.marks ?? "-", privacy: .public) guesses=\(capture.guesses ?? "-", privacy: .public)")
+        } else {
+            // The page shared or copied something we couldn't read as a score: keep the text, so the
+            // reader can be fixed for whatever the game changed.
+            Debug.error("capture_failed", game: current.rawValue, sharedText)
         }
     }
 
@@ -693,6 +717,7 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
         if code == NSURLErrorCancelled { return }
         if code == 102 { return pageIsReady() }   // WebKit: handed off elsewhere (e.g. to Safari)
         watchdog?.cancel()
+        Debug.error("load_failed", game: current.rawValue, "\((error as NSError).domain) \(code) \(webView.url?.host ?? "-")")
         loadFailed = true
     }
 
@@ -715,6 +740,7 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard webView === self.webView else { return }
         testLog.notice("page was shut down; loading again")
+        Debug.error("page_killed", game: current.rawValue)
         if screen == .playing { reload() } else { loadFailed = true }
     }
 

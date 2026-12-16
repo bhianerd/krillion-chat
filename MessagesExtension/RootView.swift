@@ -914,7 +914,7 @@ struct TesterNameCard: View {
                     .padding(.vertical, expanded ? 8 : 5).padding(.horizontal, 12)
                     .background(DoodleCard(fill: .white, seed: 5, corner: 14))
                     .accessibilityIdentifier("testerName")
-                Text("If you save, each time the app opens it sends Abs your name, the app version, your phone model, iOS version and a random ID for this install. Skip sends nothing.")
+                Text("If you save, the app sends Abs your name, the app version, your phone model, iOS version and a random ID for this install, plus a log of what happens in the app: games opened, scores read and sent, errors, and the share text of any score it couldn't read. No contacts, location or messages. Skip sends nothing.")
                         .font(rounded(expanded ? 12 : 11, .regular))
                         .foregroundStyle(Palette.ink.opacity(0.7))
                         .multilineTextAlignment(.center)

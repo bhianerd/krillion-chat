@@ -729,5 +729,70 @@ do {
     named.defaults.removePersistentDomain(forName: "kc.tests.tester3")
 }
 
+// Debug log: nothing leaves before Save, a skip throws it all away, a daily cap, App Store builds have none of it.
+do {
+    func fresh(_ name: String) -> UserDefaults {
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+    var t = ISO8601DateFormatter().date(from: "2026-12-16T18:00:00Z")!
+    let yes = TesterLog(defaults: fresh("kc.tests.debug1"), now: { t })
+    let log = DebugLog(tester: yes, version: "1.12.0", build: "25", debug: false, now: { t })
+    check(log.record(.event, "play", game: "krillion"), "events are noted while the card is still up")
+    check(log.takeBatch().isEmpty && log.waitingCount == 1, "but nothing is ready to send before the card is answered")
+    yes.answer("Priya")
+    log.record(.error, "capture_failed", game: "maptap", detail: "www.maptap.gg December 16 / 85 68 / Final skore: 664")
+    let batch = log.takeBatch()
+    check(batch.map(\.event) == ["play", "capture_failed"] && log.waitingCount == 0, "after Save, what was noted goes out together")
+    check(batch[1].kind == .error && batch[1].game == "maptap" && batch[1].detail?.contains("Final skore") == true, "a score the app couldn't read keeps its game and share text")
+    check(batch.allSatisfy { $0.build == "25" && $0.app_version == "1.12.0" && $0.install_id == yes.installID && $0.session_id == log.sessionID }, "rows carry the build, version, install and session")
+    let rows = try! JSONSerialization.jsonObject(with: DebugLog.request(for: batch)!.httpBody!) as! [[String: Any]]
+    let keys = Set(["install_id", "session_id", "at", "app_version", "build", "kind", "event", "game", "detail", "is_debug"])
+    check(rows.count == 2 && rows.allSatisfy { Set($0.keys) == keys }, "every row has the same keys (empty ones as null), so the batch is accepted")
+    check(rows[0]["detail"] is NSNull && !rows.contains { $0["name"] != nil }, "no name in debug rows; the install id links to the tester log")
+    check(DebugLog.request(for: [])  == nil, "an empty batch sends nothing")
+    check(DebugLog.request(for: batch)?.value(forHTTPHeaderField: "Prefer") == "return=minimal", "the request asks for nothing back")
+    log.record(.error, "capture_failed", detail: String(repeating: "x", count: 5000))
+    check(log.takeBatch().first?.detail?.count == DebugLog.maxDetail, "long share text is cut")
+
+    // Daily cap.
+    var sent = 0
+    for _ in 0..<(DebugLog.maxPerDay + 20) where log.record(.event, "play") { sent += 1 }
+    check(sent == DebugLog.maxPerDay - 3, "no more than the daily cap per phone")
+    t = t.addingTimeInterval(24 * 3600)
+    check(log.record(.event, "play"), "the cap resets the next day")
+    _ = log.takeBatch()
+
+    // Skip.
+    let no = TesterLog(defaults: fresh("kc.tests.debug2"), now: { t })
+    let skipLog = DebugLog(tester: no, version: "1.12.0", build: "25", debug: false, now: { t })
+    skipLog.record(.event, "open")
+    no.answer(nil)
+    check(skipLog.takeBatch().isEmpty && skipLog.waitingCount == 0, "a skip throws away what was noted while the card was up")
+    check(!skipLog.record(.error, "load_failed") && skipLog.takeBatch().isEmpty, "and nothing is noted or sent after a skip")
+    no.follow(chatName: "Kim")
+    check(!skipLog.record(.event, "play"), "naming yourself after a skip doesn't turn it on")
+
+    // Waiting room is capped.
+    let waiting = DebugLog(tester: TesterLog(defaults: fresh("kc.tests.debug3"), now: { t }), version: "1", build: "1", debug: true, now: { t })
+    for _ in 0..<(DebugLog.maxWaiting + 10) { waiting.record(.event, "open") }
+    check(waiting.waitingCount == DebugLog.maxWaiting, "only a few events wait for the card")
+
+    // Said yes to the old card (before the debug log): asked again, once.
+    let old = fresh("kc.tests.debug4")
+    old.set(true, forKey: TesterLog.askedKey)
+    old.set("Sam", forKey: TesterLog.nameKey)
+    let oldYes = TesterLog(defaults: old, now: { t })
+    check(oldYes.needsName && !oldYes.saidYes, "a yes to the old card sees the new card once")
+    check(oldYes.entryForOpen(version: "1.12.0", build: "25", device: "iPhone17,1", os: "27.2", debug: false, force: true) == nil, "and the tester log waits for that answer too")
+    oldYes.answer("Sam")
+    check(!oldYes.needsName && oldYes.saidYes, "answered: not asked again")
+    let oldNo = fresh("kc.tests.debug5")
+    oldNo.set(true, forKey: TesterLog.askedKey)
+    check(!TesterLog(defaults: oldNo, now: { t }).needsName, "a skip on the old card stays a skip (not asked again)")
+    for n in 1...5 { UserDefaults.standard.removePersistentDomain(forName: "kc.tests.debug\(n)") }
+}
+
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)
