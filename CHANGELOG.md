@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1 (build 27)
+- Pop Quiz is saved once for the whole phone, not per group chat. Finish it in one chat and opening Pop Quiz in another chat shows your report card with a Hand it in button, instead of a fresh quiz (like Krillion). Quizzes started or finished on 1.13.0 carry over: the one furthest along is kept.
+- Your weekly and grading period report cards now count every quiz you took, whichever chat it was in.
+- Handing in to a chat puts your whole week's Pop Quiz grades on that chat's GPA board, so your GPA is the same in every chat. Pop Quiz wins on the main table still count once everyone in the chat has played or the day is over.
+
 ## 1.13.0 (build 26)
 - Pop Quiz has a new week: Math Monday, Words & Grammar Tuesday, Science Wednesday, Geography Thursday, Logic Friday, and an extra school subject on Saturday and on Sunday. The ten extra subjects take turns, two a weekend, so each comes back every 5 weeks: History, Health Science (the body and medicines), Art, Computer Science, Music, Money, Literature, World Languages, Astronomy and Civics. The first weekend is History (Dec 19) and Health Science (Dec 20).
 - Many more hand-written questions (about 600, up from about 150), and they no longer repeat: each list is dealt in a shuffled order and a question only comes back once its whole list has been used. Every phone still gets the same quiz with no server.
