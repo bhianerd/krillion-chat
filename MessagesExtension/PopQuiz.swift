@@ -208,9 +208,19 @@ struct QuizDeck: Equatable {
     mutating func deal<T>(_ items: [T], _ key: String) -> T {
         let n = used[key, default: 0] + pending[key, default: 0]
         pending[key, default: 0] += 1
-        var r = SeededRandom(seed: "deck|\(key)|\(items.count)|\(n / items.count)")
-        let order = Array(items.indices).shuffled(using: &r)
-        return items[order[n % items.count]]
+        return items[Self.order(items.count, key, round: n / items.count)[n % items.count]]
+    }
+
+    /// The shuffled order for one round through a list. A new round never starts with the
+    /// question the last round ended on.
+    static func order(_ count: Int, _ key: String, round: Int) -> [Int] {
+        var r = SeededRandom(seed: "deck|\(key)|\(count)|\(round)")
+        var order = Array(0..<count).shuffled(using: &r)
+        if round > 0, count > 1 {
+            var last = SeededRandom(seed: "deck|\(key)|\(count)|\(round - 1)")
+            if Array(0..<count).shuffled(using: &last).last == order[0] { order.swapAt(0, 1) }
+        }
+        return order
     }
 
     mutating func keep() {
@@ -278,7 +288,10 @@ struct PopQuiz {
                     p = QuizMaker.make(s, level, &rng)
                 }
                 // No repeats, and no two of the same format in a row when we can help it.
-                if problems.contains(where: { $0.prompt == p.prompt && $0.detail == p.detail }) { continue }
+                if problems.contains(where: { $0.prompt == p.prompt && $0.detail == p.detail }) {
+                    rng.deck.keep()     // used up, so the next try gets a different question
+                    continue
+                }
                 if tries < 20, problems.last?.format == p.format, p.format != elective?.name { continue }
                 rng.deck.keep()
                 problems.append(p)

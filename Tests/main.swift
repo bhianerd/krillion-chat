@@ -342,7 +342,9 @@ for _ in 0..<400 {
         // Only the hand-written ones: made-up problems can come back by chance.
         for p in problems where !["Line Up", "Unscramble", "Higher or Lower", "What Comes Next", "Odd One Out"].contains(p.format) && !p.format.hasPrefix("Say It") {
             guard case .pick(let options, _) = p.kind else { continue }
-            streams["\(p.format)|\(level)", default: []].append(p.format == "Fix It" ? options.joined(separator: " ") : p.prompt + "=" + p.answerText)
+            // A weekend subject's levels share a list: easy (K, Elementary), medium (Middle, High), hard (College, PhD).
+            let stream = q.elective.map { "\($0.name)|\(level == .phd ? 2 : level.rawValue / 2)" } ?? "\(p.format)|\(level)"
+            streams[stream, default: []].append(p.format == "Fix It" ? options.joined(separator: " ") : p.prompt + "=" + p.answerText)
         }
     }
     for p in q.problems {
