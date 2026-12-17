@@ -31,6 +31,12 @@ check(log.playedToday(.krillion, by: "me") == nil, "Krillion's new puzzle opens 
 clock = clock.addingTimeInterval(86_400)
 check(log.record(p("me", 70), game: .maptap, day: "December 11", opened: nil).players.map(\.score) == [70], "a new day starts fresh")
 
+// Dec 17: Kabloom's page jumped under the keyboard. The page now stops above it.
+check(KeyboardRoom.overlap(viewHeight: 800, keyboardTop: 500, keyboardHeight: 336) == 300, "keyboard covering the bottom 300 points leaves room for it")
+check(KeyboardRoom.overlap(viewHeight: 800, keyboardTop: 900, keyboardHeight: 336) == 0, "a keyboard below the app takes no room")
+check(KeyboardRoom.overlap(viewHeight: 800, keyboardTop: 500, keyboardHeight: 0) == 0, "a keyboard with no height takes no room")
+check(KeyboardRoom.overlap(viewHeight: 400, keyboardTop: -200, keyboardHeight: 336) == 320, "the page always keeps a sliver showing")
+
 // Dec 11 bug: Ivan's score went in as "2026-12-11" (typed, or a share with no number) and Sri's share said "#149",
 // so each phone thought it was a different game and nobody ever saw the scores.
 do {

@@ -13,6 +13,8 @@ final class AppModel: NSObject, ObservableObject {
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
+    /// How far the keyboard reaches up over the app (0 when it's down). The game page stops above it.
+    @Published var keyboardOverlap: CGFloat = 0
     @Published var isLoading = false
     /// Set when the game's site can't be reached, so the page shows a friendly retry card.
     @Published var loadFailed = false

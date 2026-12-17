@@ -313,6 +313,7 @@ private struct PlayView: View {
             }
 
             WebViewContainer(webView: model.webView)
+                .padding(.bottom, model.keyboardOverlap)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay {
                     if model.loadFailed || model.loadStalled { LoadFailedView(model: model) }
