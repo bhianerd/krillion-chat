@@ -29,7 +29,7 @@ enum QuizSubject: String, CaseIterable {
     var name: String {
         switch self {
         case .math: return "Math"
-        case .words: return "Spelling & Words"
+        case .words: return "Words & Grammar"
         case .science: return "Science"
         case .geography: return "Geography"
         case .logic: return "Logic"
@@ -359,6 +359,117 @@ struct QuizSave: Codable, Equatable {
 
     func store(player: String, defaults: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key(player)) }
+    }
+}
+
+// MARK: - Grades and GPA
+
+/// Letter grades with + and −, on a 4.0 scale, from a day's report card marks ("ABCFA★").
+/// Harder classes count for more, like a weighted GPA: Kindergarten 1×, Elementary 1.25×, Middle
+/// School 1.5×, High School 1.75×, College 2×. Each class's grade is how many of its 3 it got right.
+/// The PhD bonus adds 2 points to the day's percent, like an AP class.
+enum QuizGrade {
+    static let weights: [Double] = [1, 1.25, 1.5, 1.75, 2]
+
+    /// The day's weighted percent, 0–100. Nil if the marks aren't a Pop Quiz report card.
+    static func percent(_ marks: String) -> Double? {
+        let letters = Array(marks)
+        guard letters.count >= 5 else { return nil }
+        var sum = 0.0
+        for i in 0..<5 {
+            guard let right = ["A": 3.0, "B": 2, "C": 1, "F": 0][String(letters[i])] else { return nil }
+            sum += weights[i] * right / 3
+        }
+        let bonus = letters.count > 5 && letters[5] == "★" ? 2.0 : 0
+        return min(100, sum / weights.reduce(0, +) * 100 + bonus)
+    }
+
+    /// School cut-offs: 97 A+, 93 A, 90 A−, 87 B+ … 60 D−, below that F.
+    static let scale: [(cut: Double, letter: String, points: Double)] = [
+        (97, "A+", 4.0), (93, "A", 4.0), (90, "A−", 3.7), (87, "B+", 3.3), (83, "B", 3.0), (80, "B−", 2.7),
+        (77, "C+", 2.3), (73, "C", 2.0), (70, "C−", 1.7), (67, "D+", 1.3), (63, "D", 1.0), (60, "D−", 0.7), (0, "F", 0),
+    ]
+
+    static func letter(_ percent: Double) -> String { scale.first { percent >= $0.cut - 0.0001 }!.letter }
+    static func points(_ percent: Double) -> Double { scale.first { percent >= $0.cut - 0.0001 }!.points }
+
+    /// A GPA as a letter (3.85 → "A", 3.5 → "A−"): the nearest grade at or below it.
+    static func letter(gpa: Double) -> String {
+        let steps: [(Double, String)] = [(3.85, "A"), (3.5, "A−"), (3.15, "B+"), (2.85, "B"), (2.5, "B−"), (2.15, "C+"),
+                                         (1.85, "C"), (1.5, "C−"), (1.15, "D+"), (0.85, "D"), (0.5, "D−")]
+        return steps.first { gpa >= $0.0 }?.1 ?? "F"
+    }
+
+    static func format(_ gpa: Double) -> String { String(format: "%.2f", gpa) }
+
+    /// Days in the same Pop Quiz week (Monday first) or 6-week grading period as `day`.
+    static func days(around day: String, length: Int) -> [String] {
+        guard let n = PopQuiz.dayNumber(day), let e = PopQuiz.dayFormatter.date(from: PopQuiz.epoch) else { return [day] }
+        let start = Int((Double(n) / Double(length)).rounded(.down)) * length
+        return (start..<(start + length)).map { PopQuiz.dayFormatter.string(from: e.addingTimeInterval(Double($0) * 86_400 + 43_200)) }
+    }
+
+    /// Which grading period a day is in, counting from 1.
+    static func period(of day: String) -> Int { (PopQuiz.dayNumber(day).map { Int((Double($0) / 42).rounded(.down)) } ?? 0) + 1 }
+
+    /// What the day's quiz was about: "Math", "Words & Grammar", "History"…
+    static func subject(of day: String) -> String { Elective.of(day: day)?.name ?? QuizSubject.of(day: day).name }
+
+    /// One person's grades over a week or grading period. Days are counted from the first one they
+    /// played: a day missed after that (and already over) is absent, which counts as an F.
+    struct Term: Equatable {
+        var days: [String]
+        /// Day → that day's marks.
+        var grades: [String: String]
+        var today: String
+
+        var counted: [(day: String, points: Double)] {
+            guard let first = days.first(where: { grades[$0].flatMap(QuizGrade.percent) != nil }) else { return [] }
+            return days.filter { $0 >= first }.compactMap { d -> (day: String, points: Double)? in
+                if let pct = grades[d].flatMap(QuizGrade.percent) { return (d, QuizGrade.points(pct)) }
+                return d < today ? (d, 0) : nil
+            }
+        }
+
+        var gpa: Double? {
+            let c = counted
+            return c.isEmpty ? nil : c.map(\.points).reduce(0, +) / Double(c.count)
+        }
+
+        var present: Int { days.filter { grades[$0].flatMap(QuizGrade.percent) != nil }.count }
+        var absent: Int { counted.count - present }
+
+        /// GPA by subject, best first.
+        var bySubject: [(subject: String, gpa: Double)] {
+            var sums: [String: (Double, Int)] = [:]
+            var order: [String] = []
+            for (d, pts) in counted {
+                let s = QuizGrade.subject(of: d)
+                if sums[s] == nil { order.append(s) }
+                sums[s, default: (0, 0)].0 += pts
+                sums[s, default: (0, 0)].1 += 1
+            }
+            return order.map { ($0, sums[$0]!.0 / Double(sums[$0]!.1)) }.enumerated()
+                .sorted { $0.element.1 != $1.element.1 ? $0.element.1 > $1.element.1 : $0.offset < $1.offset }
+                .map { (subject: $0.element.0, gpa: $0.element.1) }
+        }
+    }
+}
+
+/// Every Pop Quiz you've finished on this phone (day → marks), for the weekly and grading period report cards.
+enum QuizHistory {
+    static func key(_ player: String) -> String { "kc.popquiz.history.\(player)" }
+
+    static func load(player: String, defaults: UserDefaults = .standard) -> [String: String] {
+        defaults.dictionary(forKey: key(player)) as? [String: String] ?? [:]
+    }
+
+    /// Keeps the last 100 days.
+    static func record(day: String, marks: String, player: String, defaults: UserDefaults = .standard) {
+        var all = load(player: player, defaults: defaults)
+        all[day] = marks
+        if all.count > 100 { for d in all.keys.sorted().prefix(all.count - 100) { all[d] = nil } }
+        defaults.set(all, forKey: key(player))
     }
 }
 

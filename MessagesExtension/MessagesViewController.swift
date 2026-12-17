@@ -143,6 +143,11 @@ final class MessagesViewController: MSMessagesAppViewController {
         var saved = store.load()
         if let state {
             if let club = state.club { saved = store.merge(club) }
+            // Pop Quiz report cards for the GPA board, from this week's bubbles (old apps don't carry a board).
+            let thisWeek = state.club.map { $0.w == saved.club.w } ?? QuizGrade.days(around: state.day, length: 7).contains(Game.popquiz.todayKey())
+            if state.game == .popquiz, thisWeek {
+                saved = store.addGrades(day: state.day, Dictionary(state.players.compactMap { p in p.marks.map { (p.name, $0) } }, uniquingKeysWith: { a, _ in a }))
+            }
             // A bubble from an earlier week must not count again this week.
             // A game counts once everyone has played, or once its day is over (whoever missed it gets a 0).
             let expected = max(model.chatSize, state.players.count)
@@ -221,6 +226,9 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         // Carry this week's leaderboard (with this game, once it's finished) in the bubble.
         if let store = model.clubStore {
+            if state.game == .popquiz {
+                store.addGrades(day: state.day, Dictionary(state.players.compactMap { p in p.marks.map { (p.name, $0) } }, uniquingKeysWith: { a, _ in a }))
+            }
             let current = store.load()
             let saved = finished ? store.add(current.club.result(for: state, expected: expected)) : current
             state.club = saved.club

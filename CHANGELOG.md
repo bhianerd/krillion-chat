@@ -3,6 +3,8 @@
 ## 1.13.0 (build 26)
 - Pop Quiz has a new week: Math Monday, Words & Grammar Tuesday, Science Wednesday, Geography Thursday, Logic Friday, and an extra school subject on Saturday and on Sunday. The ten extra subjects take turns, two a weekend, so each comes back every 5 weeks: History, Health Science (the body and medicines), Art, Computer Science, Music, Money, Literature, World Languages, Astronomy and Civics. The first weekend is History (Dec 19) and Health Science (Dec 20).
 - Many more hand-written questions (about 600, up from about 150), and they no longer repeat: each list is dealt in a shuffled order and a question only comes back once its whole list has been used. Every phone still gets the same quiz with no server.
+- Grades with + and − on a 4.0 scale. Harder classes count for more (Kindergarten 1× up to College 2×) and getting the PhD bonus adds 2 points, like an AP class. The report card shows today's grade, this week's report card (a letter for each day and your GPA), and a 6-week grading period report card with your GPA in each subject and your best subject. Missing a day after you've started the week counts as an F.
+- The club leaderboard has a weekly Pop Quiz GPA ranking for the chat, carried in the bubbles like the wins.
 - Your Pop Quiz is saved on the phone. Close Messages halfway and you carry on where you were; finish it and opening Pop Quiz again shows your report card and grades for the day (like Krillion does) instead of a fresh quiz.
 
 ## 1.12.0 (build 25)

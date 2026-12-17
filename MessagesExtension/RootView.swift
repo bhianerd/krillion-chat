@@ -751,6 +751,9 @@ private struct ClubView: View {
                         .padding(.vertical, 6).padding(.horizontal, 12)
                         .background(DoodleCard(fill: Palette.butter.opacity(0.5), seed: 3, corner: 14))
                 }
+                if !allTime, let gpas = saved?.club.gpaStandings(today: Game.popquiz.todayKey()), !gpas.isEmpty {
+                    GPABoard(rows: gpas)
+                }
                 if allTime, let rows = saved?.club.allTime, !rows.isEmpty {
                     AllTimeBoard(rows: rows)
                 } else if table.isEmpty {
@@ -940,3 +943,29 @@ struct TesterNameCard: View {
     }
 }
 #endif
+
+/// This week's Pop Quiz GPA ranking for the chat.
+private struct GPABoard: View {
+    let rows: [Club.GPAStanding]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("📝 Pop Quiz GPA").font(rounded(17, .heavy))
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                HStack(spacing: 10) {
+                    Text(index == 0 ? "🍎" : "\(index + 1)").font(rounded(16, .heavy)).foregroundStyle(Palette.softInk).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(row.name).font(rounded(16, .bold)).lineLimit(1)
+                        Text("\(row.present) day\(row.present == 1 ? "" : "s")" + (row.absent > 0 ? " · \(row.absent) absent" : ""))
+                            .font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                    }
+                    Spacer()
+                    Text(QuizGrade.format(row.gpa)).font(rounded(14, .semibold)).foregroundStyle(Palette.softInk)
+                    Text(QuizGrade.letter(gpa: row.gpa)).font(rounded(20, .black)).frame(width: 36)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(DoodleCard(fill: index == 0 ? Palette.mint.opacity(0.45) : .white.opacity(0.75), seed: Double(index) + 2, corner: 16))
+            }
+        }
+    }
+}

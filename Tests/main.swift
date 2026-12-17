@@ -374,6 +374,34 @@ save.store(player: "me", defaults: quizDefaults)
 check(QuizSave.load(day: "2026-12-17", player: "me", defaults: quizDefaults) == save, "today's quiz is saved")
 check(QuizSave.load(day: "2026-12-18", player: "me", defaults: quizDefaults) == nil && QuizSave.load(day: "2026-12-17", player: "sam", defaults: quizDefaults) == nil,
       "a new day or another player starts fresh")
+
+// Grades: weighted percent → letter with + and −, on a 4.0 scale.
+check(QuizGrade.percent("AAAAA★") == 100 && QuizGrade.letter(100) == "A+" && QuizGrade.points(100) == 4.0, "straight A's are an A+")
+check(QuizGrade.percent("AABBA·").map { abs($0 - 85.56) < 0.01 } == true && QuizGrade.letter(85.56) == "B" && QuizGrade.points(85.56) == 3.0, "weighted percent and letter")
+check(QuizGrade.percent("FAAAA·")! > QuizGrade.percent("AAAAF·")!, "harder classes count for more")
+check(abs(QuizGrade.percent("AABBA★")! - QuizGrade.percent("AABBA·")! - 2) < 0.001 && QuizGrade.percent("FFFFF·") == 0 && QuizGrade.percent("🟩🟩") == nil, "PhD bonus adds 2 points; other games' marks aren't grades")
+check(QuizGrade.letter(gpa: 3.9) == "A" && QuizGrade.letter(gpa: 3.6) == "A−" && QuizGrade.letter(gpa: 0.2) == "F" && QuizGrade.format(3.333) == "3.33", "GPA letters")
+check(QuizGrade.days(around: "2026-12-17", length: 7) == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"], "weeks start Monday")
+check(QuizGrade.period(of: "2026-11-30") == 1 && QuizGrade.period(of: "2027-01-10") == 1 && QuizGrade.period(of: "2027-01-11") == 2
+      && QuizGrade.days(around: "2026-12-17", length: 42).count == 42, "6-week grading periods")
+let term = QuizGrade.Term(days: QuizGrade.days(around: "2026-12-17", length: 7), grades: ["2026-12-14": "AAAAA★", "2026-12-16": "AABBA·", "2026-12-13": "AAAAA★"], today: "2026-12-17")
+check(term.gpa.map { abs($0 - 7.0 / 3) < 0.001 } == true && term.present == 2 && term.absent == 1, "weekly GPA: a missed day is an F, today doesn't count yet")
+check(term.bySubject.first?.subject == "Math" && term.bySubject.last?.subject == "Words & Grammar", "best subject first")
+QuizHistory.record(day: "2026-12-17", marks: "ABCFA★", player: "me", defaults: quizDefaults)
+check(QuizHistory.load(player: "me", defaults: quizDefaults) == ["2026-12-17": "ABCFA★"] && QuizHistory.load(player: "sam", defaults: quizDefaults).isEmpty, "finished quizzes are kept for the report cards")
+
+// Weekly GPA board for the chat, carried in the club like the wins.
+var gpaClub = Club(w: "2026-12-14")
+gpaClub.addGrades(day: "2026-12-14", ["Sam": "AAAAA★", "Abs": "AABBA·", "Cy": "🟩"])
+var theirClub = Club(w: "2026-12-14")
+theirClub.addGrades(day: "2026-12-15", ["Abs": "AAAAA★"])
+theirClub.addGrades(day: "2026-12-14", ["Sam": "AAAAA★"])
+gpaClub.merge(theirClub)
+let board = gpaClub.gpaStandings(today: "2026-12-16")
+check(board.map(\.name) == ["Abs", "Sam"] && board[0].gpa == 3.5 && board[1].gpa == 2.0 && board[1].absent == 1, "GPA board ranks by GPA; a missed day counts as an F")
+check(gpaClub.gpaStandings(today: "2026-12-15").map(\.name) == ["Sam", "Abs"], "today's quiz isn't an absence yet")
+let roundTrip = try! JSONDecoder().decode(Club.self, from: JSONEncoder().encode(gpaClub))
+check(roundTrip.quizGrades == gpaClub.quizGrades && (try? JSONDecoder().decode(Club.self, from: Data(#"{"w":"2026-12-14","r":[]}"#.utf8)))?.q == nil, "grades ride in the bubble; old bubbles have none")
 func qa(_ right: Bool, _ s: Double = 2, pass: Bool = false) -> QuizAnswer { QuizAnswer(given: right ? "7" : "Pluto", right: right, seconds: s, hallPass: pass) }
 check(QuizScore.points(level: .kindergarten, seconds: 2) == 150 && QuizScore.points(level: .college, seconds: 30) == 500, "speed bonus up to +50%")
 check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: true) == 0, "extra credit miss is detention")

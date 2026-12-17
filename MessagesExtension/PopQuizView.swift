@@ -60,6 +60,16 @@ final class QuizSession: ObservableObject {
     private func save() {
         QuizSave(day: quiz.day, answers: answers, extraCredit: extraCredit, hallPassUsed: hallPassUsed,
                  levelIndex: levelIndex, done: phase == .done).store(player: player, defaults: defaults)
+        if phase == .done { QuizHistory.record(day: quiz.day, marks: QuizScore.marks(answers), player: player, defaults: defaults) }
+    }
+
+    /// Today's weighted grade, 0–100.
+    var todayPercent: Double? { QuizGrade.percent(QuizScore.marks(answers)) }
+
+    /// Your grades for this week (7) or this grading period (42), from the quizzes finished on this phone.
+    func term(length: Int) -> QuizGrade.Term {
+        QuizGrade.Term(days: QuizGrade.days(around: quiz.day, length: length),
+                       grades: QuizHistory.load(player: player, defaults: defaults), today: quiz.day)
     }
 
     var level: QuizLevel { quiz.levels[levelIndex].level }
@@ -750,6 +760,7 @@ private struct LevelDone: View {
 private struct ReportCard: View {
     @ObservedObject var model: AppModel
     @ObservedObject var session: QuizSession
+    @State private var showPeriod = false
 
     var body: some View {
         let marks = Array(QuizScore.marks(session.answers))
@@ -788,6 +799,24 @@ private struct ReportCard: View {
                     Text("\(session.total.formatted()) pts").font(rounded(28, .black))
                 }
                 .padding(.horizontal, 6)
+                if let pct = session.todayPercent {
+                    Text("Today's grade: **\(QuizGrade.letter(pct))** · \(Int(pct.rounded()))%")
+                        .font(rounded(15, .semibold)).foregroundStyle(Palette.ink)
+                }
+
+                let week = session.term(length: 7)
+                TermCard(title: "This Week", subtitle: "Week of \(Game.shortDay(week.days[0]))", term: week, weekly: true)
+                let period = QuizGrade.period(of: session.quiz.day)
+                Button(showPeriod ? "Hide grading period" : "📚 Grading period \(period) report card") {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showPeriod.toggle() }
+                }
+                .font(rounded(14, .bold)).foregroundStyle(Palette.ink)
+                if showPeriod {
+                    let term = session.term(length: 42)
+                    TermCard(title: "Grading Period \(period)",
+                             subtitle: "6 weeks · \(Game.shortDay(term.days[0])) – \(Game.shortDay(term.days[term.days.count - 1]))",
+                             term: term, weekly: false)
+                }
 
                 if model.captured == nil, model.hasPlayedThisGame || model.playedToday(.popquiz) != nil {
                     Text("Sent! Answers stay hidden until everyone hands theirs in 🙈")
@@ -805,5 +834,68 @@ private struct ReportCard: View {
             .padding(16)
         }
         .onAppear { if model.playedToday(.popquiz) == nil { model.captured = session.capture } }
+    }
+}
+
+/// A week's or a grading period's report card: GPA on a 4.0 scale with + and −.
+private struct TermCard: View {
+    var title: String
+    var subtitle: String
+    var term: QuizGrade.Term
+    var weekly: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(rounded(20, .black))
+                    Text(subtitle).font(rounded(12, .semibold)).foregroundStyle(Palette.softInk)
+                }
+                Spacer()
+                if let g = term.gpa {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(QuizGrade.letter(gpa: g)).font(rounded(26, .black)).foregroundStyle(Palette.blush)
+                        Text("\(QuizGrade.format(g)) GPA").font(rounded(12, .bold)).foregroundStyle(Palette.softInk)
+                    }
+                }
+            }
+            if weekly {
+                HStack(spacing: 5) {
+                    ForEach(Array(term.days.enumerated()), id: \.offset) { i, d in
+                        VStack(spacing: 2) {
+                            Text(["M", "T", "W", "T", "F", "S", "S"][i % 7]).font(rounded(11, .bold)).foregroundStyle(Palette.softInk)
+                            Text(cell(d)).font(rounded(14, .heavy)).minimumScaleFactor(0.6).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.8)))
+                    }
+                }
+            } else {
+                let rows = term.bySubject
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack {
+                        Text(row.subject).font(rounded(15, .bold))
+                        Spacer()
+                        Text(QuizGrade.format(row.gpa)).font(rounded(13, .semibold)).foregroundStyle(Palette.softInk)
+                        Text(QuizGrade.letter(gpa: row.gpa)).font(rounded(18, .black)).frame(width: 36)
+                    }
+                }
+                if let best = rows.first {
+                    Text("⭐ Best subject: \(best.subject)").font(rounded(14, .bold))
+                } else {
+                    Text("Finish a quiz to start your grades.").font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
+                }
+            }
+            Text("\(term.present) day\(term.present == 1 ? "" : "s") present" + (term.absent > 0 ? " · \(term.absent) absent (an absence counts as an F)" : ""))
+                .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
+        }
+        .padding(14)
+        .background(DoodleCard(fill: Palette.butter.opacity(0.3), seed: 6, corner: 18))
+    }
+
+    /// A day's letter, ✗ for an absence, or – for a day still to come.
+    private func cell(_ d: String) -> String {
+        if let pct = term.grades[d].flatMap(QuizGrade.percent) { return QuizGrade.letter(pct) }
+        return term.counted.contains { $0.day == d } ? "✗" : "–"
     }
 }
