@@ -23,11 +23,43 @@ final class QuizSession: ObservableObject {
 
     private var started = Date()
     private var pausedAt: Date?
+    /// Whose save this is (the debug seats each keep their own).
+    let player: String
+    private let defaults: UserDefaults
 
-    init(day: String) {
+    init(day: String, player: String = "", defaults: UserDefaults = .standard) {
         quiz = PopQuiz(day: day)
+        self.player = player
+        self.defaults = defaults
         answers = Array(repeating: [], count: quiz.levels.count)
         extraCredit = Array(repeating: false, count: quiz.levels.count)
+        restore()
+    }
+
+    /// Picks up where today's quiz was left: the report card if it's finished.
+    private func restore() {
+        guard let s = QuizSave.load(day: quiz.day, player: player, defaults: defaults),
+              s.answers.count == quiz.levels.count, s.extraCredit.count == quiz.levels.count else { return }
+        answers = s.answers
+        extraCredit = s.extraCredit
+        hallPassUsed = s.hallPassUsed
+        levelIndex = max(0, min(s.levelIndex, quiz.levels.count - 1))
+        let done = answers[levelIndex].count
+        if s.done {
+            phase = .done
+        } else if done >= quiz.levels[levelIndex].problems.count {
+            phase = .levelDone
+        } else if done > 0 {
+            problemIndex = done
+            startProblem()
+        } else if levelIndex > 0 {
+            phase = .levelIntro
+        }
+    }
+
+    private func save() {
+        QuizSave(day: quiz.day, answers: answers, extraCredit: extraCredit, hallPassUsed: hallPassUsed,
+                 levelIndex: levelIndex, done: phase == .done).store(player: player, defaults: defaults)
     }
 
     var level: QuizLevel { quiz.levels[levelIndex].level }
@@ -62,6 +94,7 @@ final class QuizSession: ObservableObject {
     func startLevel(extra: Bool) {
         extraCredit[levelIndex] = extra
         problemIndex = 0
+        save()
         startProblem()
     }
 
@@ -86,6 +119,7 @@ final class QuizSession: ObservableObject {
 
     private func record(_ a: QuizAnswer) {
         answers[levelIndex].append(a)
+        save()
         streak = a.right ? streak + 1 : (a.hallPass ? streak : 0)
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { feedback = a }
         Task { @MainActor in
@@ -111,6 +145,7 @@ final class QuizSession: ObservableObject {
         } else {
             phase = .done
         }
+        save()
     }
 
     /// The score to send to the chat.
@@ -266,8 +301,8 @@ private struct QuizIntro: View {
         ScrollView {
             VStack(spacing: 14) {
                 VStack(spacing: 8) {
-                    Text(session.quiz.subject.emoji).font(.system(size: 40))
-                    QuizSticker(text: session.quiz.subject.dayName, fill: Palette.mint, size: 22)
+                    Text(session.quiz.emoji).font(.system(size: 40))
+                    QuizSticker(text: session.quiz.dayName, fill: Palette.mint, size: 22)
                     Text("Everyone in this chat gets the same quiz.\nClimb from Kindergarten to College, then try the PhD bonus.")
                         .font(rounded(14, .medium)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
                 }
@@ -723,7 +758,7 @@ private struct ReportCard: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Report Card").font(rounded(26, .black))
-                        Text("\(session.quiz.subject.dayName) · \(Game.shortDay(session.quiz.day))").font(rounded(13, .semibold)).foregroundStyle(Palette.softInk)
+                        Text("\(session.quiz.dayName) · \(Game.shortDay(session.quiz.day))").font(rounded(13, .semibold)).foregroundStyle(Palette.softInk)
                     }
                     Spacer()
                     BouncyMascot(game: .popquiz, size: 70)

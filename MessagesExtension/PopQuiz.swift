@@ -4,11 +4,14 @@ import Foundation
 // Kindergarten to College, three problems each, then a PhD bonus problem.
 // Everything is made on the phone from the day's date, so everyone in the chat gets the same quiz
 // with no server. Foundation only, so the tests can run it.
+// Hand-written questions live in PopQuizBank.swift and are dealt by QuizDeck, so none repeats
+// until its whole list has been used.
 
 enum QuizSubject: String, CaseIterable {
-    case math, words, science, geography, logic, grammar, mixed
+    case math, words, science, geography, logic, grammar, elective
 
-    /// Monday is math, Sunday mixes everything.
+    /// Monday is math, Tuesday is words and grammar, and the weekend days each get an extra
+    /// subject (see `Elective`).
     static func of(day: String) -> QuizSubject {
         guard let date = PopQuiz.dayFormatter.date(from: day) else { return .mixed }
         var cal = Calendar(identifier: .gregorian)
@@ -19,8 +22,7 @@ enum QuizSubject: String, CaseIterable {
         case 4: return .science
         case 5: return .geography
         case 6: return .logic
-        case 7: return .grammar
-        default: return .mixed
+        default: return .elective
         }
     }
 
@@ -32,20 +34,20 @@ enum QuizSubject: String, CaseIterable {
         case .geography: return "Geography"
         case .logic: return "Logic"
         case .grammar: return "Grammar"
-        case .mixed: return "Mixed Bag"
+        case .elective: return "Extra Subject"
         }
     }
 
-    /// "Math Monday"
+    /// "Math Monday". Weekend days are named by `PopQuiz.dayName` after their extra subject.
     var dayName: String {
         switch self {
         case .math: return "Math Monday"
-        case .words: return "Words Tuesday"
+        case .words: return "Words & Grammar Tuesday"
         case .science: return "Science Wednesday"
         case .geography: return "Geography Thursday"
         case .logic: return "Logic Friday"
-        case .grammar: return "Grammar Saturday"
-        case .mixed: return "Mixed Bag Sunday"
+        case .grammar: return "Grammar"
+        case .elective: return "Extra Subject"
         }
     }
 
@@ -57,8 +59,52 @@ enum QuizSubject: String, CaseIterable {
         case .geography: return "🌍"
         case .logic: return "🧩"
         case .grammar: return "✏️"
-        case .mixed: return "🎒"
+        case .elective: return "🎒"
         }
+    }
+}
+
+/// The weekend subjects. Saturday and Sunday each get one, taking turns, so all ten come back
+/// every five weeks.
+enum Elective: String, CaseIterable {
+    case history, health, art, computers, music, money, literature, languages, astronomy, civics
+
+    var name: String {
+        switch self {
+        case .history: return "History"
+        case .health: return "Health Science"
+        case .art: return "Art"
+        case .computers: return "Computer Science"
+        case .music: return "Music"
+        case .money: return "Money"
+        case .literature: return "Literature"
+        case .languages: return "World Languages"
+        case .astronomy: return "Astronomy"
+        case .civics: return "Civics"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .history: return "🏛️"
+        case .health: return "🩺"
+        case .art: return "🎨"
+        case .computers: return "💻"
+        case .music: return "🎵"
+        case .money: return "💰"
+        case .literature: return "📚"
+        case .languages: return "🗣️"
+        case .astronomy: return "🔭"
+        case .civics: return "⚖️"
+        }
+    }
+
+    /// Saturday 2026-12-19 is History and Sunday the 20th is Health Science; then two new ones each weekend.
+    static func of(day: String) -> Elective? {
+        guard QuizSubject.of(day: day) == .elective, let n = PopQuiz.dayNumber(day) else { return nil }
+        let week = Int((Double(n) / 7).rounded(.down)), sunday = n - week * 7 == 6 ? 1 : 0
+        let i = ((week - 2) * 2 + sunday) % allCases.count
+        return allCases[(i + allCases.count) % allCases.count]
     }
 }
 
@@ -124,6 +170,8 @@ struct QuizProblem: Equatable {
 /// A small, fast random generator with a fixed seed, so every phone makes the same quiz.
 struct SeededRandom: RandomNumberGenerator {
     private var state: UInt64
+    /// Where each hand-written list is up to. Only the quiz maker uses it.
+    var deck = QuizDeck()
 
     init(seed: String) {
         // FNV-1a: stable across devices and launches, unlike `hashValue`.
@@ -145,11 +193,41 @@ struct SeededRandom: RandomNumberGenerator {
     mutating func shuffled<T>(_ items: [T]) -> [T] { items.shuffled(using: &self) }
     mutating func sample<T>(_ items: [T], _ n: Int) -> [T] { Array(shuffled(items).prefix(n)) }
     mutating func coin() -> Bool { int(0...1) == 1 }
+    /// The next question from a hand-written list (see `QuizDeck`). Doesn't use up any randomness.
+    mutating func deal<T>(_ items: [T], _ key: String) -> T { deck.deal(items, key) }
+}
+
+/// Hands out hand-written questions in a shuffled order that only comes round again once the whole
+/// list has been used. How far each list has got comes from replaying every quiz since
+/// `PopQuiz.epoch`, so every phone agrees without a server.
+struct QuizDeck: Equatable {
+    private(set) var used: [String: Int] = [:]
+    /// Dealt for the problem being made; kept only if the problem makes it into the quiz.
+    private var pending: [String: Int] = [:]
+
+    mutating func deal<T>(_ items: [T], _ key: String) -> T {
+        let n = used[key, default: 0] + pending[key, default: 0]
+        pending[key, default: 0] += 1
+        var r = SeededRandom(seed: "deck|\(key)|\(items.count)|\(n / items.count)")
+        let order = Array(items.indices).shuffled(using: &r)
+        return items[order[n % items.count]]
+    }
+
+    mutating func keep() {
+        for (k, v) in pending { used[k, default: 0] += v }
+        pending = [:]
+    }
+
+    mutating func drop() { pending = [:] }
 }
 
 struct PopQuiz {
     let day: String
     let subject: QuizSubject
+    /// Saturday's or Sunday's extra subject.
+    let elective: Elective?
+    /// Where every hand-written list is up to after this quiz (the next day starts here).
+    let deckAfter: QuizDeck
     /// Three problems per class, then the PhD bonus.
     let levels: [(level: QuizLevel, problems: [QuizProblem])]
 
@@ -164,11 +242,26 @@ struct PopQuiz {
         return f
     }()
 
+    /// "History Saturday", "Math Monday"
+    var dayName: String {
+        guard let e = elective else { return subject.dayName }
+        return "\(e.name) \(PopQuiz.dayNumber(day).map { ($0 % 7 + 7) % 7 == 6 ? "Sunday" : "Saturday" } ?? "Weekend")"
+    }
+
+    var emoji: String { elective?.emoji ?? subject.emoji }
+
     /// The quiz for a day ("2026-12-14"). Same day, same quiz, on every phone.
     init(day: String) {
+        self.init(day: day, deck: PopQuiz.deck(before: day))
+    }
+
+    /// The quiz for a day, with the hand-written lists where they were left the day before.
+    init(day: String, deck: QuizDeck) {
         self.day = day
         subject = QuizSubject.of(day: day)
+        elective = Elective.of(day: day)
         var rng = SeededRandom(seed: "popquiz|\(day)")
+        rng.deck = deck
         var built: [(level: QuizLevel, problems: [QuizProblem])] = []
         for level in QuizLevel.allCases {
             let count = level == .phd ? 1 : Self.perLevel
@@ -176,25 +269,90 @@ struct PopQuiz {
             var tries = 0
             while problems.count < count && tries < 40 {
                 tries += 1
-                let s = subject == .mixed ? rng.pick(QuizSubject.allCases.filter { $0 != .mixed }) : subject
-                let p = QuizMaker.make(s, level, &rng)
+                rng.deck.drop()
+                let p: QuizProblem
+                if let e = elective {
+                    p = QuizMaker.elective(e, level, &rng)
+                } else {
+                    let s = subject == .words && rng.coin() ? .grammar : subject
+                    p = QuizMaker.make(s, level, &rng)
+                }
                 // No repeats, and no two of the same format in a row when we can help it.
                 if problems.contains(where: { $0.prompt == p.prompt && $0.detail == p.detail }) { continue }
-                if tries < 20, problems.last?.format == p.format { continue }
+                if tries < 20, problems.last?.format == p.format, p.format != elective?.name { continue }
+                rng.deck.keep()
                 problems.append(p)
             }
             built.append((level: level, problems: problems))
         }
+        rng.deck.drop()
         levels = built
+        deckAfter = rng.deck
+    }
+
+    /// The first day the hand-written lists count from (a Monday).
+    static let epoch = "2026-11-30"
+
+    /// Days since `epoch` (negative before it).
+    static func dayNumber(_ day: String) -> Int? {
+        guard let d = dayFormatter.date(from: day), let e = dayFormatter.date(from: epoch) else { return nil }
+        return Int((d.timeIntervalSince(e) / 86_400).rounded())
+    }
+
+    private static let deckLock = NSLock()
+    /// Day number → where every list was at the start of that day.
+    private static var deckCache: [Int: QuizDeck] = [:]
+
+    /// Where every hand-written list is up to at the start of a day, by replaying each quiz since `epoch`.
+    static func deck(before day: String) -> QuizDeck {
+        guard let n = dayNumber(day), n > 0, n < 40_000, let e = dayFormatter.date(from: epoch) else { return QuizDeck() }
+        deckLock.lock()
+        defer { deckLock.unlock() }
+        if let d = deckCache[n] { return d }
+        var at = deckCache.keys.filter { $0 < n }.max() ?? 0
+        var deck = deckCache[at] ?? QuizDeck()
+        while at < n {
+            let name = dayFormatter.string(from: e.addingTimeInterval(Double(at) * 86_400 + 43_200))
+            deck = PopQuiz(day: name, deck: deck).deckAfter
+            at += 1
+            deckCache[at] = deck
+        }
+        return deck
     }
 
     var problems: [QuizProblem] { levels.flatMap(\.problems) }
 }
 
+// MARK: - Saved progress
+
+/// Today's quiz so far, kept on the phone: closing Messages doesn't lose your place, and once you've
+/// finished, opening Pop Quiz again shows your report card instead of a fresh quiz (like Krillion does).
+struct QuizSave: Codable, Equatable {
+    var day: String
+    var answers: [[QuizAnswer]]
+    var extraCredit: [Bool]
+    var hallPassUsed: Bool
+    var levelIndex: Int
+    var done: Bool
+
+    static func key(_ player: String) -> String { "kc.popquiz.save.\(player)" }
+
+    /// The save for that day, if there is one. Only the latest day is kept.
+    static func load(day: String, player: String, defaults: UserDefaults = .standard) -> QuizSave? {
+        guard let data = defaults.data(forKey: key(player)),
+              let s = try? JSONDecoder().decode(QuizSave.self, from: data), s.day == day else { return nil }
+        return s
+    }
+
+    func store(player: String, defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key(player)) }
+    }
+}
+
 // MARK: - Scoring
 
 /// How one problem went.
-struct QuizAnswer: Equatable {
+struct QuizAnswer: Equatable, Codable {
     var given: String       // what they answered, for the reveal
     var right: Bool
     var seconds: Double
@@ -268,7 +426,7 @@ enum QuizScore {
 enum QuizMaker {
     static func make(_ s: QuizSubject, _ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
         switch s {
-        case .math, .mixed: return math(l, &r)
+        case .math, .elective: return math(l, &r)
         case .logic: return logic(l, &r)
         case .words: return words(l, &r)
         case .grammar: return grammar(l, &r)
@@ -482,14 +640,7 @@ enum QuizMaker {
                 return number("What Comes Next", seq.prefix(4).map(String.init).joined(separator: ", ") + ", ?", seq[4])
             }
         case .phd:
-            let riddles: [(String, String, [String])] = [
-                ("A bat and a ball cost $1.10. The bat costs $1 more than the ball. The ball costs…", "5¢", ["10¢", "1¢", "15¢"]),
-                ("5 machines make 5 widgets in 5 minutes. How long do 100 machines take to make 100?", "5 min", ["100 min", "20 min", "1 min"]),
-                ("A lily pad patch doubles daily and covers the pond on day 48. When was it half?", "Day 47", ["Day 24", "Day 46", "Day 12"]),
-                ("You pass the runner in 2nd place. What place are you in now?", "2nd", ["1st", "3rd", "Last"]),
-                ("Mary's dad has 5 kids: Nana, Nene, Nini, Nono and…", "Mary", ["Nunu", "Nana", "Nobody"]),
-            ]
-            let x = r.pick(riddles)
+            let x = r.deal(riddles, "logic.phd")
             return pick("PhD Bonus", x.0, right: x.1, wrong: x.2, &r)
         }
     }
@@ -507,15 +658,6 @@ enum QuizMaker {
     }
 
     // MARK: Words
-
-    static let spellingWords: [[String]] = [
-        ["cat", "dog", "sun", "red", "hat", "fish", "frog", "cake", "tree", "star"],
-        ["friend", "because", "school", "little", "people", "happy", "garden", "rabbit", "pencil", "yellow"],
-        ["necessary", "separate", "believe", "calendar", "definitely", "library", "February", "beautiful", "neighbor", "rhythm"],
-        ["accommodate", "embarrass", "conscience", "millennium", "occurrence", "questionnaire", "maintenance", "privilege", "recommend", "mischievous"],
-        ["connoisseur", "liaison", "pharaoh", "bureaucracy", "entrepreneur", "onomatopoeia", "chauffeur", "silhouette", "hemorrhage", "maneuver"],
-        ["sesquipedalian", "pusillanimous", "floccinaucinihilipilification", "chiaroscuro", "antidisestablishmentarianism"],
-    ]
 
     /// Believable misspellings: double or undouble a letter, swap a vowel, swap two letters.
     static func misspell(_ w: String, _ r: inout SeededRandom) -> [String] {
@@ -539,69 +681,44 @@ enum QuizMaker {
         return out.sorted()
     }
 
-    static let opposites: [[(String, String, [String])]] = [
-        [("hot", "cold", ["warm", "sunny", "red"]), ("big", "small", ["huge", "tall", "round"]), ("up", "down", ["over", "top", "high"]), ("happy", "sad", ["glad", "silly", "mad"])],
-        [("brave", "scared", ["bold", "strong", "loud"]), ("ancient", "modern", ["old", "dusty", "broken"]), ("quiet", "noisy", ["calm", "soft", "still"])],
-        [("generous", "stingy", ["kind", "rich", "giving"]), ("transparent", "opaque", ["clear", "thin", "shiny"]), ("expand", "shrink", ["grow", "stretch", "spread"])],
-        [("benevolent", "malicious", ["kind", "charitable", "lenient"]), ("verbose", "concise", ["wordy", "loud", "vague"]), ("candid", "evasive", ["honest", "blunt", "sweet"])],
-        [("ephemeral", "enduring", ["fleeting", "brief", "ethereal"]), ("laconic", "garrulous", ["terse", "lazy", "sarcastic"]), ("obsequious", "domineering", ["fawning", "obvious", "slippery"])],
-    ]
-
-    static let meanings: [(String, String, [String])] = [
-        ("ubiquitous", "found everywhere", ["very rare", "upside down", "very loud"]),
-        ("ephemeral", "lasting a short time", ["ghostly", "very old", "magical"]),
-        ("cacophony", "a harsh mix of sounds", ["a cough medicine", "a fancy cake", "a large crowd"]),
-        ("petrichor", "the smell after rain", ["a rock collector", "a fear of stones", "a gas"]),
-        ("sonder", "realizing everyone has a full life", ["a sound wave", "a deep sleep", "a boat part"]),
-        ("defenestrate", "throw out a window", ["remove a fence", "lose an election", "unlock a door"]),
-        ("perfidious", "untrustworthy", ["perfectly made", "smelly", "very patient"]),
-        ("mellifluous", "sweet-sounding", ["full of honey", "very slow", "moldy"]),
-    ]
-
     static func words(_ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
         let level = l.rawValue
         switch (l, r.int(0...2)) {
         case (.phd, _):
-            let w = r.pick(spellingWords[5])
+            let w = r.deal(spellingWords[5], "words.spell.5")
             return pick("PhD Bonus", "Which is spelled right?", right: w, wrong: misspell(w, &r), &r)
         case (.kindergarten, 0):
-            let rhymes: [(String, String, [String])] = [("cat", "hat", ["dog", "cup", "sun"]), ("bee", "tree", ["bug", "bat", "fly"]), ("cake", "lake", ["cook", "kite", "cup"]), ("star", "car", ["sky", "moon", "stop"]), ("frog", "log", ["fish", "fly", "pond"])]
-            let x = r.pick(rhymes)
+            let x = r.deal(rhymes, "words.rhyme")
             return pick("Rhyme Time", "What rhymes with \(x.0)?", right: x.1, wrong: x.2, &r)
         case (_, 0) where level >= 2:
-            let x = r.pick(opposites[min(level, 4)])
+            let x = r.deal(opposites[min(level, 4)], "words.opposite.\(min(level, 4))")
             return pick("Opposites", "What's the opposite of \"\(x.0)\"?", right: x.1, wrong: x.2, &r)
         case (.college, 1):
-            let x = r.pick(meanings)
+            let x = r.deal(meanings, "words.meaning")
             return pick("Word Nerd", "What does \"\(x.0)\" mean?", right: x.1, wrong: x.2, &r)
         case (_, 1):
-            let w = r.pick(spellingWords[level])
+            let w = r.deal(spellingWords[level], "words.spell.\(level)")
             return pick("Spelling Bee", "Which is spelled right?", right: w, wrong: misspell(w, &r), &r)
         default:
             // Unscramble: tap the letters in order.
             let pool = spellingWords[level].filter { $0.count <= (l == .kindergarten ? 4 : 9) }
-            let w = r.pick(pool.isEmpty ? ["frog"] : pool).lowercased()
+            let w = r.deal(pool.isEmpty ? ["frog"] : pool, "words.scramble.\(level)").lowercased()
             return QuizProblem(format: "Unscramble", prompt: "Spell the word", kind: .order(w.map { String($0) }), detail: hint(w))
         }
     }
 
     static func hint(_ w: String) -> String {
-        let hints = ["cat": "it purrs", "dog": "it barks", "sun": "it's in the sky", "red": "a color", "hat": "goes on your head", "fish": "it swims", "frog": "it hops and croaks", "cake": "birthday treat", "tree": "it has leaves", "star": "twinkle twinkle",
-                     "friend": "a pal", "school": "where you learn", "little": "tiny", "people": "humans", "happy": "glad", "garden": "where plants grow", "rabbit": "a bunny", "pencil": "you write with it", "yellow": "a color",
-                     "believe": "think it's true", "library": "lots of books", "rhythm": "a beat"]
         return "Hint: \(hints[w] ?? "\(w.count) letters")"
     }
 
     // MARK: Grammar
 
-    /// Sentences with one wrong word: the sentence, the wrong word's index, what it should be.
-    static let fixIts: [[(String, Int)]] = [
-        [("The cat are sleeping.", 2), ("I has a red ball.", 1), ("She go to school.", 1), ("We is happy today.", 1), ("He have two dogs.", 1)],
-        [("The childs played outside.", 1), ("I seen a big bird.", 1), ("She runned to the bus.", 1), ("They was late again.", 1), ("We goed to the park.", 1)],
-        [("Their going to the beach.", 0), ("The dog wagged it's tail.", 3), ("Your the best!", 0), ("The team lost there game.", 3), ("I could of won.", 2)],
-        [("Less people came this year.", 0), ("Each of the dogs have a bone.", 4), ("The data is clear, and they agrees.", 6), ("Everyone brought their own lunches, irregardless.", 5), ("She did good on the test.", 2)],
-        [("Whom is calling, please?", 0), ("If I was you, I'd go.", 2), ("The effect on morale was effected by pay.", 5), ("Between you and I, it's fine.", 3), ("The reason is because it rained.", 3)],
-    ]
+    /// Where the wrong word is in a Fix It sentence ("could of" → "of"), ignoring punctuation and case.
+    static func fixItIndex(_ words: [String], _ wrong: String) -> Int? {
+        let bare = { (w: String) in w.lowercased().trimmingCharacters(in: .punctuationCharacters.subtracting(CharacterSet(charactersIn: "'’"))) }
+        let hits = words.indices.filter { bare(words[$0]) == bare(wrong) }
+        return hits.count == 1 ? hits[0] : nil
+    }
 
     static let nouns = ["dog", "table", "city", "pizza", "teacher", "river", "phone", "cloud", "guitar", "idea"]
     static let verbs = ["run", "jump", "sing", "eat", "think", "swim", "write", "laugh", "build", "fly"]
@@ -611,60 +728,36 @@ enum QuizMaker {
     static func grammar(_ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
         let level = min(l.rawValue, 4)
         if l == .phd {
-            let x = r.pick([("Which is correct?", "The number of fans is growing.", ["The number of fans are growing.", "The amount of fans is growing.", "The number of fan's is growing."]),
-                            ("Which is correct?", "Neither of the answers is right.", ["Neither of the answers are right.", "Neither of the answer's is right.", "Neither of the answer is right."]),
-                            ("Which is correct?", "I wish it were Friday.", ["I wish it was Friday.", "I wish it is Friday.", "I wish it be Friday."])])
+            let x = r.deal(grammarPhD, "grammar.phd")
             return pick("PhD Bonus", x.0, right: x.1, wrong: x.2, &r)
         }
         switch r.int(0...2) {
         case 0:
-            let (sentence, wrong) = r.pick(fixIts[level])
+            let (sentence, wrong) = r.deal(fixIts[level], "grammar.fixit.\(level)")
             let words = sentence.split(separator: " ").map(String.init)
-            return QuizProblem(format: "Fix It", prompt: "Tap the word that's wrong", kind: .pick(words, answer: wrong))
+            return QuizProblem(format: "Fix It", prompt: "Tap the word that's wrong", kind: .pick(words, answer: fixItIndex(words, wrong) ?? 0))
         case 1:
             let kinds: [(String, [String])] = [("nouns", nouns), ("verbs", verbs), ("adjectives", adjectives), ("adverbs", adverbs)]
             let k = r.pick(Array(kinds.prefix(min(4, level + 2))))
             let others = kinds.filter { $0.0 != k.0 }.flatMap(\.1)
             return pop("Pop the \(k.0)", yes: k.1, no: others, &r)
         default:
-            let plurals: [[(String, String, [String])]] = [
-                [("cat", "cats", ["cates", "caties"]), ("box", "boxes", ["boxs", "boxen"]), ("dog", "dogs", ["doges", "dogies"])],
-                [("mouse", "mice", ["mouses", "meese"]), ("child", "children", ["childs", "childes"]), ("tooth", "teeth", ["tooths", "toothes"])],
-                [("goose", "geese", ["gooses", "geeses"]), ("leaf", "leaves", ["leafs", "leafes"]), ("sheep", "sheep", ["sheeps", "shoop"])],
-                [("cactus", "cacti", ["cactuses'", "cactae"]), ("crisis", "crises", ["crisises", "crisii"]), ("phenomenon", "phenomena", ["phenomenons", "phenomenae"])],
-                [("criterion", "criteria", ["criterions", "criterias"]), ("alumnus", "alumni", ["alumnuses", "alumnae's"]), ("appendix", "appendices", ["appendixs", "appendixi"])],
-            ]
-            let x = r.pick(plurals[level])
+            let x = r.deal(plurals[level], "grammar.plural.\(level)")
             return pick("Plurals", "More than one \(x.0)?", right: x.1, wrong: x.2, &r)
         }
     }
 
     // MARK: Science
 
-    static let planets = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]
-    static let elements: [(String, String)] = [("Oxygen", "O"), ("Gold", "Au"), ("Iron", "Fe"), ("Sodium", "Na"), ("Silver", "Ag"), ("Carbon", "C"), ("Lead", "Pb"), ("Potassium", "K"), ("Helium", "He"), ("Copper", "Cu"), ("Tin", "Sn"), ("Mercury", "Hg"), ("Tungsten", "W")]
-    static let mammals = ["whale", "bat", "dolphin", "cow", "mouse", "elephant", "platypus", "seal"]
-    static let notMammals = ["shark", "penguin", "frog", "eagle", "lizard", "salmon", "turtle", "octopus"]
-
-    static let facts: [[(String, String, [String])]] = [
-        [("What do plants need from the sky?", "Sunlight", ["Snow", "Stars", "Wind"]), ("Ice is water that is…", "frozen", ["boiled", "dirty", "salty"]), ("Which one is a baby frog?", "Tadpole", ["Puppy", "Calf", "Chick"]), ("Bees make…", "honey", ["milk", "silk", "wax paper"])],
-        [("What gas do we breathe out?", "Carbon dioxide", ["Oxygen", "Helium", "Gold"]), ("Water turning into vapor is called…", "evaporation", ["freezing", "melting", "erosion"]), ("Which is NOT a state of matter?", "Energy", ["Solid", "Liquid", "Gas"]), ("What pulls things toward Earth?", "Gravity", ["Magnets", "Wind", "Light"])],
-        [("The powerhouse of the cell is the…", "mitochondria", ["nucleus", "membrane", "ribosome"]), ("Sound travels fastest through…", "steel", ["air", "water", "a vacuum"]), ("Which planet has the most moons?", "Saturn", ["Earth", "Mars", "Venus"]), ("A food chain starts with…", "producers", ["predators", "decomposers", "herbivores"])],
-        [("The pH of pure water is…", "7", ["0", "14", "1"]), ("DNA's shape is a…", "double helix", ["triple loop", "cube", "single strand"]), ("Newton's 3rd law: every action has…", "an equal and opposite reaction", ["a cause", "a mass", "inertia"]), ("Electrons have what charge?", "Negative", ["Positive", "None", "Double"])],
-        [("Which particle carries the strong force?", "Gluon", ["Photon", "Neutrino", "Muon"]), ("Absolute zero in °C is about…", "−273", ["−100", "0", "−459"]), ("The speed of light is about… km/s", "300,000", ["30,000", "3,000", "3 million"]), ("Entropy in an isolated system tends to…", "increase", ["decrease", "stay at zero", "reverse"])],
-    ]
-
     static func science(_ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
         let level = min(l.rawValue, 4)
         if l == .phd {
-            let x = r.pick([("Roughly how many seconds does sunlight take to reach Earth?", "500", ["8", "60", "5,000"]),
-                            ("What fraction of a carbon-14 sample is left after 3 half-lives?", "1/8", ["1/3", "1/6", "1/9"]),
-                            ("Which has the most mass?", "A neutron", ["A proton", "An electron", "A photon"])])
+            let x = r.deal(sciencePhD, "science.phd")
             return pick("PhD Bonus", x.0, right: x.1, wrong: x.2, &r)
         }
         switch (l, r.int(0...2)) {
         case (_, 0):
-            let x = r.pick(facts[level])
+            let x = r.deal(facts[level], "science.fact.\(level)")
             return pick("Lab Check", x.0, right: x.1, wrong: x.2, &r)
         case (.kindergarten, _), (.elementary, 1):
             return pop("Pop the mammals", yes: mammals, no: notMammals, &r)
@@ -672,14 +765,14 @@ enum QuizMaker {
             let start = r.int(0...4)
             return order("Closest to the Sun first", Array(planets[start..<(start + 4)]))
         case (.middle, 1):
-            let e = r.pick(Array(elements.prefix(8)))
-            return pick("Element Symbols", "What's the symbol for \(e.0)?", right: e.1, wrong: elements.map(\.1).filter { $0 != e.1 }, &r)
+            let e = r.deal(elementsEasy, "science.element.2")
+            return pick("Element Symbols", "What's the symbol for \(e.0)?", right: e.1, wrong: (elementsEasy + elementsHard).map(\.1).filter { $0 != e.1 }, &r)
         case (.middle, _):
             let speed = r.int(3...12) * 5, hours = r.int(2...6)
             return number("Speed Math", "A train goes \(speed) km/h for \(hours) hours. How many km?", speed * hours)
         case (.high, 1):
-            let e = r.pick(Array(elements.suffix(8)))
-            return pick("Element Symbols", "What's the symbol for \(e.0)?", right: e.1, wrong: elements.map(\.1).filter { $0 != e.1 }, &r)
+            let e = r.deal(elementsHard, "science.element.3")
+            return pick("Element Symbols", "What's the symbol for \(e.0)?", right: e.1, wrong: (elementsEasy + elementsHard).map(\.1).filter { $0 != e.1 }, &r)
         case (.high, _):
             let i = r.int(2...5), res = r.int(2...12)
             return number("Ohm's Law", "\(i) amps through \(res) ohms. How many volts?", i * res)
@@ -695,26 +788,10 @@ enum QuizMaker {
 
     // MARK: Geography
 
-    /// Country, capital, continent, latitude, population in millions, difficulty 0–4.
-    static let countries: [(String, String, String, Double, Double, Int)] = [
-        ("USA", "Washington", "North America", 38.9, 335, 0), ("France", "Paris", "Europe", 48.9, 68, 0), ("Japan", "Tokyo", "Asia", 35.7, 124, 0),
-        ("Italy", "Rome", "Europe", 41.9, 59, 0), ("Egypt", "Cairo", "Africa", 30.0, 113, 1), ("Mexico", "Mexico City", "North America", 19.4, 129, 0),
-        ("Canada", "Ottawa", "North America", 45.4, 40, 1), ("Australia", "Canberra", "Oceania", -35.3, 27, 2), ("Brazil", "Brasília", "South America", -15.8, 216, 2),
-        ("Spain", "Madrid", "Europe", 40.4, 48, 1), ("Germany", "Berlin", "Europe", 52.5, 84, 1), ("India", "New Delhi", "Asia", 28.6, 1430, 1),
-        ("China", "Beijing", "Asia", 39.9, 1410, 1), ("Kenya", "Nairobi", "Africa", -1.3, 55, 2), ("Argentina", "Buenos Aires", "South America", -34.6, 46, 2),
-        ("Turkey", "Ankara", "Asia", 39.9, 85, 3), ("Nigeria", "Abuja", "Africa", 9.1, 224, 3), ("New Zealand", "Wellington", "Oceania", -41.3, 5, 3),
-        ("Switzerland", "Bern", "Europe", 46.9, 9, 3), ("Vietnam", "Hanoi", "Asia", 21.0, 99, 3), ("Peru", "Lima", "South America", -12.0, 34, 2),
-        ("Morocco", "Rabat", "Africa", 34.0, 37, 4), ("Kazakhstan", "Astana", "Asia", 51.2, 20, 4), ("Myanmar", "Naypyidaw", "Asia", 19.8, 54, 4),
-        ("Bolivia", "Sucre", "South America", -19.0, 12, 4), ("Sri Lanka", "Sri Jayawardenepura Kotte", "Asia", 6.9, 22, 4), ("Tanzania", "Dodoma", "Africa", -6.2, 67, 4),
-        ("Norway", "Oslo", "Europe", 59.9, 5.5, 2), ("South Korea", "Seoul", "Asia", 37.6, 52, 1), ("Chile", "Santiago", "South America", -33.4, 20, 3),
-    ]
-
     static func geography(_ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
         let level = min(l.rawValue, 4)
         if l == .phd {
-            let x = r.pick([("Which country borders the most other countries?", "China", ["Russia", "Brazil", "Germany"]),
-                            ("Which is the only country in 4 hemispheres?", "Kiribati", ["Ecuador", "Indonesia", "Brazil"]),
-                            ("Which river flows through the most countries?", "Danube", ["Nile", "Amazon", "Rhine"])])
+            let x = r.deal(geographyPhD, "geography.phd")
             return pick("PhD Bonus", x.0, right: x.1, wrong: x.2, &r)
         }
         let pool = countries.filter { $0.5 <= level && $0.5 >= max(0, level - 2) }
@@ -722,26 +799,82 @@ enum QuizMaker {
         case (.kindergarten, 0):
             return pop("Pop the oceans", yes: ["Pacific", "Atlantic", "Indian", "Arctic"], no: ["Sahara", "Amazon", "Everest", "Nile", "Alps", "Asia"], &r)
         case (.kindergarten, 1):
-            let x = r.pick([("Where do penguins mostly live?", "Antarctica", ["Africa", "Europe", "Asia"]), ("Which is the biggest?", "Ocean", ["Lake", "Pond", "Puddle"]), ("A map with no N is still pointing north at the…", "top", ["bottom", "left", "middle"])])
+            let x = r.deal(mapSkills, "geography.map")
             return pick("Map Skills", x.0, right: x.1, wrong: x.2, &r)
         case (.kindergarten, _):
             return order("Smallest first", ["Puddle", "Pond", "Lake", "Ocean"])
         case (_, 0):
-            let c = r.pick(pool)
+            let c = r.deal(pool, "geography.capital.\(level)")
             return pick("Capitals", "What's the capital of \(c.0)?", right: c.1, wrong: pool.filter { $0.0 != c.0 }.map(\.1) + countries.map(\.1), &r)
         case (.elementary, _):
-            let c = r.pick(pool)
+            let c = r.deal(pool, "geography.continent")
             return pick("Continents", "Which continent is \(c.0) in?", right: c.2, wrong: ["Europe", "Asia", "Africa", "North America", "South America", "Oceania"], &r)
         case (_, 1):
-            let two = r.sample(pool, 2)
-            return higher("Which capital is farther north?", (two[0].1, two[0].3), (two[1].1, two[1].3), more: true, &r)
+            // Far enough apart to be a fair question.
+            let a = r.pick(pool), b = r.pick(pool.filter { abs($0.3 - a.3) >= 2 })
+            return higher("Which capital is farther north?", (a.1, a.3), (b.1, b.3), more: true, &r)
         default:
             if l == .college {
-                let two = r.sample(pool, 2)
-                return higher("Which country has more people?", (two[0].0, two[0].4), (two[1].0, two[1].4), more: true, &r)
+                let a = r.pick(pool), b = r.pick(pool.filter { max($0.4, a.4) >= min($0.4, a.4) * 1.25 })
+                return higher("Which country has more people?", (a.0, a.4), (b.0, b.4), more: true, &r)
             }
-            let four = r.sample(pool, 4).sorted { $0.4 > $1.4 }
+            var four: [(String, String, String, Double, Double, Int)] = []
+            for c in r.shuffled(pool) where four.count < 4 && !four.contains(where: { max($0.4, c.4) < min($0.4, c.4) * 1.2 }) { four.append(c) }
+            four.sort { $0.4 > $1.4 }
             return order("Most people first", four.map(\.0))
+        }
+    }
+
+    // MARK: Weekend subjects
+
+    /// Kindergarten and Elementary get the easy list, Middle and High School the medium one, College
+    /// and the PhD bonus the hard one. Some subjects also mix in made-up problems for variety.
+    static func elective(_ e: Elective, _ l: QuizLevel, _ r: inout SeededRandom) -> QuizProblem {
+        let tier = l == .phd ? 2 : l.rawValue / 2
+        let format = l == .phd ? "PhD Bonus" : e.name
+        if l != .phd, r.int(0...3) == 0, let p = electiveExtra(e, tier, &r) { return p }
+        let bank = electives[e]![tier]
+        let x = r.deal(bank, "elective.\(e.rawValue).\(tier)")
+        return pick(format, x.0, right: x.1, wrong: x.2, &r)
+    }
+
+    /// Made-up problems for a weekend subject, or nil if it has none at that tier.
+    static func electiveExtra(_ e: Elective, _ tier: Int, _ r: inout SeededRandom) -> QuizProblem? {
+        switch (e, tier) {
+        case (.history, 1...):
+            // Four events, oldest first, far enough apart to be fair.
+            var four: [(String, Int)] = []
+            for x in r.shuffled(historyDates) where four.count < 4 && !four.contains(where: { abs($0.1 - x.1) < 15 }) { four.append(x) }
+            return order("Oldest first", four.sorted { $0.1 < $1.1 }.map(\.0))
+        case (.computers, 1):
+            let n = r.int(5...31)
+            return number("Binary", "What is \(String(n, radix: 2)) in binary as a normal number?", n)
+        case (.computers, 2):
+            let n = r.int(17...255)
+            return number("Hexadecimal", "What is hex \(String(n, radix: 16).uppercased()) as a normal number?", n)
+        case (.money, 0):
+            let price = r.int(2...9), paid = r.pick([10, 20])
+            return number("Making Change", "A toy costs $\(price). You pay with $\(paid). How much change?", paid - price)
+        case (.money, 1):
+            let pct = r.pick([10, 20, 25, 50]), price = r.int(2...12) * 20
+            return number("On Sale", "A $\(price) jacket is \(pct)% off. What does it cost now, in dollars?", price - price * pct / 100)
+        case (.money, 2):
+            let start = r.int(1...9) * 100, rate = r.pick([10, 20])
+            return number("Compound Interest", "$\(start) earns \(rate)% a year, compounded. Dollars after 2 years?", start * (100 + rate) * (100 + rate) / 10_000)
+        case (.languages, _):
+            let w = r.deal(vocab, "elective.languages.vocab")
+            let lang = r.int(0...2)
+            let names = ["Spanish", "French", "German"]
+            return pick("Say It In \(names[lang])", "How do you say \"\(w.0)\" in \(names[lang])?", right: w.1[lang],
+                        wrong: vocab.filter { $0.0 != w.0 }.map { $0.1[lang] }, &r)
+        case (.astronomy, 0):
+            let start = r.int(0...4)
+            return order("Closest to the Sun first", Array(planets[start..<(start + 4)]))
+        case (.astronomy, 1...):
+            let two = r.sample(Array(planetFacts), 2)
+            return higher("Which planet is bigger?", (two[0].0, two[0].1), (two[1].0, two[1].1), more: true, &r)
+        default:
+            return nil
         }
     }
 }

@@ -308,7 +308,7 @@ final class AppModel: NSObject, ObservableObject {
         if game.isNative {
             // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
             let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
-            if quiz?.quiz.day != day { quiz = QuizSession(day: day) }
+            if quiz?.quiz.day != day || quiz?.player != localID { quiz = QuizSession(day: day, player: localID) }
             current = game
             screen = .playing
             requestStyle(.expanded)

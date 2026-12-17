@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 (build 26)
+- Pop Quiz has a new week: Math Monday, Words & Grammar Tuesday, Science Wednesday, Geography Thursday, Logic Friday, and an extra school subject on Saturday and on Sunday. The ten extra subjects take turns, two a weekend, so each comes back every 5 weeks: History, Health Science (the body and medicines), Art, Computer Science, Music, Money, Literature, World Languages, Astronomy and Civics. The first weekend is History (Dec 19) and Health Science (Dec 20).
+- Many more hand-written questions (about 600, up from about 150), and they no longer repeat: each list is dealt in a shuffled order and a question only comes back once its whole list has been used. Every phone still gets the same quiz with no server.
+- Your Pop Quiz is saved on the phone. Close Messages halfway and you carry on where you were; finish it and opening Pop Quiz again shows your report card and grades for the day (like Krillion does) instead of a fresh quiz.
+
 ## 1.12.0 (build 25)
 - New, TestFlight builds only: a debug log, so problems can be found and fixed without asking friends what happened. When the app can't read a game's score, it notes which game and the share text it couldn't read. It also notes page load errors, and which games are opened, scored and sent, so Abs can see what gets played.
 - It follows the "Who's testing?" card: nothing is sent until you tap Save, and Skip sends nothing (anything noted while the card was up is thrown away). The card now says what the log holds, so anyone who tapped Save on the old card sees it once more. A skip stays a skip.
