@@ -13,7 +13,7 @@ enum QuizSubject: String, CaseIterable {
     /// Monday is math, Tuesday is words and grammar, and the weekend days each get an extra
     /// subject (see `Elective`).
     static func of(day: String) -> QuizSubject {
-        guard let date = PopQuiz.dayFormatter.date(from: day) else { return .mixed }
+        guard let date = PopQuiz.dayFormatter.date(from: day) else { return .elective }
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         switch cal.component(.weekday, from: date) {
