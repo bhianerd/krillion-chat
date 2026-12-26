@@ -975,10 +975,50 @@ do {
     book.mark(slot, undo:true)
     precondition(book.played[String(slot)] == 0)
 }
-exit(failed == 0 ? 0 : 1)
-
 do {
     let ids = WeeklyPrizes.pools.flatMap { $0 }
     precondition(ids.count == 150 && Set(ids) == Set(Array(0..<100) + Array(115..<165)))
     for pool in WeeklyPrizes.pools { precondition(Set(pool.map(WeeklyPrizes.tier)) == Set([0,1,2])) }
+    for (n, pool) in WeeklyPrizes.pools.enumerated() { precondition(pool.allSatisfy { WeeklyPrizes.remote($0) == (n < 2) }) }
 }
+
+// Opening a pack offers four different cards from that pack, saved until one is kept.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let book = WeeklyPrizes(chat:"pick",defaults:store)
+    precondition(book.offer("1",pack:0) == nil)
+    book.grant(["1","2"])
+    for pack in 0..<4 {
+        let other = WeeklyPrizes(chat:"pick\(pack)",defaults:store)
+        other.grant(["9"])
+        let four = other.offer("9",pack:pack)!
+        precondition(four.count == 4 && Set(four.map(WeeklyPrizes.base)).count == 4)
+        precondition(four.allSatisfy { WeeklyPrizes.pools[pack].contains(WeeklyPrizes.base($0)) })
+    }
+    let four = book.offer("1",pack:2)!
+    precondition(book.offer("1",pack:0) == four && book.offers["1"] == four, "leaving and coming back shows the same four")
+    precondition(!book.choose("1",-5) && !book.choose("2",four[0]))
+    precondition(book.choose("1",four[2]) && book.receipts["1"] == four[2])
+    precondition(book.offers["1"] == nil && book.offer("1",pack:2) == nil && !book.choose("1",four[1]))
+    precondition(book.receipts["2"] == -1)
+    check(true, "a pack offers four different cards and keeps one")
+}
+
+// One free pack per phone, in the first chat that shows the shelf, and never a week's key.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let first = WeeklyPrizes(chat:"first",defaults:store), second = WeeklyPrizes(chat:"second",defaults:store)
+    precondition(!WeeklyPrizes(chat:"",defaults:store).grantFreebie())
+    precondition(first.grantFreebie() && !first.grantFreebie() && !second.grantFreebie())
+    precondition(first.receipts == [WeeklyPrizes.freebieWeek:-1] && second.receipts.isEmpty)
+    first.grant(["2026-W52"])
+    let card = first.pull(WeeklyPrizes.freebieWeek, pack:1)!
+    precondition(first.receipts[WeeklyPrizes.freebieWeek] == card && first.receipts["2026-W52"] == -1)
+    check(true, "one free pack per phone")
+}
+exit(failed == 0 ? 0 : 1)
+

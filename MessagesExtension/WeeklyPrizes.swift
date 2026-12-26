@@ -40,17 +40,68 @@ struct WeeklyPrizes {
         if i >= 115 { let k = (i-115)%25; return k < 15 ? 0 : k < 20 ? 1 : 2 }
         return i == 7 || i >= 91 ? 2 : ((4...6).contains(i) || i >= 64 ? 1 : 0)
     }
-    func pull(_ week: String, pack:Int = 0) -> Int? {
-        var saved = receipts
-        guard saved[week] == -1 else { return nil }
+    /// Remote packs (0, 1) hold cards to play apart; in-person packs (2, 3) hold meet-up cards.
+    static func remote(_ id: Int) -> Bool {
+        let b = base(id)
+        return b >= 115 ? b < 140 : pools[0].contains(b) || pools[1].contains(b)
+    }
+
+    static let choices = 4
+    private var offersKey: String { key + ".offers" }
+    /// Cards shown in a pack that is open but not yet kept. Saved, so leaving can't reroll them.
+    var offers: [String:[Int]] { defaults.dictionary(forKey: offersKey) as? [String:[Int]] ?? [:] }
+
+    /// Open a pack: four different cards, each rolled with the usual rarity and alternate-art odds.
+    func offer(_ week: String, pack: Int) -> [Int]? {
+        guard !chat.isEmpty, receipts[week] == -1 else { return nil }
+        if let saved = offers[week], saved.count == Self.choices { return saved }
         guard Self.pools.indices.contains(pack) else { return nil }
-        let roll = Int.random(in:0..<10)
-        let tier = roll < 6 ? 0 : roll < 9 ? 1 : 2
-        guard let baseID = Self.pools[pack].filter({ Self.tier($0) == tier }).randomElement() else { return nil }
-        let id = Self.card(roll:baseID, alternate:Int.random(in:0..<5) == 0)
+        var picks: [Int] = []
+        var attempts = 0
+        while picks.count < Self.choices && attempts < 400 {
+            attempts += 1
+            let roll = Int.random(in:0..<10)
+            let tier = roll < 6 ? 0 : roll < 9 ? 1 : 2
+            let open = Self.pools[pack].filter { Self.tier($0) == tier && !picks.map(Self.base).contains($0) }
+            guard let baseID = open.randomElement() else { continue }
+            picks.append(Self.card(roll:baseID, alternate:Int.random(in:0..<5) == 0))
+        }
+        guard picks.count == Self.choices else { return nil }
+        var saved = offers
+        saved[week] = picks
+        defaults.set(saved, forKey:offersKey)
+        return picks
+    }
+
+    /// Keep one of the offered cards. The other three are gone.
+    @discardableResult
+    func choose(_ week: String, _ id: Int) -> Bool {
+        var saved = receipts
+        guard saved[week] == -1, let picks = offers[week], picks.contains(id) else { return false }
         saved[week] = id
         defaults.set(saved, forKey:key)
-        return id
+        var pending = offers
+        pending[week] = nil
+        defaults.set(pending, forKey:offersKey)
+        return true
+    }
+
+    /// Open a pack and keep its first card. Used by tests.
+    func pull(_ week: String, pack:Int = 0) -> Int? {
+        guard let picks = offer(week, pack:pack), choose(week, picks[0]) else { return nil }
+        return picks[0]
+    }
+
+    /// One free pack per phone, banked in the first chat whose card shelf opens, so everyone can
+    /// try a pack before winning a week. Stored apart from week keys, so it never blocks a win.
+    static let freebieWeek = "free"
+    static let freebieMarker = "weekly.prizes.freebie.1"
+    @discardableResult
+    func grantFreebie() -> Bool {
+        guard !chat.isEmpty, !defaults.bool(forKey:Self.freebieMarker) else { return false }
+        grant([Self.freebieWeek])
+        defaults.set(true, forKey:Self.freebieMarker)
+        return true
     }
 }
 
@@ -99,44 +150,60 @@ private struct PrizeLoop: UIViewRepresentable {
     }
 }
 
-// Expansion cards reuse the original illustrated scene windows and game palette.
-private func cardImage(_ id:Int) -> UIImage {
+// Set 02 cards are an original card's scene under a frame cut from the original art
+// (Tools/card_frames.py), with the words set in the cards' own type and colors.
+@MainActor private var cardCache: [Int:UIImage] = [:]
+
+@MainActor func cardImage(_ id:Int) -> UIImage {
     if id < 115 { return UIImage(named:"Prize\(id)") ?? UIImage() }
+    if let cached = cardCache[id] { return cached }
+    let image = expansionCard(id)
+    cardCache[id] = image
+    return image
+}
+
+private func expansionCard(_ id:Int) -> UIImage {
     let k = id-115
-    let size = CGSize(width:380,height:528)
-    let ink = UIColor(red:0.16,green:0.13,blue:0.23,alpha:1)
-    let mint = UIColor(red:0.42,green:0.83,blue:0.73,alpha:1)
-    let paper = UIColor(red:1,green:0.97,blue:0.88,alpha:1)
-    let doodle = true
     let tier = WeeklyPrizes.tier(id)
-    let accent = [mint,UIColor.systemTeal,UIColor.systemOrange][tier]
+    let remote = k < 25
+    let size = CGSize(width:380,height:528)
+    let ink = UIColor(red:0.31,green:0.22,blue:0.38,alpha:1)
+    let muted = UIColor(red:0.55,green:0.48,blue:0.58,alpha:1)
     let scene = [0, 23, 31, 39, 4, 11, 44, 21, 15, 9, 14, 17, 22, 50, 27, 95, 1, 82, 62, 32, 97, 84, 89, 83, 99, 88, 46, 47, 19, 42, 2, 18, 34, 13, 7, 58, 57, 40, 79, 37, 98, 54, 6, 10, 96, 94, 93, 92, 59, 91][k]
-    return UIGraphicsImageRenderer(size:size).image { context in
-        func box(_ rect:CGRect,_ color:UIColor,_ radius:CGFloat) {
-            color.setFill()
-            UIBezierPath(roundedRect:rect,cornerRadius:radius).fill()
+    func face(_ size:CGFloat,_ weight:UIFont.Weight) -> UIFont {
+        let base = UIFont.systemFont(ofSize:size,weight:weight)
+        return UIFont(descriptor:base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor,size:size)
+    }
+    func text(_ string:String,_ rect:CGRect,_ font:UIFont,_ color:UIColor,align:NSTextAlignment = .center) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = align
+        paragraph.lineBreakMode = .byWordWrapping
+        let value = NSAttributedString(string:string,attributes:[.font:font,.foregroundColor:color,.paragraphStyle:paragraph])
+        let bounds = value.boundingRect(with:CGSize(width:rect.width,height:.greatestFiniteMagnitude),options:[.usesLineFragmentOrigin],context:nil)
+        value.draw(with:CGRect(x:rect.minX,y:rect.midY-ceil(bounds.height)/2,width:rect.width,height:ceil(bounds.height)),options:[.usesLineFragmentOrigin],context:nil)
+    }
+    func fitted(_ string:String,_ start:CGFloat,_ weight:UIFont.Weight,width:CGFloat,lines:Int,floor:CGFloat) -> UIFont {
+        var font = face(start,weight)
+        while font.pointSize > floor {
+            let h = (string as NSString).boundingRect(with:CGSize(width:width,height:.greatestFiniteMagnitude),options:[.usesLineFragmentOrigin],attributes:[.font:font],context:nil).height
+            if h <= font.lineHeight * CGFloat(lines) + 1 { break }
+            font = face(font.pointSize-0.5,weight)
         }
-        func label(_ text:String,_ y:CGFloat,_ h:CGFloat,_ font:CGFloat,_ color:UIColor) {
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.alignment = .center
-            let face = UIFont.boldSystemFont(ofSize:font)
-            (text as NSString).draw(in:CGRect(x:26,y:y,width:328,height:h),withAttributes:[.font:UIFont(descriptor:face.fontDescriptor.withDesign(doodle ? .rounded : .default) ?? face.fontDescriptor,size:font),.foregroundColor:color,.paragraphStyle:paragraph])
-        }
-        box(CGRect(origin:.zero,size:size),ink,30)
-        box(CGRect(x:6,y:6,width:368,height:516),accent,27)
-        box(CGRect(x:14,y:14,width:352,height:500),paper,20)
-        if !doodle { box(CGRect(x:25,y:24,width:330,height:48),ink,10) }
-        label(WeeklyPrizes.titles[k],34,36,24,doodle ? ink : paper)
-        let rect = CGRect(x:25,y:80,width:330,height:204)
-        context.cgContext.saveGState()
-        UIBezierPath(roundedRect:rect,cornerRadius:doodle ? 18 : 3).addClip()
+        return font
+    }
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 2
+    return UIGraphicsImageRenderer(size:size,format:format).image { _ in
         UIImage(named:"Prize\(scene)")?.draw(in:CGRect(origin:.zero,size:size))
-        context.cgContext.restoreGState()
-        box(CGRect(x:25,y:295,width:330,height:30),accent,9)
-        let mode = k < 25 ? "REMOTE" : "IN PERSON"
-        label(["COMMON","RARE","LEGENDARY"][tier] + "    ·    " + mode + "    /    " + String(k+101),302,24,13,ink)
-        label(WeeklyPrizes.challenges[k],350,125,19,ink)
-        label(doodle ? "Daily Doodle Club  ·  02" : "GAMBIT  /  02",480,24,13,ink)
+        UIImage(named:"CardFrame\(tier)\(remote ? "Remote" : "Inperson")")?.draw(in:CGRect(origin:.zero,size:size))
+        let title = WeeklyPrizes.titles[k]
+        text(title,CGRect(x:56,y:28,width:268,height:46),fitted(title,25,.heavy,width:268,lines:1,floor:17),ink)
+        text("#\(k+101)",CGRect(x:270,y:292,width:80,height:28),face(15,.bold),muted,align:.right)
+        text(remote ? "Play it apart: a call, a text or a voice note." : "Save this one for when you meet up.",
+             CGRect(x:34,y:332,width:312,height:40),face(14,.medium),muted)
+        let dare = WeeklyPrizes.challenges[k]
+        text(dare,CGRect(x:44,y:381,width:292,height:69),fitted(dare,16.5,.bold,width:292,lines:3,floor:12),ink)
+        text("Daily Doodle Club  ·  Set 02",CGRect(x:95,y:467,width:190,height:28),face(12,.bold),ink)
     }
 }
 
@@ -200,70 +267,111 @@ private struct FoilPrize: View {
 private struct VictoryPack: View {
     let pack: Int
     let count: Int
-    let pull: () -> Int?
+    let saved: [Int]?
+    let name: (Int) -> String
+    let open: () -> [Int]?
+    let keep: (Int) -> Bool
     let finish: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var reward: Int?
+    @State private var offer: [Int]?
+    @State private var focus = 0
     @State private var torn = false
     @State private var revealed = false
     @State private var arrived = false
+    @State private var kept = false
 
     private var wrapper: some View {
-        Image("Pack\(pack)").resizable().scaledToFill().frame(width:144,height:216).clipped()
+        Image("Pack\(pack)").resizable().scaledToFit().frame(width:144,height:232)
     }
+    private func tierName(_ id: Int) -> String { ["Common","Rare","Legendary"][WeeklyPrizes.tier(WeeklyPrizes.base(id))] }
 
     var body: some View {
-        Button {
-            guard reward == nil, let id = pull() else { return }
-            reward = id
-        } label: {
-            VStack(spacing:6) {
-                Label(WeeklyPrizes.packs[pack],systemImage:"crown.fill").font(.headline)
-                ZStack {
-                    if let id = reward {
+        VStack(spacing:10) {
+            Label(WeeklyPrizes.packs[pack],systemImage:"crown.fill").font(.headline)
+            if let offer, revealed {
+                choices(offer)
+            } else {
+                Button {
+                    guard offer == nil, let ids = open() else { return }
+                    offer = ids
+                } label: {
+                    ZStack {
                         ForEach(0..<12,id: \.self) { index in
                             Image(systemName:"sparkle")
-                                .foregroundStyle(index.isMultiple(of:2) ? Color.yellow : Color.mint)
-                                .offset(y:revealed ? -124 : -52)
+                                .foregroundStyle(index.isMultiple(of:2) ? Palette.butter : Palette.mint)
+                                .offset(y:torn ? -124 : -52)
                                 .rotationEffect(.degrees(Double(index)*30))
-                                .opacity(revealed ? 0 : 1)
-                                .animation(reduce ? nil : .easeOut(duration:0.58),value:revealed)
+                                .opacity(torn ? 0 : (offer == nil ? 0 : 1))
+                                .animation(reduce ? nil : .easeOut(duration:0.58),value:torn)
                         }
-                        Image(uiImage:cardImage(id)).resizable().scaledToFit().frame(height:202)
-                            .shadow(color:.yellow.opacity(0.55),radius:10)
-                            .scaleEffect(revealed ? 1 : 0.66)
-                            .rotation3DEffect(.degrees(revealed ? 0 : 88),axis:(x:0,y:1,z:0))
-                            .opacity(revealed ? 1 : 0)
+                        wrapper.mask(alignment:.top) { Rectangle().frame(height:30) }
+                            .offset(x:torn ? 55 : 0,y:torn ? -48 : 0)
+                            .rotationEffect(.degrees(torn ? 16 : 0))
+                            .opacity(torn ? 0 : 1)
+                        wrapper.mask(alignment:.bottom) { Rectangle().frame(height:202) }
+                            .offset(y:torn ? 176 : 0)
+                            .opacity(torn ? 0 : 1)
                     }
-                    wrapper.mask(alignment:.top) { Rectangle().frame(height:23) }
-                        .offset(x:torn ? 55 : 0,y:torn ? -48 : 0)
-                        .rotationEffect(.degrees(torn ? 16 : 0))
-                        .opacity(torn ? 0 : 1)
-                    wrapper.mask(alignment:.bottom) { Rectangle().frame(height:193) }
-                        .offset(y:revealed ? 176 : 0)
-                        .opacity(revealed ? 0 : 1)
-                }
-                .frame(maxWidth:.infinity).frame(height:232).clipped()
-                .scaleEffect(arrived || reduce ? 1 : 0.65)
-                .rotationEffect(.degrees(arrived || reduce ? 0 : -9))
-                Text(reward == nil ? "Tap to open · \(count) ready" : (revealed ? "Added to your collection" : "Opening…"))
+                    .frame(maxWidth:.infinity).frame(height:236).clipped()
+                    .scaleEffect(arrived || reduce ? 1 : 0.65)
+                    .rotationEffect(.degrees(arrived || reduce ? 0 : -9))
+                }.buttonStyle(.plain).disabled(offer != nil)
+                .accessibilityLabel("Open \(WeeklyPrizes.packs[pack])")
+                Text(offer == nil ? "Tap to open · Pick 1 of 4" + (count > 1 ? " · \(count) ready" : "") : "Opening…")
                     .font(.subheadline.bold())
-            }.padding(12).background(Color.black.opacity(0.2),in:RoundedRectangle(cornerRadius:18))
+            }
         }
-        .buttonStyle(.plain).disabled(reward != nil)
-        .onAppear { withAnimation(reduce ? nil : .spring(duration:0.5,bounce:0.35)) { arrived = true } }
+        .padding(12).background(DoodleCard(fill:.white.opacity(0.55),seed:8,corner:18))
+        .onAppear {
+            if let saved { offer = saved; torn = true; revealed = true }
+            withAnimation(reduce ? nil : .spring(duration:0.5,bounce:0.35)) { arrived = true }
+        }
         .sensoryFeedback(.impact(weight:.light),trigger:torn)
-        .sensoryFeedback(.success,trigger:revealed)
-        .task(id:reward) {
-            guard let id = reward else { return }
+        .sensoryFeedback(.selection,trigger:focus)
+        .sensoryFeedback(.success,trigger:kept)
+        .task(id:offer) {
+            guard offer != nil, !revealed else { return }
             if !reduce {
                 withAnimation(.easeOut(duration:0.25)) { torn = true }
-                try? await Task.sleep(for:.milliseconds(210))
+                try? await Task.sleep(for:.milliseconds(260))
                 guard !Task.isCancelled else { return }
-                withAnimation(.spring(duration:0.48,bounce:0.24)) { revealed = true }
-                try? await Task.sleep(for:.milliseconds(1040))
+            } else { torn = true }
+            withAnimation(reduce ? nil : .spring(duration:0.5,bounce:0.24)) { revealed = true }
+        }
+    }
+
+    // Four cards fan in face up. Tap one to look closer, then keep it.
+    private func choices(_ ids: [Int]) -> some View {
+        let chosen = ids[min(focus,ids.count-1)]
+        return VStack(spacing:12) {
+            Text("Pick one to keep").font(.subheadline.bold())
+            Image(uiImage:cardImage(chosen)).resizable().scaledToFit().frame(maxWidth:250)
+                .shadow(color:Palette.butter.opacity(WeeklyPrizes.tier(WeeklyPrizes.base(chosen)) == 2 ? 0.9 : 0.35),radius:10)
+                .id(chosen).transition(.scale(scale:0.9).combined(with:.opacity))
+                .accessibilityLabel(name(chosen))
+            HStack(spacing:8) {
+                ForEach(Array(ids.enumerated()),id:\.offset) { index, id in
+                    Button { withAnimation(reduce ? nil : .spring(duration:0.3)) { focus = index } } label: {
+                        VStack(spacing:4) {
+                            Image(uiImage:cardImage(id)).resizable().scaledToFit()
+                                .overlay(RoundedRectangle(cornerRadius:6).stroke(focus == index ? Palette.ink : .clear,lineWidth:3))
+                                .scaleEffect(focus == index ? 1.06 : 1)
+                            Text(tierName(id)).font(.caption2.bold()).foregroundStyle(focus == index ? Palette.ink : Palette.softInk)
+                        }
+                    }.buttonStyle(.plain)
+                    .rotation3DEffect(.degrees(revealed || reduce ? 0 : 90),axis:(x:0,y:1,z:0))
+                    .animation(reduce ? nil : .spring(duration:0.45,bounce:0.2).delay(Double(index)*0.08),value:revealed)
+                    .accessibilityLabel("\(tierName(id)): \(name(id))")
+                    .accessibilityAddTraits(focus == index ? .isSelected : [])
+                }
             }
-            if !Task.isCancelled { finish(id) }
+            Button {
+                guard !kept, keep(chosen) else { return }
+                kept = true
+                finish(chosen)
+            } label: { Text("Keep \(name(chosen))").lineLimit(1).minimumScaleFactor(0.7) }
+                .buttonStyle(PillStyle(fill:Palette.butter))
+            Text("The other three go back in the pack.").font(.caption).foregroundStyle(Palette.softInk)
         }
     }
 }
@@ -272,11 +380,19 @@ struct WinnerShelf: View {
     let chat: String
     let send: (Int) -> Void
     @State private var receipts: [String:Int] = [:]
-    @State private var expanded = false
+    @State private var expanded: Bool
     @State private var selected: Int?
+    init(chat: String, expanded: Bool = false, selected: Int? = nil, showAll: Bool = false, send: @escaping (Int) -> Void) {
+        self.chat = chat
+        self.send = send
+        _expanded = State(initialValue:expanded)
+        _selected = State(initialValue:selected)
+        _showAll = State(initialValue:showAll)
+    }
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var played: [String:Int] = [:]
     @State private var pack = 0
+    @State private var showAll: Bool
     private let topics = ["Mischief", "Mischief", "Favors", "Favors", "Mischief", "Mischief", "Mischief", "Make plans", "Mischief", "Long distance", "Mischief", "Favors", "Counters", "Mischief", "Mischief", "Mischief", "Mischief", "Mischief", "Mischief", "Mischief", "Counters", "Mischief", "Mischief", "Mischief", "Mischief", "Favors", "Mischief", "Favors", "Mischief", "Counters", "Counters", "Mischief", "Mischief", "Mischief", "Favors", "Counters", "Favors", "Counters", "Mischief", "Mischief", "Favors", "Favors", "Favors", "Favors", "Favors", "Make plans", "Make plans", "Favors", "Make plans", "Favors", "Make plans", "Favors", "Make plans", "Make plans", "Make plans", "Favors", "Make plans", "Make plans", "Make plans", "Favors", "Counters", "Favors", "Make plans", "Make plans", "Long distance", "Long distance", "Long distance", "Long distance", "Long distance", "Long distance", "Long distance", "Long distance", "Long distance", "Make plans", "Long distance", "Long distance", "Long distance", "Counters", "Favors", "Make plans", "Counters", "Counters", "Make plans", "Make plans", "Long distance", "Make plans", "Make plans", "Long distance", "Make plans", "Make plans", "Favors", "Make plans", "Make plans", "Make plans", "Make plans", "Make plans", "Make plans", "Make plans", "Make plans", "Make plans"]
     private let descriptions = [
         "Ink Witness. I drew a blank. It took me an hour. Draw the suspect who ate the last snack. I’ll run the lineup.",
@@ -399,6 +515,13 @@ struct WinnerShelf: View {
     private func caption(_ id:Int) -> String {
         id < 115 ? descriptions[id] : WeeklyPrizes.titles[id-115] + ". " + WeeklyPrizes.challenges[id-115]
     }
+    private func name(_ id:Int) -> String {
+        id >= 115 ? WeeklyPrizes.titles[id-115] : String(descriptions[WeeklyPrizes.base(id)].prefix { $0 != "." })
+    }
+    private func pendingPack(_ ids: [Int]?) -> Int? {
+        guard let id = ids?.first else { return nil }
+        return WeeklyPrizes.pools.firstIndex { $0.contains(WeeklyPrizes.base(id)) }
+    }
     private var slots: [Int] {
         (Array(0..<100) + Array(115..<165)).flatMap { i -> [Int] in
             if let index = WeeklyPrizes.alternateIDs.firstIndex(of:i), count(100+index) > 0 {
@@ -428,34 +551,43 @@ struct WinnerShelf: View {
                 }.padding(14).background(DoodleCard(fill:tint,seed:5,corner:16)).foregroundStyle(ink)
             }.buttonStyle(.plain)
             if let next = packs.first {
-                Picker("Play together",selection:Binding(get:{pack / 2},set:{pack = $0 * 2})) {
-                    Text("Remote").tag(0)
-                    Text("In person").tag(1)
-                }.pickerStyle(.segmented)
-                HStack {
-                    ForEach(0..<2,id:\.self) { offset in
-                        let choice = pack / 2 * 2 + offset
-                        Button { pack = choice } label: {
-                            Text(WeeklyPrizes.packs[choice]).font(.subheadline.bold())
-                                .frame(maxWidth:.infinity,minHeight:44)
-                                .background(pack == choice ? tint : Color.gray.opacity(0.18),in:RoundedRectangle(cornerRadius:12))
-                                .foregroundStyle(pack == choice ? ink : Color.primary)
-                        }.buttonStyle(.plain)
+                let pending = book.offers[next]
+                if pending == nil {
+                    Text(next == WeeklyPrizes.freebieWeek ? "A free pack, on the house. Choose one to open." : "You won a pack. Choose one to open.")
+                        .font(.subheadline.bold()).multilineTextAlignment(.center)
+                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:10),count:2),spacing:10) {
+                        ForEach(0..<4,id:\.self) { choice in
+                            Button { withAnimation(reduce ? nil : .spring(duration:0.3)) { pack = choice } } label: {
+                                HStack(spacing:8) {
+                                    Image("Pack\(choice)").resizable().scaledToFit().frame(width:30,height:48)
+                                    VStack(alignment:.leading,spacing:2) {
+                                        Text(WeeklyPrizes.packs[choice]).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                                        Text(choice < 2 ? "Remote" : "In person").font(.caption)
+                                    }
+                                    Spacer(minLength:0)
+                                }.padding(8).frame(maxWidth:.infinity)
+                                .background(pack == choice ? tint : Color.white.opacity(0.6),in:RoundedRectangle(cornerRadius:12))
+                                .overlay(RoundedRectangle(cornerRadius:12).stroke(ink.opacity(pack == choice ? 0.7 : 0.2),lineWidth:1.5))
+                            }.buttonStyle(.plain)
+                            .accessibilityAddTraits(pack == choice ? .isSelected : [])
+                        }
                     }
                 }
-                VictoryPack(pack:pack,count:packs.count,pull:{ book.pull(next,pack:pack) }) { id in
+                VictoryPack(pack:pendingPack(pending) ?? pack,count:packs.count,saved:pending,name:name,
+                            open:{ book.offer(next,pack:pack) },keep:{ book.choose(next,$0) }) { id in
                     receipts = book.receipts
                     expanded = true
                     selected = id
-                }.id(next)
-            }
-            if expanded || !packs.isEmpty {
-                Text("Win the weekly crown in this chat to earn one free pull. Tied leaders each get one.").font(.subheadline).multilineTextAlignment(.center)
-                Text("Common 60% · Rare 30% · Legendary 10%")
-                    .font(.caption.bold()).minimumScaleFactor(0.8)
+                }.id("\(next)-\(pending == nil ? pack : -1)")
+                Text("Remote packs hold cards you can play apart. In-person packs are for meeting up.")
+                    .font(.caption).multilineTextAlignment(.center).foregroundStyle(Palette.softInk)
+            } else if expanded {
+                Text("Win the weekly crown in this chat to earn a pack. Tied leaders each get one.")
+                    .font(.subheadline).multilineTextAlignment(.center)
             }
             if expanded {
-                Text("15 cards can appear with alternate art · 20% chance on those cards").font(.caption)
+                Text("Each card in a pack: Common 60% · Rare 30% · Legendary 10%. 15 cards can show alternate art.")
+                    .font(.caption).multilineTextAlignment(.center).foregroundStyle(Palette.softInk)
                 if let id = selected {
                     Text(finishes[id] + ((100..<115).contains(id) ? " · Alternate art" : "") + (prizeMovie(id) == nil ? " · Drag to tilt" : (reduce ? "" : " · Animated"))).font(.caption.bold())
                     PrizeDisplay(id:id,finish:finishes[id]).frame(maxWidth:310)
@@ -482,8 +614,17 @@ struct WinnerShelf: View {
                     }.buttonStyle(.bordered)
                     if used > 0 { Text("Played on this device · Kept in your collection").font(.caption) }
                 }
+                HStack {
+                    Text(showAll ? "All 150 cards" : "Your cards").font(.headline)
+                    Spacer()
+                    Button(showAll ? "Show mine" : "Show all 150") { showAll.toggle() }.font(.subheadline.bold())
+                }
+                if !showAll && total == 0 {
+                    Text(packs.isEmpty ? "No cards yet. Win a week to earn your first pack." : "No cards yet. Open your pack above.")
+                        .font(.subheadline).foregroundStyle(Palette.softInk)
+                }
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:4),spacing:10) {
-                    ForEach(slots,id:\.self) { i in
+                    ForEach(showAll ? slots : slots.filter { count($0) > 0 },id:\.self) { i in
                         let copies = count(i)
                         Button { selected = i } label: {
                             VStack(spacing:3) {
@@ -501,7 +642,10 @@ struct WinnerShelf: View {
                     }
                 }
             }
-        }.fontDesign(.rounded).foregroundStyle(Palette.ink).onAppear { receipts = book.receipts }
+        }.fontDesign(.rounded).foregroundStyle(Palette.ink).onAppear {
+            book.grantFreebie()
+            receipts = book.receipts
+        }
     }
 }
 

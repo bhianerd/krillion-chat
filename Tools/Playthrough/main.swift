@@ -1,0 +1,126 @@
+// Scripted simulator playthrough. scripts/playthrough.sh compiles this with the extension
+// sources into a throwaway simulator app, walks the home screen and the card packs, and
+// saves each screen to Documents/playthrough.
+import SwiftUI
+import UIKit
+
+@MainActor var failures: [String] = []
+@MainActor func check(_ ok: Bool, _ message: String) {
+    print((ok ? "PASS " : "FAIL ") + message)
+    if !ok { failures.append(message) }
+}
+
+@main
+final class Playthrough: UIResponder, UIApplicationDelegate {
+    var window: UIWindow?
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        self.window = window
+        Task { @MainActor in
+            await Script(window: window).run()
+            let out = Script.folder.appendingPathComponent("result.txt")
+            try? (failures.isEmpty ? "PASS\n" : failures.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
+            exit(failures.isEmpty ? 0 : 1)
+        }
+        return true
+    }
+}
+
+@MainActor struct Script {
+    let window: UIWindow
+    static let folder: URL = {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("playthrough")
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
+    func shot<V: View>(_ name: String, height: CGFloat = 844, _ view: V) async {
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        let host = UIHostingController(rootView: view.preferredColorScheme(.light))
+        window.rootViewController = host
+        host.view.frame = window.bounds
+        try? await Task.sleep(for: .milliseconds(1300))
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        save(image, name)
+        print("SHOT " + name)
+    }
+
+    func save(_ image: UIImage, _ name: String) {
+        try? image.pngData()?.write(to: Self.folder.appendingPathComponent(name + ".png"))
+    }
+
+    /// The shelf alone on the home screen's wash, the way it sits under the title.
+    func shelf(_ shelf: WinnerShelf) -> some View {
+        ScrollView { shelf.padding(16).frame(maxWidth: 520) }
+            .background(LinearGradient(colors: [Palette.cream, Palette.lilac], startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+
+    func sheet(_ ids: [Int], _ name: String) {
+        let w: CGFloat = 190, h: CGFloat = 264, cols = 5
+        let rows = (ids.count + cols - 1) / cols
+        let image = UIGraphicsImageRenderer(size: CGSize(width: w * CGFloat(cols), height: h * CGFloat(rows))).image { _ in
+            for (n, id) in ids.enumerated() {
+                cardImage(id).draw(in: CGRect(x: CGFloat(n % cols) * w, y: CGFloat(n / cols) * h, width: w, height: h))
+            }
+        }
+        save(image, name)
+    }
+
+    func run() async {
+        UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
+        let chat = "chat.playthrough"
+        let model = AppModel()
+        model.presentationStyle = .expanded
+        model.clubStore = ClubStore(chatKey: chat)
+        model.name = "Abs"
+
+        // A phone that has never had a pack gets one free pack in the first chat it opens.
+        await shot("01-home-free-pack", height: 2300, RootView(model: model))
+        let book = WeeklyPrizes(chat: chat)
+        check(book.receipts == [WeeklyPrizes.freebieWeek: -1], "the first chat banks one free pack")
+        check(!WeeklyPrizes(chat: "chat.second").grantFreebie(), "a second chat doesn't get another free pack")
+        await shot("02-pack-choose", height: 1100, shelf(WinnerShelf(chat: chat) { _ in }))
+
+        // Opening shows four different cards from that pack; leaving brings back the same four.
+        let four = book.offer(WeeklyPrizes.freebieWeek, pack: 1) ?? []
+        check(four.count == 4 && Set(four.map(WeeklyPrizes.base)).count == 4, "a pack offers four different cards")
+        check(four.allSatisfy { WeeklyPrizes.pools[1].contains(WeeklyPrizes.base($0)) }, "all four come from the opened pack")
+        await shot("03-pack-pick", height: 1300, shelf(WinnerShelf(chat: chat) { _ in }))
+        check(book.offer(WeeklyPrizes.freebieWeek, pack: 3) == four, "coming back shows the same four, even for another pack")
+        check(book.choose(WeeklyPrizes.freebieWeek, four[1]) && book.receipts[WeeklyPrizes.freebieWeek] == four[1], "keeping a card saves it")
+        check(book.offers.isEmpty && book.offer(WeeklyPrizes.freebieWeek, pack: 1) == nil, "a kept pack can't be opened again")
+
+        await shot("04-collection-mine", height: 1700, shelf(WinnerShelf(chat: chat, expanded: true, selected: four[1]) { _ in }))
+        await shot("05-collection-all", height: 2600, shelf(WinnerShelf(chat: chat, expanded: true, showAll: true) { _ in }))
+        await shot("06-home-after", height: 2300, RootView(model: model))
+        model.presentationStyle = .compact
+        await shot("07-home-compact", height: 330, RootView(model: model))
+        model.presentationStyle = .expanded
+        model.showClub()
+        await shot("08-club", height: 1200, RootView(model: model))
+        model.showStamps()
+        await shot("09-stamps", height: 1200, RootView(model: model))
+        model.screen = .home
+
+        // A set 02 card from each tier and mode, framed from the original art.
+        let expansion = WeeklyPrizes(chat: "chat.expansion")
+        expansion.grant(["a"]); _ = expansion.pull("a", pack: 2)
+        await shot("10-set02-card", height: 1500, shelf(WinnerShelf(chat: "chat.expansion", expanded: true, selected: 155) { _ in }))
+        sheet(Array(115..<140), "20-cards-set02-remote")
+        sheet(Array(140..<165), "21-cards-set02-in-person")
+        sheet([0, 7, 64, 91, 115, 130, 135, 140, 155, 160], "22-cards-original-vs-set02")
+        for id in 115..<165 { check(cardImage(id).size == CGSize(width: 380, height: 528), "card \(id - 14) renders") }
+        let packs = UIGraphicsImageRenderer(size: CGSize(width: 1160, height: 500)).image { _ in
+            UIColor(red: 0.2, green: 0.16, blue: 0.27, alpha: 1).setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: 1160, height: 500))
+            for i in 0..<4 { UIImage(named: "Pack\(i)")?.draw(in: CGRect(x: 10 + CGFloat(i) * 288, y: 8, width: 278, height: 484)) }
+        }
+        save(packs, "23-packs-on-dark")
+        check((0..<4).allSatisfy { UIImage(named: "Pack\($0)") != nil }, "all four pack wrappers load")
+    }
+}
