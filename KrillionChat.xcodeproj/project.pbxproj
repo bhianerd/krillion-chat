@@ -11,15 +11,23 @@
 		020AE0C2E39EB14A76EF5F93 /* pumpkin.png in Resources */ = {isa = PBXBuildFile; fileRef = 2AB2A1601EEB04AF59367713 /* pumpkin.png */; };
 		073D92BC3E3FC66BAE717E62 /* npc.png in Resources */ = {isa = PBXBuildFile; fileRef = 110E090D38B405A02C5D1130 /* npc.png */; };
 		0861D208F4568521941469CF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */; };
+		0A2811C5CE71152F12519119 /* PrizeMotion103.gif in Resources */ = {isa = PBXBuildFile; fileRef = 825C0F51857B30DECE5B5D6C /* PrizeMotion103.gif */; };
 		0C43717FA966C7377137E509 /* whimsy.png in Resources */ = {isa = PBXBuildFile; fileRef = 97E7492600F7A1D6B0F6DF96 /* whimsy.png */; };
 		0F3CE79CEE3274D205953F9F /* sigma.png in Resources */ = {isa = PBXBuildFile; fileRef = F2701479EAFB429B4C5E956D /* sigma.png */; };
 		0FBE77C997A1D9148DD249DA /* Art.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD0BE32A65D4366F6221FFE /* Art.swift */; };
+		11612656B20891520181F286 /* PrizeMotion96.gif in Resources */ = {isa = PBXBuildFile; fileRef = 23143BB18AA90C569FBE02B7 /* PrizeMotion96.gif */; };
+		124E848C65018532367C4BFF /* PopQuizBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78CAB0FF0B7476528A1B089 /* PopQuizBank.swift */; };
+		16AF5FC21BB3F32A6A2024FB /* PrizeMotion104.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3F65D07FCDFFF8CE7320F973 /* PrizeMotion104.gif */; };
 		19C3A2D10F78808E10ED1ADB /* Dles.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABEDA4B37DF7732BF149914 /* Dles.swift */; };
 		21202A47B30A0283C8247ED1 /* TrackerBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4911624368B845B73AAF8A89 /* TrackerBlock.swift */; };
 		228A2C9E3CCFF027899517E4 /* squadGoals.png in Resources */ = {isa = PBXBuildFile; fileRef = 292F175579502A01F843DFDA /* squadGoals.png */; };
 		25E8250E7999FCADD066AEE9 /* asIf.png in Resources */ = {isa = PBXBuildFile; fileRef = B7195C38972519E34B3674C9 /* asIf.png */; };
+		26B1735F3D9D10CEC8900F0B /* PrizeMotion98.gif in Resources */ = {isa = PBXBuildFile; fileRef = B318D1CBC4ED21EE91F06075 /* PrizeMotion98.gif */; };
+		2C05B4F61A474003A9D5FCC7 /* PrizeMotion112.gif in Resources */ = {isa = PBXBuildFile; fileRef = E3EEACD9A17B96D36E12ACE5 /* PrizeMotion112.gif */; };
 		2DCA588AB481BB273251601D /* GameLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA8196EAFE840E851BEC107 /* GameLog.swift */; };
+		309913BD9F7F6F64D63C1EA4 /* PrizeMotion102.gif in Resources */ = {isa = PBXBuildFile; fileRef = F8BE015DDF98D8C293F4B904 /* PrizeMotion102.gif */; };
 		3AAB9ED2590A0ABA6EED177D /* riseAndShine.png in Resources */ = {isa = PBXBuildFile; fileRef = C31DC424425C5ED31F098F05 /* riseAndShine.png */; };
+		3E5AEEA10CC6CA2B5706D5BC /* PrizeMotion108.gif in Resources */ = {isa = PBXBuildFile; fileRef = D8687211DDDAAA68D49CDD16 /* PrizeMotion108.gif */; };
 		4127AD338799F45E5DB1F943 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C2549989928ADA7698F04A3C /* Assets.xcassets */; };
 		43138A88883159FA791EC371 /* StampArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88104FAC236D85035F39ED20 /* StampArt.swift */; };
 		4384702C9E2BE1755A1D2184 /* talkToTheHand.png in Resources */ = {isa = PBXBuildFile; fileRef = 0025D63D999C3E71DECEDF9D /* talkToTheHand.png */; };
@@ -27,19 +35,26 @@
 		45B454132F183F7312FB109E /* lockedIn.png in Resources */ = {isa = PBXBuildFile; fileRef = AB8C1B2351E31E4A2CB84983 /* lockedIn.png */; };
 		45E957CD68246E5BF02F1D85 /* okBoomer.png in Resources */ = {isa = PBXBuildFile; fileRef = 8B985EDABB89CEDC20753518 /* okBoomer.png */; };
 		48D7AB78045B2D1E0F73D675 /* noCap.png in Resources */ = {isa = PBXBuildFile; fileRef = 7B16176FB0A1D24543C427EE /* noCap.png */; };
+		4D1C2A8CD89327C5F12F60EE /* PrizeMotion97.gif in Resources */ = {isa = PBXBuildFile; fileRef = A3CCC0BF0597221CA4DE3CDD /* PrizeMotion97.gif */; };
 		51CBC8A3FB2BDBE2CDECAC95 /* mid.png in Resources */ = {isa = PBXBuildFile; fileRef = E059039B0B356D8F93FEB0B8 /* mid.png */; };
 		5CD7B8900C2B7F95EE10C41B /* sixSeven.png in Resources */ = {isa = PBXBuildFile; fileRef = 7B5B21CB568DFA00480F90D7 /* sixSeven.png */; };
 		5F06DAFFF58730F950242A6B /* rawr.png in Resources */ = {isa = PBXBuildFile; fileRef = 1F8E5CF2167D0F6801682B42 /* rawr.png */; };
 		61CE7141B314F68521F0EEDA /* whatever.png in Resources */ = {isa = PBXBuildFile; fileRef = AB29291C17EC64444F3DBF11 /* whatever.png */; };
 		62E97DFDFA8EAF248AE59AB8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5DCEF0B0F903640CB9091234 /* Assets.xcassets */; };
 		62FBBF2B8526E5E1C6101562 /* adulting.png in Resources */ = {isa = PBXBuildFile; fileRef = 8A56A06353E735D5F9CC95E3 /* adulting.png */; };
+		660F0A3E7EB31215B9007CB0 /* PrizeMotion113.gif in Resources */ = {isa = PBXBuildFile; fileRef = CA47EB5E318703833B582C73 /* PrizeMotion113.gif */; };
 		6A25F830262126F36C474D18 /* Stamps.swift in Sources */ = {isa = PBXBuildFile; fileRef = C841EDEFFC554068FF9B8DBD /* Stamps.swift */; };
+		6F12F6303536315D5E465E43 /* PrizeMotion114.gif in Resources */ = {isa = PBXBuildFile; fileRef = B596DE80BC7A917ABDB03DB6 /* PrizeMotion114.gif */; };
+		72354F456A9CE4BB645FD5C4 /* PrizeMotion94.gif in Resources */ = {isa = PBXBuildFile; fileRef = 4F154B6767930375C98DB24F /* PrizeMotion94.gif */; };
 		744C08DFDAA7793C579EC8A0 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */; };
 		799E035E2678022A1767E9AB /* AllTimeBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2157FADC71651BF83E949109 /* AllTimeBoard.swift */; };
 		79C62A15D770D15D7097B981 /* backInMyDay.png in Resources */ = {isa = PBXBuildFile; fileRef = D1BF0514629EF22B6A38BC93 /* backInMyDay.png */; };
+		7AA9EFD37D74FBBAA429F303 /* PrizeMotion95.gif in Resources */ = {isa = PBXBuildFile; fileRef = D175BB77B10FBE69E04ECFD8 /* PrizeMotion95.gif */; };
+		7B9A485CAF35E8EE5F67BD3F /* PrizeMotion99.gif in Resources */ = {isa = PBXBuildFile; fileRef = 2BC1E09EAFC2815712C238C2 /* PrizeMotion99.gif */; };
 		7F04937000D30B88711AFB39 /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */; };
 		7FBD7148165DFA5B32393000 /* epicFail.png in Resources */ = {isa = PBXBuildFile; fileRef = 986ECDF1891729E5ED9C4EF2 /* epicFail.png */; };
 		809242B53BBDDA77917906C7 /* crashedOut.png in Resources */ = {isa = PBXBuildFile; fileRef = 3E7A182AA3AAC18BE4A93458 /* crashedOut.png */; };
+		81ED7518FF1A84D207FB46E4 /* PrizeMotion92.gif in Resources */ = {isa = PBXBuildFile; fileRef = 942B499BD1B911ACAD6B1ACD /* PrizeMotion92.gif */; };
 		82CF0D3E21CFB320BD88A5C6 /* brainrot.png in Resources */ = {isa = PBXBuildFile; fileRef = 18ADF251ED76BDC1CFCD62E4 /* brainrot.png */; };
 		9453E4686999124EB4B00355 /* bedRotting.png in Resources */ = {isa = PBXBuildFile; fileRef = 72623A45B8901A8F7D1FC44D /* bedRotting.png */; };
 		945CBFDFF3BF18F8558EF031 /* onFleek.png in Resources */ = {isa = PBXBuildFile; fileRef = A37BD5CBDDB47EFBD6BC7642 /* onFleek.png */; };
@@ -48,21 +63,31 @@
 		9914E1980EAB9A76E0804A35 /* digIt.png in Resources */ = {isa = PBXBuildFile; fileRef = 309045900AB81C834188B51F /* digIt.png */; };
 		99228C24858E273C22DCB28B /* aura.png in Resources */ = {isa = PBXBuildFile; fileRef = 82766564846F4C7345DDF184 /* aura.png */; };
 		99B45FB7DD359A6A7E67061E /* TesterLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B566279A8DA68C29C3DD92A /* TesterLog.swift */; };
+		9ADEDC544440C9EBCA199C02 /* PrizeMotion105.gif in Resources */ = {isa = PBXBuildFile; fileRef = C7AFC553A0451F662E703843 /* PrizeMotion105.gif */; };
 		A34C59D83A39E2B06FF89637 /* brb.png in Resources */ = {isa = PBXBuildFile; fileRef = 7A3D43C79C054AFF8D6115F6 /* brb.png */; };
 		A4938C5DB2B7A3E090E1CBEF /* detention.png in Resources */ = {isa = PBXBuildFile; fileRef = DD90CB66EE7FF53621AF6578 /* detention.png */; };
+		A87FA3AAE717B1359CBF071B /* PrizeMotion109.gif in Resources */ = {isa = PBXBuildFile; fileRef = 324416FCFCF121293BA5C63B /* PrizeMotion109.gif */; };
 		AC476B453621A932158169B7 /* GameLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0974419CBB80EF29B3A2A0AD /* GameLink.swift */; };
 		AC915B0364D804EE90E634F2 /* cooked.png in Resources */ = {isa = PBXBuildFile; fileRef = E52015663C8ADC1F66DE0116 /* cooked.png */; };
 		ACAE8BF4AC81288FEC626FF9 /* ermahgerd.png in Resources */ = {isa = PBXBuildFile; fileRef = E4390C9DCF500F32308B5086 /* ermahgerd.png */; };
+		AEAE10F5CFDAB587094B4C43 /* PrizeMotion106.gif in Resources */ = {isa = PBXBuildFile; fileRef = 41C935C271A9F88C5ACCFA86 /* PrizeMotion106.gif */; };
+		AF7469F62F3AA1B6F5149888 /* PrizeMotion93.gif in Resources */ = {isa = PBXBuildFile; fileRef = AC857329257E36FE5B255B3A /* PrizeMotion93.gif */; };
+		B0EEAC734E84EB0C97C7DDA8 /* WeeklyPrizes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CADB9978190377BE9635C23C /* WeeklyPrizes.swift */; };
 		B293DDC5DA2816C2247A0947 /* unc.png in Resources */ = {isa = PBXBuildFile; fileRef = 6542563B98145F8E489C2EE6 /* unc.png */; };
+		B367A05DFD7FA0B651C095B1 /* PrizeMotion7.gif in Resources */ = {isa = PBXBuildFile; fileRef = CEDD61101E62D3F53D7A68C4 /* PrizeMotion7.gif */; };
 		B3805881E91040B4E3224A62 /* latchkey.png in Resources */ = {isa = PBXBuildFile; fileRef = A88FF999A14922F533C26327 /* latchkey.png */; };
+		B3CCDF0C0E733D84B484BAEA /* PrizeMotion107.gif in Resources */ = {isa = PBXBuildFile; fileRef = 2188D2A7003F286117D52EE5 /* PrizeMotion107.gif */; };
 		B7507D0C828B60DCAE2E9D2B /* farOut.png in Resources */ = {isa = PBXBuildFile; fileRef = 060F2530EFC45765707E7C38 /* farOut.png */; };
 		BA8EBCEF0C201F6ECD0D8230 /* pwned.png in Resources */ = {isa = PBXBuildFile; fileRef = 5E23A1AAF30D248314F4AC5D /* pwned.png */; };
 		C19D12771C9278BE734B7DDD /* avocado.png in Resources */ = {isa = PBXBuildFile; fileRef = 3D5C11E0CFE1CA2DCED05A32 /* avocado.png */; };
 		C1E29415ACFC137E96EE073E /* StickerDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0338CD4B5E53BC8222F1B18 /* StickerDrawer.swift */; };
 		C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */; };
+		C89418D57B18971A8590C676 /* PrizeMotion111.gif in Resources */ = {isa = PBXBuildFile; fileRef = 7F4B8A01B1FC8CC6F139C6DF /* PrizeMotion111.gif */; };
 		C8A49ABAF6D479CAE26A0A2D /* letHimCook.png in Resources */ = {isa = PBXBuildFile; fileRef = 2025A11839F0ED093289DC7F /* letHimCook.png */; };
 		C978EE0FD8D725D1C46604C2 /* daBomb.png in Resources */ = {isa = PBXBuildFile; fileRef = 3F0F25FC870D0F6B9225D46F /* daBomb.png */; };
+		CC9263E61BDABD483EC00523 /* PrizeMotion110.gif in Resources */ = {isa = PBXBuildFile; fileRef = A0211E199F4E3B84CE1F638F /* PrizeMotion110.gif */; };
 		CD2F109A65B92555097FEE07 /* totallyRad.png in Resources */ = {isa = PBXBuildFile; fileRef = B9935B597321E109159D885B /* totallyRad.png */; };
+		CD641FC71762882BCF9E418F /* PrizeMotion91.gif in Resources */ = {isa = PBXBuildFile; fileRef = 644A417D6A24914565B0CF51 /* PrizeMotion91.gif */; };
 		D039C2E12B7576C5DB1EFED5 /* lolwut.png in Resources */ = {isa = PBXBuildFile; fileRef = 1344F10894AD50E538CCEA0B /* lolwut.png */; };
 		D54022981B281FF148ED95A4 /* PageReady.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */; };
 		DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B619D893E641EFD6AD221F31 /* ScoreCard.swift */; };
@@ -71,14 +96,16 @@
 		E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB264F02AD3DE67DA54359F /* PopQuizView.swift */; };
 		E212198F9CF61F9569067303 /* glazing.png in Resources */ = {isa = PBXBuildFile; fileRef = B698E2720B431FD393F3C3AE /* glazing.png */; };
 		E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */; };
-		A1B2C3D4E5F60718293A4B5C /* PopQuizBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* PopQuizBank.swift */; };
 		E92C75ECF77402493A22743F /* isThisReal.png in Resources */ = {isa = PBXBuildFile; fileRef = F729D12DC4AC6858743E7E8B /* isThisReal.png */; };
 		EC2F0E84ED3518A7FDA49F67 /* cantEven.png in Resources */ = {isa = PBXBuildFile; fileRef = C5E9659C20E10485B64E714F /* cantEven.png */; };
 		F0676054113514065828C51C /* leet.png in Resources */ = {isa = PBXBuildFile; fileRef = 45F52D459FF5639136254BB0 /* leet.png */; };
+		F4A9BAAE662E763052DD46CC /* PrizeMotion101.gif in Resources */ = {isa = PBXBuildFile; fileRef = 42DFB1C9F6D864AEB8A8C4EA /* PrizeMotion101.gif */; };
+		F51FB1B2AE358798BFA6A752 /* DiveHints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A9B913F9C672928C3D78383 /* DiveHints.swift */; };
 		F53B0A0C98EF3C44F936C758 /* ftw.png in Resources */ = {isa = PBXBuildFile; fileRef = B67836C8E16D921FF0672E35 /* ftw.png */; };
 		F66D12A99381E0D2EDC33655 /* Club.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB129ECDB892D5004D83506 /* Club.swift */; };
 		F82DD8F4AAA8DA4325ABF73E /* groovy.png in Resources */ = {isa = PBXBuildFile; fileRef = 2D56F0FEA4F00B0934F4FC32 /* groovy.png */; };
 		F8BEF16883A1805581F1164A /* VersusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFCD2EBA1D3ADEB48AD1D852 /* VersusView.swift */; };
+		FBB653CE9DDA7118CB77A0A5 /* PrizeMotion100.gif in Resources */ = {isa = PBXBuildFile; fileRef = 2E3BA838B184487C4983FC48 /* PrizeMotion100.gif */; };
 		FF11499AA1B6B227675EF134 /* KrillionChatMessages.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -118,24 +145,34 @@
 		1F8E5CF2167D0F6801682B42 /* rawr.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = rawr.png; sourceTree = "<group>"; };
 		2025A11839F0ED093289DC7F /* letHimCook.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = letHimCook.png; sourceTree = "<group>"; };
 		2157FADC71651BF83E949109 /* AllTimeBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllTimeBoard.swift; sourceTree = "<group>"; };
+		2188D2A7003F286117D52EE5 /* PrizeMotion107.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion107.gif; sourceTree = "<group>"; };
+		23143BB18AA90C569FBE02B7 /* PrizeMotion96.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion96.gif; sourceTree = "<group>"; };
 		2460DA2FD83FC45E3BDEB13E /* cortisol.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cortisol.png; sourceTree = "<group>"; };
 		292F175579502A01F843DFDA /* squadGoals.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = squadGoals.png; sourceTree = "<group>"; };
 		29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuiz.swift; sourceTree = "<group>"; };
-		B2C3D4E5F60718293A4B5C6D /* PopQuizBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizBank.swift; sourceTree = "<group>"; };
 		2AB2A1601EEB04AF59367713 /* pumpkin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pumpkin.png; sourceTree = "<group>"; };
+		2BC1E09EAFC2815712C238C2 /* PrizeMotion99.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion99.gif; sourceTree = "<group>"; };
 		2D56F0FEA4F00B0934F4FC32 /* groovy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = groovy.png; sourceTree = "<group>"; };
+		2E3BA838B184487C4983FC48 /* PrizeMotion100.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion100.gif; sourceTree = "<group>"; };
 		2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageReady.swift; sourceTree = "<group>"; };
 		309045900AB81C834188B51F /* digIt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = digIt.png; sourceTree = "<group>"; };
+		324416FCFCF121293BA5C63B /* PrizeMotion109.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion109.gif; sourceTree = "<group>"; };
 		3D5C11E0CFE1CA2DCED05A32 /* avocado.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = avocado.png; sourceTree = "<group>"; };
 		3E7A182AA3AAC18BE4A93458 /* crashedOut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = crashedOut.png; sourceTree = "<group>"; };
 		3F0F25FC870D0F6B9225D46F /* daBomb.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = daBomb.png; sourceTree = "<group>"; };
+		3F65D07FCDFFF8CE7320F973 /* PrizeMotion104.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion104.gif; sourceTree = "<group>"; };
 		3FB264F02AD3DE67DA54359F /* PopQuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizView.swift; sourceTree = "<group>"; };
+		41C935C271A9F88C5ACCFA86 /* PrizeMotion106.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion106.gif; sourceTree = "<group>"; };
+		42DFB1C9F6D864AEB8A8C4EA /* PrizeMotion101.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion101.gif; sourceTree = "<group>"; };
 		45F52D459FF5639136254BB0 /* leet.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = leet.png; sourceTree = "<group>"; };
 		4911624368B845B73AAF8A89 /* TrackerBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerBlock.swift; sourceTree = "<group>"; };
+		4A9B913F9C672928C3D78383 /* DiveHints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiveHints.swift; sourceTree = "<group>"; };
+		4F154B6767930375C98DB24F /* PrizeMotion94.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion94.gif; sourceTree = "<group>"; };
 		5DCEF0B0F903640CB9091234 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5E23A1AAF30D248314F4AC5D /* pwned.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pwned.png; sourceTree = "<group>"; };
 		5E8BFEC771913825A88BFE5F /* keepCalm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = keepCalm.png; sourceTree = "<group>"; };
 		5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KrillionChatMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		644A417D6A24914565B0CF51 /* PrizeMotion91.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion91.gif; sourceTree = "<group>"; };
 		6542563B98145F8E489C2EE6 /* unc.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = unc.png; sourceTree = "<group>"; };
 		6F58E7DDE46D3DF3E3A8A1F3 /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
 		72623A45B8901A8F7D1FC44D /* bedRotting.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = bedRotting.png; sourceTree = "<group>"; };
@@ -143,6 +180,8 @@
 		7B16176FB0A1D24543C427EE /* noCap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = noCap.png; sourceTree = "<group>"; };
 		7B2DCE8E6161C6E5EC2517B8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7B5B21CB568DFA00480F90D7 /* sixSeven.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sixSeven.png; sourceTree = "<group>"; };
+		7F4B8A01B1FC8CC6F139C6DF /* PrizeMotion111.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion111.gif; sourceTree = "<group>"; };
+		825C0F51857B30DECE5B5D6C /* PrizeMotion103.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion103.gif; sourceTree = "<group>"; };
 		82766564846F4C7345DDF184 /* aura.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = aura.png; sourceTree = "<group>"; };
 		88104FAC236D85035F39ED20 /* StampArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StampArt.swift; sourceTree = "<group>"; };
 		8A56A06353E735D5F9CC95E3 /* adulting.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = adulting.png; sourceTree = "<group>"; };
@@ -150,15 +189,22 @@
 		8FA8196EAFE840E851BEC107 /* GameLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLog.swift; sourceTree = "<group>"; };
 		91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesViewController.swift; sourceTree = "<group>"; };
 		92128BD2E16467F6A8286729 /* Versus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Versus.swift; sourceTree = "<group>"; };
+		942B499BD1B911ACAD6B1ACD /* PrizeMotion92.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion92.gif; sourceTree = "<group>"; };
 		97E7492600F7A1D6B0F6DF96 /* whimsy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = whimsy.png; sourceTree = "<group>"; };
 		98042123FC8F4767EC2FE65F /* GameTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTiles.swift; sourceTree = "<group>"; };
 		986ECDF1891729E5ED9C4EF2 /* epicFail.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = epicFail.png; sourceTree = "<group>"; };
+		A0211E199F4E3B84CE1F638F /* PrizeMotion110.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion110.gif; sourceTree = "<group>"; };
 		A37BD5CBDDB47EFBD6BC7642 /* onFleek.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = onFleek.png; sourceTree = "<group>"; };
+		A3CCC0BF0597221CA4DE3CDD /* PrizeMotion97.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion97.gif; sourceTree = "<group>"; };
+		A78CAB0FF0B7476528A1B089 /* PopQuizBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizBank.swift; sourceTree = "<group>"; };
 		A88FF999A14922F533C26327 /* latchkey.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = latchkey.png; sourceTree = "<group>"; };
 		AB29291C17EC64444F3DBF11 /* whatever.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = whatever.png; sourceTree = "<group>"; };
 		AB8C1B2351E31E4A2CB84983 /* lockedIn.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lockedIn.png; sourceTree = "<group>"; };
 		ABD1A75930249E823F73D699 /* yolo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = yolo.png; sourceTree = "<group>"; };
+		AC857329257E36FE5B255B3A /* PrizeMotion93.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion93.gif; sourceTree = "<group>"; };
 		AFCD2EBA1D3ADEB48AD1D852 /* VersusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersusView.swift; sourceTree = "<group>"; };
+		B318D1CBC4ED21EE91F06075 /* PrizeMotion98.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion98.gif; sourceTree = "<group>"; };
+		B596DE80BC7A917ABDB03DB6 /* PrizeMotion114.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion114.gif; sourceTree = "<group>"; };
 		B619D893E641EFD6AD221F31 /* ScoreCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreCard.swift; sourceTree = "<group>"; };
 		B67836C8E16D921FF0672E35 /* ftw.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ftw.png; sourceTree = "<group>"; };
 		B698E2720B431FD393F3C3AE /* glazing.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = glazing.png; sourceTree = "<group>"; };
@@ -168,18 +214,26 @@
 		C31DC424425C5ED31F098F05 /* riseAndShine.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = riseAndShine.png; sourceTree = "<group>"; };
 		C4C554A8F74FECC9DE4A51B8 /* mogged.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = mogged.png; sourceTree = "<group>"; };
 		C5E9659C20E10485B64E714F /* cantEven.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cantEven.png; sourceTree = "<group>"; };
+		C7AFC553A0451F662E703843 /* PrizeMotion105.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion105.gif; sourceTree = "<group>"; };
 		C841EDEFFC554068FF9B8DBD /* Stamps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stamps.swift; sourceTree = "<group>"; };
+		CA47EB5E318703833B582C73 /* PrizeMotion113.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion113.gif; sourceTree = "<group>"; };
+		CADB9978190377BE9635C23C /* WeeklyPrizes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyPrizes.swift; sourceTree = "<group>"; };
+		CEDD61101E62D3F53D7A68C4 /* PrizeMotion7.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion7.gif; sourceTree = "<group>"; };
+		D175BB77B10FBE69E04ECFD8 /* PrizeMotion95.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion95.gif; sourceTree = "<group>"; };
 		D1BF0514629EF22B6A38BC93 /* backInMyDay.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = backInMyDay.png; sourceTree = "<group>"; };
 		D4424E679E0E0D9F45347A2E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		D8687211DDDAAA68D49CDD16 /* PrizeMotion108.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion108.gif; sourceTree = "<group>"; };
 		DD90CB66EE7FF53621AF6578 /* detention.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = detention.png; sourceTree = "<group>"; };
 		DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		E059039B0B356D8F93FEB0B8 /* mid.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = mid.png; sourceTree = "<group>"; };
+		E3EEACD9A17B96D36E12ACE5 /* PrizeMotion112.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion112.gif; sourceTree = "<group>"; };
 		E4390C9DCF500F32308B5086 /* ermahgerd.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ermahgerd.png; sourceTree = "<group>"; };
 		E52015663C8ADC1F66DE0116 /* cooked.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cooked.png; sourceTree = "<group>"; };
 		F0338CD4B5E53BC8222F1B18 /* StickerDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerDrawer.swift; sourceTree = "<group>"; };
 		F2701479EAFB429B4C5E956D /* sigma.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sigma.png; sourceTree = "<group>"; };
 		F729D12DC4AC6858743E7E8B /* isThisReal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = isThisReal.png; sourceTree = "<group>"; };
+		F8BE015DDF98D8C293F4B904 /* PrizeMotion102.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = PrizeMotion102.gif; sourceTree = "<group>"; };
 		FABEDA4B37DF7732BF149914 /* Dles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dles.swift; sourceTree = "<group>"; };
 		FB03A0645B93F533327A584E /* KrillionChat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KrillionChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FFD0BE32A65D4366F6221FFE /* Art.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Art.swift; sourceTree = "<group>"; };
@@ -211,6 +265,38 @@
 				D4424E679E0E0D9F45347A2E /* Info.plist */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		59D2345BB824561F9E5DE53C /* PrizeMotion */ = {
+			isa = PBXGroup;
+			children = (
+				CEDD61101E62D3F53D7A68C4 /* PrizeMotion7.gif */,
+				644A417D6A24914565B0CF51 /* PrizeMotion91.gif */,
+				942B499BD1B911ACAD6B1ACD /* PrizeMotion92.gif */,
+				AC857329257E36FE5B255B3A /* PrizeMotion93.gif */,
+				4F154B6767930375C98DB24F /* PrizeMotion94.gif */,
+				D175BB77B10FBE69E04ECFD8 /* PrizeMotion95.gif */,
+				23143BB18AA90C569FBE02B7 /* PrizeMotion96.gif */,
+				A3CCC0BF0597221CA4DE3CDD /* PrizeMotion97.gif */,
+				B318D1CBC4ED21EE91F06075 /* PrizeMotion98.gif */,
+				2BC1E09EAFC2815712C238C2 /* PrizeMotion99.gif */,
+				2E3BA838B184487C4983FC48 /* PrizeMotion100.gif */,
+				42DFB1C9F6D864AEB8A8C4EA /* PrizeMotion101.gif */,
+				F8BE015DDF98D8C293F4B904 /* PrizeMotion102.gif */,
+				825C0F51857B30DECE5B5D6C /* PrizeMotion103.gif */,
+				3F65D07FCDFFF8CE7320F973 /* PrizeMotion104.gif */,
+				C7AFC553A0451F662E703843 /* PrizeMotion105.gif */,
+				41C935C271A9F88C5ACCFA86 /* PrizeMotion106.gif */,
+				2188D2A7003F286117D52EE5 /* PrizeMotion107.gif */,
+				D8687211DDDAAA68D49CDD16 /* PrizeMotion108.gif */,
+				324416FCFCF121293BA5C63B /* PrizeMotion109.gif */,
+				A0211E199F4E3B84CE1F638F /* PrizeMotion110.gif */,
+				7F4B8A01B1FC8CC6F139C6DF /* PrizeMotion111.gif */,
+				E3EEACD9A17B96D36E12ACE5 /* PrizeMotion112.gif */,
+				CA47EB5E318703833B582C73 /* PrizeMotion113.gif */,
+				B596DE80BC7A917ABDB03DB6 /* PrizeMotion114.gif */,
+			);
+			path = PrizeMotion;
 			sourceTree = "<group>";
 		};
 		A3C2B6360DE94D6FD60FC05B /* Stickers */ = {
@@ -275,6 +361,7 @@
 				FFD0BE32A65D4366F6221FFE /* Art.swift */,
 				C2549989928ADA7698F04A3C /* Assets.xcassets */,
 				1CB129ECDB892D5004D83506 /* Club.swift */,
+				4A9B913F9C672928C3D78383 /* DiveHints.swift */,
 				FABEDA4B37DF7732BF149914 /* Dles.swift */,
 				0974419CBB80EF29B3A2A0AD /* GameLink.swift */,
 				8FA8196EAFE840E851BEC107 /* GameLog.swift */,
@@ -284,7 +371,7 @@
 				91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */,
 				2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */,
 				29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */,
-				B2C3D4E5F60718293A4B5C6D /* PopQuizBank.swift */,
+				A78CAB0FF0B7476528A1B089 /* PopQuizBank.swift */,
 				3FB264F02AD3DE67DA54359F /* PopQuizView.swift */,
 				D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */,
 				B619D893E641EFD6AD221F31 /* ScoreCard.swift */,
@@ -295,6 +382,8 @@
 				4911624368B845B73AAF8A89 /* TrackerBlock.swift */,
 				92128BD2E16467F6A8286729 /* Versus.swift */,
 				AFCD2EBA1D3ADEB48AD1D852 /* VersusView.swift */,
+				CADB9978190377BE9635C23C /* WeeklyPrizes.swift */,
+				59D2345BB824561F9E5DE53C /* PrizeMotion */,
 				A3C2B6360DE94D6FD60FC05B /* Stickers */,
 			);
 			path = MessagesExtension;
@@ -385,6 +474,31 @@
 			buildActionMask = 2147483647;
 			files = (
 				4127AD338799F45E5DB1F943 /* Assets.xcassets in Resources */,
+				FBB653CE9DDA7118CB77A0A5 /* PrizeMotion100.gif in Resources */,
+				F4A9BAAE662E763052DD46CC /* PrizeMotion101.gif in Resources */,
+				309913BD9F7F6F64D63C1EA4 /* PrizeMotion102.gif in Resources */,
+				0A2811C5CE71152F12519119 /* PrizeMotion103.gif in Resources */,
+				16AF5FC21BB3F32A6A2024FB /* PrizeMotion104.gif in Resources */,
+				9ADEDC544440C9EBCA199C02 /* PrizeMotion105.gif in Resources */,
+				AEAE10F5CFDAB587094B4C43 /* PrizeMotion106.gif in Resources */,
+				B3CCDF0C0E733D84B484BAEA /* PrizeMotion107.gif in Resources */,
+				3E5AEEA10CC6CA2B5706D5BC /* PrizeMotion108.gif in Resources */,
+				A87FA3AAE717B1359CBF071B /* PrizeMotion109.gif in Resources */,
+				CC9263E61BDABD483EC00523 /* PrizeMotion110.gif in Resources */,
+				C89418D57B18971A8590C676 /* PrizeMotion111.gif in Resources */,
+				2C05B4F61A474003A9D5FCC7 /* PrizeMotion112.gif in Resources */,
+				660F0A3E7EB31215B9007CB0 /* PrizeMotion113.gif in Resources */,
+				6F12F6303536315D5E465E43 /* PrizeMotion114.gif in Resources */,
+				B367A05DFD7FA0B651C095B1 /* PrizeMotion7.gif in Resources */,
+				CD641FC71762882BCF9E418F /* PrizeMotion91.gif in Resources */,
+				81ED7518FF1A84D207FB46E4 /* PrizeMotion92.gif in Resources */,
+				AF7469F62F3AA1B6F5149888 /* PrizeMotion93.gif in Resources */,
+				72354F456A9CE4BB645FD5C4 /* PrizeMotion94.gif in Resources */,
+				7AA9EFD37D74FBBAA429F303 /* PrizeMotion95.gif in Resources */,
+				11612656B20891520181F286 /* PrizeMotion96.gif in Resources */,
+				4D1C2A8CD89327C5F12F60EE /* PrizeMotion97.gif in Resources */,
+				26B1735F3D9D10CEC8900F0B /* PrizeMotion98.gif in Resources */,
+				7B9A485CAF35E8EE5F67BD3F /* PrizeMotion99.gif in Resources */,
 				62FBBF2B8526E5E1C6101562 /* adulting.png in Resources */,
 				25E8250E7999FCADD066AEE9 /* asIf.png in Resources */,
 				99228C24858E273C22DCB28B /* aura.png in Resources */,
@@ -454,6 +568,7 @@
 				0861D208F4568521941469CF /* AppModel.swift in Sources */,
 				0FBE77C997A1D9148DD249DA /* Art.swift in Sources */,
 				F66D12A99381E0D2EDC33655 /* Club.swift in Sources */,
+				F51FB1B2AE358798BFA6A752 /* DiveHints.swift in Sources */,
 				19C3A2D10F78808E10ED1ADB /* Dles.swift in Sources */,
 				AC476B453621A932158169B7 /* GameLink.swift in Sources */,
 				2DCA588AB481BB273251601D /* GameLog.swift in Sources */,
@@ -462,7 +577,7 @@
 				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
 				D54022981B281FF148ED95A4 /* PageReady.swift in Sources */,
 				E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */,
-				A1B2C3D4E5F60718293A4B5C /* PopQuizBank.swift in Sources */,
+				124E848C65018532367C4BFF /* PopQuizBank.swift in Sources */,
 				E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */,
 				744C08DFDAA7793C579EC8A0 /* RootView.swift in Sources */,
 				DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */,
@@ -473,6 +588,7 @@
 				21202A47B30A0283C8247ED1 /* TrackerBlock.swift in Sources */,
 				94E550374CF7FA81314F1B33 /* Versus.swift in Sources */,
 				F8BEF16883A1805581F1164A /* VersusView.swift in Sources */,
+				B0EEAC734E84EB0C97C7DDA8 /* WeeklyPrizes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -538,7 +654,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 38;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -558,7 +674,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -652,7 +768,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 38;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -666,7 +782,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

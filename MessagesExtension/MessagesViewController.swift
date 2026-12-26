@@ -11,6 +11,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        model.sharePrize = { [weak self] id in composePrize(id, in:self?.activeConversation) }
         model.requestStyle = { [weak self] style in
             guard let self, self.presentationStyle != style else { return }
             self.requestPresentationStyle(style)
@@ -160,6 +161,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func loadClub(_ conversation: MSConversation, opened state: GameState?) {
         let store = ClubStore(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
                                                      remote: conversation.remoteParticipantIdentifiers))
+        if model.earnsStamps { store.rememberPlayer(model.displayName) }
         model.clubStore = store
         var saved = store.load()
         if let state {
@@ -247,6 +249,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         // Carry this week's leaderboard (with this game, once it's finished) in the bubble.
         if let store = model.clubStore {
+            if model.earnsStamps { store.rememberPlayer(model.displayName) }
             if state.game == .popquiz {
                 store.addGrades(day: state.day, Dictionary(state.players.compactMap { p in p.marks.map { (p.name, $0) } }, uniquingKeysWith: { a, _ in a }))
                 // Your other quizzes this week count here too, wherever you handed them in,

@@ -3,9 +3,26 @@ import Foundation
 import JavaScriptCore
 
 var failed = 0
+
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failed += 1 } }
 
 let suite = "kc.tests"
+check(!DiveHints.allowed("Sri") && !DiveHints.allowed(UUID().uuidString), "Hints ignore names and unknown installs")
+let hintFixture = (1...7).map { i in
+    "<h2>Prompt \(i): Name a fruit</h2>" + [30,60,85,100].map { "<tr><td>Fruit \($0)</td><td>Tier</td><td>\($0)</td></tr>" }.joined()
+}.joined()
+let sparse = hintFixture.components(separatedBy: "<h2>").enumerated().map { i, row in
+    i < 6 ? row : "Prompt \(i): Name a fruit</h2><tr><td>Perfect</td><td>Top</td><td>100</td></tr>"
+}.joined(separator: "<h2>")
+let partialHints = DiveHints.parse(sparse, seed: "day")
+let backupHTML = (1...7).map { "<h2 id='p\($0)'>Prompt \($0): Name a fruit</h2><li><strong>Yuzu</strong> (Rare, 60 points): citrus</li>" }.joined()
+let backupHints = DiveHints.parse(backupHTML, seed: "day", alternate: true)
+check(partialHints.count == 7 && partialHints.filter { !$0.picks.isEmpty }.count == 5, "Keep usable rounds when the rest only have perfect answers")
+check(DiveHints.merge(partialHints, backupHints).last?.picks == ["Yuzu"], "Fill missing picks from matching prompts")
+check(DiveHints.merge(partialHints, DiveHints.parse(backupHTML.replacingOccurrences(of: "fruit", with: "bird"), seed: "day", alternate: true)).last?.picks == [], "Ignore unrelated backup prompts")
+let dailyMix = DiveHints.parse(hintFixture, seed: "day")
+check(dailyMix.count == 7 && Set(dailyMix.map { $0.points }) == [30,60,85] && dailyMix.allSatisfy { $0.picks == ["Fruit \($0.points)"] }, "Hints rotate tiers without perfect picks")
+check(DiveHints.parse(hintFixture, seed: "day").map { $0.points } == dailyMix.map { $0.points } && DiveHints.parse("", seed: "").isEmpty, "Hints are stable and reject missing pages")
 let defaults = UserDefaults(suiteName: suite)!
 defaults.removePersistentDomain(forName: suite)
 var clock = ISO8601DateFormatter().date(from: "2026-12-09T18:00:00Z")!
@@ -155,6 +172,11 @@ do {
     func won(_ day: String, _ who: String) -> Club.Result { .init(game: .maptap, day: day, winners: [who], players: ["Abs", "Sam"]) }
     func row(_ c: Club, _ name: String) -> [Int]? { c.allTime.first { $0.name == name }.map { [$0.wins, $0.played, $0.crowns] } }
     let x = store("x"), y = store("y")
+    x.rememberPlayer("Abs")
+    y.rememberPlayer("Sam")
+    let joint = store("joint")
+    joint.rememberPlayer("Sam")
+    joint.add(won("1","Abs")); joint.add(won("2","Sam"))
     x.add(won("1", "Abs")); x.add(won("1", "Abs")); x.add(won("2", "Abs"))
     check(row(x.load().club, "Abs") == [2, 2, 0], "all time counts this week's games once")
     y.merge(x.load().club); y.merge(x.load().club)
@@ -162,7 +184,10 @@ do {
     y.add(won("3", "Sam"))
     date.addTimeInterval(7 * 86_400)
     check(row(x.load().club, "Abs") == [2, 2, 1] && x.load().club.standings.isEmpty, "a new week resets the week, keeps all time, adds a crown")
+    _ = joint.load()
     x.merge(y.load().club)
+    check(WeeklyPrizes(chat:"joint",defaults:defaults).receipts.count == 1, "a co-champion gets one pull")
+    check(WeeklyPrizes(chat:"x",defaults:defaults).receipts.count == 1 && WeeklyPrizes(chat:"y",defaults:defaults).receipts.isEmpty, "only the winning player gets a pull")
     check(row(x.load().club, "Abs") == [2, 3, 1] && row(x.load().club, "Sam") == [1, 3, 0], "the copy that saw more games wins")
     x.add(won("4", "Sam"))
     check(row(x.load().club, "Sam") == [2, 4, 0], "new wins add on top")
@@ -913,4 +938,47 @@ do {
 }
 
 defaults.removePersistentDomain(forName: suite)
+do {
+    let suiteID = "weekly-tests-" + UUID().uuidString
+    let isolated = UserDefaults(suiteName:suiteID)!
+    defer { isolated.removePersistentDomain(forName:suiteID) }
+    let book = WeeklyPrizes(chat:"duel",defaults:isolated)
+    precondition(book.pull("1") == nil)
+    book.grant(["1","1","2"])
+    let id = book.pull("1")!
+    book.grant(["1"])
+    precondition(book.receipts == ["1":id,"2":-1] && book.pull("1") == nil)
+    precondition(WeeklyPrizes(chat:"other",defaults:isolated).receipts.isEmpty)
+    let odds = (0..<100).map { WeeklyPrizes.card(roll:$0) }
+    precondition(odds == Array(0..<100))
+    let variants = (0..<100).map { WeeklyPrizes.card(roll:$0, alternate:true) }
+    precondition(variants.map(WeeklyPrizes.base) == odds)
+    precondition(Set(variants + odds) == Set(0..<115))
+    precondition(variants.filter { $0 >= 100 }.count == 15)
+}
+
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let book = WeeklyPrizes(chat:"a", defaults:store)
+    book.grant(["week"])
+    book.mark(-1)
+    book.mark(100)
+    precondition(book.played.isEmpty)
+    let slot = book.pull("week")!
+    book.mark(slot)
+    book.mark(slot)
+    precondition(book.played[String(slot)] == 1 && book.receipts["week"] == slot)
+    precondition(WeeklyPrizes(chat:"b", defaults:store).played.isEmpty)
+    book.mark(slot, undo:true)
+    book.mark(slot, undo:true)
+    precondition(book.played[String(slot)] == 0)
+}
 exit(failed == 0 ? 0 : 1)
+
+do {
+    let ids = WeeklyPrizes.pools.flatMap { $0 }
+    precondition(ids.count == 150 && Set(ids) == Set(Array(0..<100) + Array(115..<165)))
+    for pool in WeeklyPrizes.pools { precondition(Set(pool.map(WeeklyPrizes.tier)) == Set([0,1,2])) }
+}
