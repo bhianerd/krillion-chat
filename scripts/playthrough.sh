@@ -56,7 +56,19 @@ if [ ! -f "$DATA/Documents/playthrough/result.txt" ]; then
   echo "The playthrough didn't finish. Its last steps and any crash report:"
   cat "$DATA/Documents/playthrough-steps.txt" 2>/dev/null | tail -20 || true
   report=$(ls -t ~/Library/Logs/DiagnosticReports/Playthrough* 2>/dev/null | head -1)
-  [ -n "$report" ] && head -c 6000 "$report"
+  [ -n "$report" ] && python3 - "$report" <<'PY' || true
+import json, sys
+text = open(sys.argv[1]).read()
+body = json.loads(text[text.index("\n") + 1:])
+print("exception:", body.get("exception"), body.get("termination", {}).get("indicator"))
+images = body.get("usedImages", [])
+for t in body.get("threads", []):
+    if not t.get("triggered"):
+        continue
+    for f in t.get("frames", [])[:40]:
+        image = images[f["imageIndex"]].get("name", "?") if f.get("imageIndex", -1) < len(images) else "?"
+        print("  %s  %s  %s:%s" % (image, f.get("symbol", hex(f.get("imageOffset", 0))), f.get("sourceFile", ""), f.get("sourceLine", "")))
+PY
   xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "Playthrough"' 2>/dev/null | tail -40 || true
 fi
 cp -R "$DATA/Documents/playthrough/." build/playthrough/
