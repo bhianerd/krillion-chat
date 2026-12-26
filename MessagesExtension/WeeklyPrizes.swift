@@ -200,9 +200,9 @@ private func expansionCard(_ id:Int) -> UIImage {
         text(title,CGRect(x:56,y:28,width:268,height:46),fitted(title,25,.heavy,width:268,lines:1,floor:17),ink)
         text("#\(k+101)",CGRect(x:270,y:292,width:80,height:28),face(15,.bold),muted,align:.right)
         text(remote ? "Play it apart: a call, a text or a voice note." : "Save this one for when you meet up.",
-             CGRect(x:34,y:332,width:312,height:40),face(14,.medium),muted)
+             CGRect(x:34,y:332,width:312,height:40),face(14.5,.medium),muted)
         let dare = WeeklyPrizes.challenges[k]
-        text(dare,CGRect(x:44,y:381,width:292,height:69),fitted(dare,16.5,.bold,width:292,lines:3,floor:12),ink)
+        text(dare,CGRect(x:44,y:381,width:292,height:69),fitted(dare,17.5,.bold,width:292,lines:3,floor:12),ink)
         text("Daily Doodle Club  ·  Set 02",CGRect(x:95,y:467,width:190,height:28),face(12,.bold),ink)
     }
 }
@@ -620,7 +620,7 @@ struct WinnerShelf: View {
                     Button(showAll ? "Show mine" : "Show all 150") { showAll.toggle() }.font(.subheadline.bold())
                 }
                 if !showAll && total == 0 {
-                    Text(packs.isEmpty ? "No cards yet. Win a week to earn your first pack." : "No cards yet. Open your pack above.")
+                    Text(packs.isEmpty ? "No cards yet. Show all 150 to see what you can win." : "No cards yet. Open your pack above.")
                         .font(.subheadline).foregroundStyle(Palette.softInk)
                 }
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:4),spacing:10) {
