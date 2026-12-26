@@ -5,8 +5,18 @@ import SwiftUI
 import UIKit
 
 @MainActor var failures: [String] = []
+/// A line per step in Documents/playthrough-steps.txt, so a crash shows how far it got.
+@MainActor func step(_ line: String) {
+    print(line)
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("playthrough-steps.txt")
+    if let handle = try? FileHandle(forWritingTo: url) {
+        handle.seekToEndOfFile(); handle.write(Data((line + "\n").utf8)); try? handle.close()
+    } else {
+        try? (line + "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+}
 @MainActor func check(_ ok: Bool, _ message: String) {
-    print((ok ? "PASS " : "FAIL ") + message)
+    step((ok ? "PASS " : "FAIL ") + message)
     if !ok { failures.append(message) }
 }
 
@@ -47,7 +57,7 @@ final class Playthrough: UIResponder, UIApplicationDelegate {
             host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
         }
         save(image, name)
-        print("SHOT " + name)
+        step("SHOT " + name)
     }
 
     func save(_ image: UIImage, _ name: String) {
@@ -73,8 +83,11 @@ final class Playthrough: UIResponder, UIApplicationDelegate {
 
     func run() async {
         UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
+        _ = Self.folder
+        step("START")
         let chat = "chat.playthrough"
         let model = AppModel()
+        step("model ready")
         model.presentationStyle = .expanded
         model.clubStore = ClubStore(chatKey: chat)
         model.name = "Abs"

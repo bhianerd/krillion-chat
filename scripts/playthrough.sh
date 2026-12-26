@@ -52,6 +52,13 @@ xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE"
 set -e
 DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 for i in $(seq 1 90); do test -f "$DATA/Documents/playthrough/result.txt" && break; sleep 2; done
+if [ ! -f "$DATA/Documents/playthrough/result.txt" ]; then
+  echo "The playthrough didn't finish. Its last steps and any crash report:"
+  cat "$DATA/Documents/playthrough-steps.txt" 2>/dev/null | tail -20 || true
+  report=$(ls -t ~/Library/Logs/DiagnosticReports/Playthrough* 2>/dev/null | head -1)
+  [ -n "$report" ] && head -c 6000 "$report"
+  xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "Playthrough"' 2>/dev/null | tail -40 || true
+fi
 cp -R "$DATA/Documents/playthrough/." build/playthrough/
 cat build/playthrough/result.txt
 grep -qx PASS build/playthrough/result.txt
