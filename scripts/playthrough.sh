@@ -33,10 +33,12 @@ cat > "$APP/Info.plist" <<PLIST
 PLIST
 codesign --force --sign - "$APP" >/dev/null
 UDID=$(xcrun simctl list devices available -j | python3 -c '
-import json,sys
+import json,re,sys
 d=json.load(sys.stdin)["devices"]
-ios=[k for k in d if "iOS" in k]
-ios.sort(key=lambda k:[int(x) for x in k.split("iOS-")[1].split("-")])
+def ver(k):
+    m=re.search(r"iOS-(\d+)-(\d+)",k)
+    return (int(m.group(1)),int(m.group(2))) if m else None
+ios=sorted((k for k in d if ver(k)),key=ver)
 for k in reversed(ios):
     for dev in d[k]:
         if dev["name"].startswith("iPhone"):
