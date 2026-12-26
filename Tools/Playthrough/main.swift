@@ -22,9 +22,17 @@ import UIKit
 
 @main
 final class Playthrough: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { true }
+}
+
+// iOS 27 requires the scene life cycle, so the window comes from a scene delegate.
+@objc(PlaythroughScene)
+final class PlaythroughScene: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         window.rootViewController = UIViewController()
         window.makeKeyAndVisible()
         self.window = window
@@ -34,7 +42,6 @@ final class Playthrough: UIResponder, UIApplicationDelegate {
             try? (failures.isEmpty ? "PASS\n" : failures.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
             exit(failures.isEmpty ? 0 : 1)
         }
-        return true
     }
 }
 

@@ -29,6 +29,15 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>
 <key>UIDeviceFamily</key><array><integer>1</integer></array>
 <key>UILaunchScreen</key><dict/>
+<key>UIApplicationSceneManifest</key><dict>
+  <key>UIApplicationSupportsMultipleScenes</key><false/>
+  <key>UISceneConfigurations</key><dict>
+    <key>UIWindowSceneSessionRoleApplication</key><array><dict>
+      <key>UISceneConfigurationName</key><string>Default</string>
+      <key>UISceneDelegateClassName</key><string>PlaythroughScene</string>
+    </dict></array>
+  </dict>
+</dict>
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP" >/dev/null
