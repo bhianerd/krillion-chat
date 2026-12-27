@@ -11,7 +11,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        model.sharePrize = { [weak self] id in composePrize(id, in:self?.activeConversation) }
+        model.sendCard = { [weak self] play, used in self?.sendCard(play, used: used) }
         model.requestStyle = { [weak self] style in
             guard let self, self.presentationStyle != style else { return }
             self.requestPresentationStyle(style)
@@ -87,6 +87,11 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// A bubble arrived while the app was open: remember who has played, so a game started here joins it.
     override func didReceive(_ message: MSMessage, conversation: MSConversation) {
         super.didReceive(message, conversation: conversation)
+        // The card on screen was just answered or finished.
+        if let play = message.url.flatMap(CardPlay.from), model.screen == .card, model.cardPlay?.key == play.key {
+            model.showCard(play)
+            return
+        }
         guard let state = message.url.flatMap(GameLink.state(from:)), let log = model.gameLog else { return }
         _ = log.merge(state)
         model.objectWillChange.send()
@@ -130,6 +135,13 @@ final class MessagesViewController: MSMessagesAppViewController {
             loadClub(conversation, opened: nil)
             model.showVersus(match)
             testLog.notice("versus opened key=\(match.key, privacy: .public) turn=\(String(describing: match.turn(for: self.model.localID)), privacy: .public)")
+            requestPresentationStyle(.expanded)
+            return
+        }
+        // A card somebody played.
+        if let play = message?.url.flatMap(CardPlay.from) {
+            loadClub(conversation, opened: nil)
+            model.showCard(play)
             requestPresentationStyle(.expanded)
             return
         }
@@ -232,6 +244,29 @@ final class MessagesViewController: MSMessagesAppViewController {
             DispatchQueue.main.async { self?.activeConversation?.insert(message, completionHandler: nil) }
         }
         model.showVersus(match)
+        requestPresentationStyle(.compact)
+    }
+
+    /// Sends a card to the chat, or its update into the same bubble. `used` is the card of yours it uses up.
+    private func sendCard(_ play: CardPlay, used: Int?) {
+        guard let conversation = activeConversation else { return }
+        let selected = conversation.selectedMessage
+        let continuing = selected?.url.flatMap(CardPlay.from)?.key == play.key
+        let layout = MSMessageTemplateLayout()
+        layout.image = CardBubble.image(play)
+        layout.caption = play.headline
+        layout.subcaption = Card.deck[play.card].task
+        let message = MSMessage(session: (continuing ? selected?.session : nil) ?? MSSession())
+        message.layout = layout
+        message.url = play.url
+        message.summaryText = play.headline
+        Debug.event("card_send", "card=\(play.card + 1) done=\(play.done) reply=\(play.reply.map { String($0 + 1) } ?? "-")")
+        conversation.send(message) { [weak self] error in
+            guard error != nil else { return }
+            DispatchQueue.main.async { self?.activeConversation?.insert(message, completionHandler: nil) }
+        }
+        if let used, model.earnsStamps, let chat = model.clubStore?.chatKey { WeeklyPrizes(chat: chat).mark(used) }
+        model.showCard(play)
         requestPresentationStyle(.compact)
     }
 

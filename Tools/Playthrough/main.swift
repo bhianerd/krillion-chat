@@ -104,19 +104,19 @@ final class PlaythroughScene: UIResponder, UIWindowSceneDelegate {
         let book = WeeklyPrizes(chat: chat)
         check(book.receipts == [WeeklyPrizes.freebieWeek: -1], "the first chat banks one free pack")
         check(!WeeklyPrizes(chat: "chat.second").grantFreebie(), "a second chat doesn't get another free pack")
-        await shot("02-pack-choose", height: 1100, shelf(WinnerShelf(chat: chat) { _ in }))
+        await shot("02-pack-choose", height: 1100, shelf(WinnerShelf(chat: chat) { _, _ in }))
 
         // Opening shows four different cards from that pack; leaving brings back the same four.
         let four = book.offer(WeeklyPrizes.freebieWeek, pack: 1) ?? []
-        check(four.count == 4 && Set(four.map(WeeklyPrizes.base)).count == 4, "a pack offers four different cards")
-        check(four.allSatisfy { WeeklyPrizes.pools[1].contains(WeeklyPrizes.base($0)) }, "all four come from the opened pack")
-        await shot("03-pack-pick", height: 1300, shelf(WinnerShelf(chat: chat) { _ in }))
+        check(four.count == 4 && Set(four).count == 4, "a pack offers four different cards")
+        check(four.allSatisfy { WeeklyPrizes.pools[1].contains($0) }, "all four come from the opened pack")
+        await shot("03-pack-pick", height: 1300, shelf(WinnerShelf(chat: chat) { _, _ in }))
         check(book.offer(WeeklyPrizes.freebieWeek, pack: 3) == four, "coming back shows the same four, even for another pack")
         check(book.choose(WeeklyPrizes.freebieWeek, four[1]) && book.receipts[WeeklyPrizes.freebieWeek] == four[1], "keeping a card saves it")
         check(book.offers.isEmpty && book.offer(WeeklyPrizes.freebieWeek, pack: 1) == nil, "a kept pack can't be opened again")
 
-        await shot("04-collection-mine", height: 1700, shelf(WinnerShelf(chat: chat, expanded: true, selected: four[1]) { _ in }))
-        await shot("05-collection-all", height: 2600, shelf(WinnerShelf(chat: chat, expanded: true, showAll: true) { _ in }))
+        await shot("04-collection-mine", height: 1700, shelf(WinnerShelf(chat: chat, friends: ["Sam", "Kim"], expanded: true, selected: four[1]) { _, _ in }))
+        await shot("05-collection-all", height: 2600, shelf(WinnerShelf(chat: chat, expanded: true, showAll: true) { _, _ in }))
         await shot("06-home-after", height: 2300, RootView(model: model))
         model.presentationStyle = .compact
         await shot("07-home-compact", height: 330, RootView(model: model))
@@ -127,20 +127,28 @@ final class PlaythroughScene: UIResponder, UIWindowSceneDelegate {
         await shot("09-stamps", height: 1200, RootView(model: model))
         model.screen = .home
 
-        // A set 02 card from each tier and mode, framed from the original art.
-        let expansion = WeeklyPrizes(chat: "chat.expansion")
-        expansion.grant(["a"]); _ = expansion.pull("a", pack: 2)
-        await shot("10-set02-card", height: 1500, shelf(WinnerShelf(chat: "chat.expansion", expanded: true, selected: 155) { _ in }))
-        sheet(Array(115..<140), "20-cards-set02-remote")
-        sheet(Array(140..<165), "21-cards-set02-in-person")
-        sheet([0, 7, 64, 91, 115, 130, 135, 140, 155, 160], "22-cards-original-vs-set02")
-        for id in 115..<165 { check(cardImage(id).size == CGSize(width: 380, height: 528), "card \(id - 14) renders") }
+        // Every card, then a played one: its bubble picture and the screen behind it, at each step.
+        for start in stride(from: 0, to: 150, by: 30) { sheet(Array(start..<start + 30), "2\(start / 30)-cards-\(start + 1)") }
+        for id in Card.deck.indices {
+            check(UIImage(named: "Scene\(id)") != nil && cardImage(id).size == CGSize(width: 380, height: 528), "card \(id + 1) renders")
+        }
+        let sent = CardPlay(card: 42, by: "someone", name: "Abs", to: "Sam")
+        let reply = Card.deck.firstIndex { $0.reply }!
+        for (name, play) in [("open", sent), ("replied", sent.replying(reply)), ("done", sent.finished())] {
+            if let image = CardBubble.image(play) { save(image, "30-bubble-\(name)") }
+            check(CardBubble.image(play) != nil, "the \(name) bubble has a picture")
+            model.showCard(play)
+            await shot("31-card-\(name)", height: 900, RootView(model: model))
+        }
+        model.deviceID = "someone"
+        model.showCard(sent)
+        await shot("32-card-sender", height: 900, RootView(model: model))
         let packs = UIGraphicsImageRenderer(size: CGSize(width: 1160, height: 500)).image { _ in
             UIColor(red: 0.2, green: 0.16, blue: 0.27, alpha: 1).setFill()
             UIRectFill(CGRect(x: 0, y: 0, width: 1160, height: 500))
             for i in 0..<4 { UIImage(named: "Pack\(i)")?.draw(in: CGRect(x: 10 + CGFloat(i) * 288, y: 8, width: 278, height: 484)) }
         }
-        save(packs, "23-packs-on-dark")
+        save(packs, "29-packs-on-dark")
         check((0..<4).allSatisfy { UIImage(named: "Pack\($0)") != nil }, "all four pack wrappers load")
     }
 }

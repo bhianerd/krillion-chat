@@ -14,7 +14,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     for (const c of cards) {
       await p.setContent(`<body style="margin:0"><img style="width:338px;height:210px;object-fit:cover;display:block" src="${uri(`${svgs}/scene-${c.number}.svg`, 'image/svg+xml')}">`);
       await p.waitForFunction(() => document.images[0].complete);
-      await p.screenshot({ path: `${out}/scene${c.id}.png` });
+      await p.screenshot({ path: `${out}/scene${c.number - 1}.png` });
     }
   } else {
     const css = [700, 800, 900].map(font).join('') + `body{margin:0;background:#efe7fb;padding:18px;font-family:Nunito;color:#4f3861}

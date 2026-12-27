@@ -949,12 +949,6 @@ do {
     book.grant(["1"])
     precondition(book.receipts == ["1":id,"2":-1] && book.pull("1") == nil)
     precondition(WeeklyPrizes(chat:"other",defaults:isolated).receipts.isEmpty)
-    let odds = (0..<100).map { WeeklyPrizes.card(roll:$0) }
-    precondition(odds == Array(0..<100))
-    let variants = (0..<100).map { WeeklyPrizes.card(roll:$0, alternate:true) }
-    precondition(variants.map(WeeklyPrizes.base) == odds)
-    precondition(Set(variants + odds) == Set(0..<115))
-    precondition(variants.filter { $0 >= 100 }.count == 15)
 }
 
 do {
@@ -964,7 +958,7 @@ do {
     let book = WeeklyPrizes(chat:"a", defaults:store)
     book.grant(["week"])
     book.mark(-1)
-    book.mark(100)
+    book.mark(150)
     precondition(book.played.isEmpty)
     let slot = book.pull("week")!
     book.mark(slot)
@@ -976,10 +970,71 @@ do {
     precondition(book.played[String(slot)] == 0)
 }
 do {
-    let ids = WeeklyPrizes.pools.flatMap { $0 }
-    precondition(ids.count == 150 && Set(ids) == Set(Array(0..<100) + Array(115..<165)))
-    for pool in WeeklyPrizes.pools { precondition(Set(pool.map(WeeklyPrizes.tier)) == Set([0,1,2])) }
-    for (n, pool) in WeeklyPrizes.pools.enumerated() { precondition(pool.allSatisfy { WeeklyPrizes.remote($0) == (n < 2) }) }
+    precondition(Card.deck.count == 150)
+    precondition(WeeklyPrizes.pools.flatMap { $0 }.sorted() == Array(0..<150), "every card is in exactly one pack")
+    for pool in WeeklyPrizes.pools { precondition(Set(pool.map { Card.deck[$0].tier }) == Set([0,1,2])) }
+    precondition(Set(Card.deck.map(\.title)).count == 150 && Set(Card.deck.map(\.task)).count == 150)
+    // Favors read on from "Sam owes you…"; replies are whole sentences.
+    for card in Card.deck {
+        precondition(!card.title.isEmpty && !card.task.isEmpty)
+        if card.reply { precondition(card.task.hasSuffix("."), card.title) }
+        else { precondition(card.task.first!.isLowercase || card.task.first!.isNumber, card.title) }
+    }
+    precondition(Card.deck.filter(\.reply).count == 10)
+    check(true, "150 different cards, each in one pack, every pack with every rarity")
+}
+
+// The new deck seals every pack opened before it, once.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let old = "weekly.prizes.1.chat"
+    store.set(["2026-W50": 12, "2026-W51": 164, "2026-W52": -1, "free": 103], forKey: old)
+    store.set(["12": 1], forKey: old + ".played")
+    store.set(["2026-W52": [1, 2, 3, 104]], forKey: old + ".offers")
+    store.set(true, forKey: WeeklyPrizes.freebieMarker)
+    let book = WeeklyPrizes(chat:"chat", defaults:store)
+    precondition(book.receipts == ["2026-W50": -1, "2026-W51": -1, "2026-W52": -1, "free": -1], "won and free packs are all sealed again, none lost")
+    precondition(book.played.isEmpty && book.offers.isEmpty && book.justResealed)
+    precondition(!book.grantFreebie(), "nobody gets a second free pack out of it")
+    let kept = book.pull("2026-W51", pack: 3)!
+    precondition(Card.deck[kept].pack == 3 && !book.justResealed)
+    book.grant(["2026-W50", "2026-W53"])
+    let after = WeeklyPrizes(chat:"chat", defaults:store).receipts
+    precondition(after == ["2026-W50": -1, "2026-W51": kept, "2026-W52": -1, "2026-W53": -1, "free": -1], "a pack opened after the reset stays open")
+    precondition(!WeeklyPrizes(chat:"new", defaults:store).justResealed)
+    check(true, "opened packs are sealed again once, and no pack is lost")
+}
+
+// A played card names who owes it, travels in its bubble, and gets finished or answered there.
+do {
+    let favor = Card.deck.firstIndex { !$0.reply }!, reply = Card.deck.firstIndex { $0.reply }!
+    let sent = CardPlay(card: favor, by: "A", name: "Abs", to: "  Sam ")
+    check(CardPlay.from(sent.url) == sent && sent.url.absoluteString.count < 5000, "a card survives its bubble's link")
+    check(sent.line == "Abs, Sam owes you" && sent.headline == sent.line, "the card names the friend who owes it")
+    check(CardPlay(card: favor, by: "A", name: "Player", to: "Sam").line == "Sam owes you", "no \"Player\" on a card")
+    check(sent.isMine("A") && !sent.isMine("B"), "only the player's own phone waits on the friend")
+    let answered = sent.replying(reply)
+    check(answered.key == sent.key && answered.headline == "Sam replied: \(Card.deck[reply].title)", "a friend can answer with a reply card")
+    check(sent.replying(favor) == sent, "a favor can't be used as a reply")
+    let done = CardPlay.from(answered.finished().url)!
+    check(done.done && done.key == sent.key && done.headline == "Sam did it!", "I did it finishes the same card")
+    check(done.replying(reply) == done, "a finished card stays finished")
+    check(CardPlay.from(CardPlay(card: 9999, by: "A", name: "Abs", to: "Sam").url) == nil, "a card from a newer deck is left alone")
+    check(CardPlay.from(GameLink.url(for: GameState(game: .krillion, day: "2026-12-27", players: []))) == nil && GameLink.state(from: sent.url) == nil && VersusMatch.from(sent.url) == nil, "card, game and Versus bubbles don't get mixed up")
+}
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let favor = Card.deck.firstIndex { !$0.reply }!, reply = Card.deck.firstIndex { $0.reply }!
+    store.set(["1": reply, "2": favor, "3": reply], forKey: "weekly.prizes.2.r")
+    let book = WeeklyPrizes(chat:"r", defaults:store)
+    precondition(book.unplayedReplies == [reply])
+    book.mark(reply); precondition(book.unplayedReplies == [reply])
+    book.mark(reply); precondition(book.unplayedReplies.isEmpty)
+    check(true, "a reply card can be used once per copy")
 }
 
 // Opening a pack offers four different cards from that pack, saved until one is kept.
@@ -994,8 +1049,8 @@ do {
         let other = WeeklyPrizes(chat:"pick\(pack)",defaults:store)
         other.grant(["9"])
         let four = other.offer("9",pack:pack)!
-        precondition(four.count == 4 && Set(four.map(WeeklyPrizes.base)).count == 4)
-        precondition(four.allSatisfy { WeeklyPrizes.pools[pack].contains(WeeklyPrizes.base($0)) })
+        precondition(four.count == 4 && Set(four).count == 4)
+        precondition(four.allSatisfy { WeeklyPrizes.pools[pack].contains($0) })
     }
     let four = book.offer("1",pack:2)!
     precondition(book.offer("1",pack:0) == four && book.offers["1"] == four, "leaving and coming back shows the same four")
