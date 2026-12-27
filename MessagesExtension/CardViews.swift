@@ -47,14 +47,19 @@ private func drawCard(_ id: Int, line: String?) -> UIImage {
     return UIGraphicsImageRenderer(size: size, format: format).image { context in
         UIImage(named: "CardFrame\(card.tier)\(card.remote ? "Remote" : "Inperson")")?.draw(in: CGRect(origin: .zero, size: size))
         let window = CGRect(x: 21, y: 76, width: 338, height: 210)
+        // The picture's edge is the club's shaky pencil line, traced twice like every doodle card.
+        let edge = UIBezierPath(cgPath: WobblyRect(corner: 19, seed: Double(id)).path(in: window).cgPath)
         context.cgContext.saveGState()
-        UIBezierPath(roundedRect: window, cornerRadius: 19).addClip()
+        edge.addClip()
         UIImage(named: "Scene\(id)")?.draw(in: window)
         context.cgContext.restoreGState()
-        ink.setStroke()
-        let edge = UIBezierPath(roundedRect: window.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 17.5)
-        edge.lineWidth = 3
+        ink.withAlphaComponent(0.8).setStroke()
+        edge.lineWidth = 2.2
         edge.stroke()
+        let second = UIBezierPath(cgPath: WobblyRect(corner: 19, seed: Double(id) + 2.3).path(in: window).cgPath)
+        ink.withAlphaComponent(0.35).setStroke()
+        second.lineWidth = 1.2
+        second.stroke()
         text(card.title, CGRect(x: 46, y: 28, width: 288, height: 46), 25, .heavy, ink, smallest: 17)
         text(String(format: "#%03d", id + 1), CGRect(x: 270, y: 293, width: 80, height: 28), 15, .bold, muted, align: .right)
         text(line ?? (card.reply ? "Reply to a card" : "A friend owes you"), CGRect(x: 30, y: 333, width: 320, height: 38), 18, .bold, plum)

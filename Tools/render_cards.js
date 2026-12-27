@@ -19,7 +19,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   } else {
     const css = [700, 800, 900].map(font).join('') + `body{margin:0;background:#efe7fb;padding:18px;font-family:Nunito;color:#4f3861}
       .g{display:grid;grid-template-columns:repeat(var(--n),380px);gap:14px}.c{position:relative;width:380px;height:528px}.c>*{position:absolute}
-      .s{left:21px;top:76px;width:338px;height:210px;object-fit:cover;border-radius:19px;outline:3px solid #4f3861;outline-offset:-3px}.f{inset:0;width:380px;height:528px}
+      .s{left:21px;top:76px;width:338px;height:210px;object-fit:cover;border-radius:19px;outline:2.2px solid #725f81;outline-offset:-2px}.f{inset:0;width:380px;height:528px}
       .t{left:46px;width:288px;top:28px;height:46px;font-weight:900;font-size:25px}.o{left:30px;width:320px;top:333px;height:38px;font-weight:800;font-size:18px;color:#7d6590}
       .d{left:42px;width:296px;top:379px;height:74px;font-weight:900;font-size:18px;line-height:1.2}.n{right:30px;top:294px;height:26px;font-weight:800;font-size:15px;color:#8c7a94}
       .b{left:95px;width:190px;top:467px;height:24px;font-weight:800;font-size:12px}.t,.o,.d,.n,.b{display:grid;place-items:center;text-align:center;text-wrap:balance}`;

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.20.0 (build 40)
-- 150 all-new cards. Each one is an everyday favor or plan a friend owes you, with its own picture. None of them are about the games.
+- 150 all-new cards. Each one is an everyday favor or plan a friend owes you, with its own picture of the club's characters. None of them ask you to do anything about the games.
 - Playing a card names the friend: pick who owes you, and the chat gets a card that says so. They tap "I did it" when it's done, and the same bubble updates.
 - Ten reply cards let a friend answer a card with things like Veto, Trade or Rain Check.
 - Every pack opened so far, won or free, is sealed again so everyone picks from the new cards. The old cards, their alternate art and their animations are gone.
