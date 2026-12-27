@@ -124,10 +124,10 @@ final class HowToTests: XCTestCase {
             let cell = messages.cells.matching(NSPredicate(format: "identifier CONTAINS 'krillionchat'")).firstMatch
             for _ in 0..<3 where !(cell.exists && cell.frame.maxY < 850 && cell.frame.height > 0) { drag(from: (160, 700), to: (160, 420)); sleep(2) }
             guard cell.exists else { beat("\(i) no app"); continue }
-            tap(cell)
+            tap(cell); sleep(6); pullUp()
             let shelf = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Card collection'")).firstMatch
             guard shelf.waitForExistence(timeout: 40) else { beat("\(i) no shelf"); shot("\(i)-stuck"); continue }
-            sleep(2); pullUp(); tap(shelf); sleep(1)
+            sleep(1); tap(shelf); sleep(1)
             let mine = club.buttons.matching(NSPredicate(format: "label ENDSWITH ' copies' AND label CONTAINS 'owes you'")).firstMatch
             guard mine.waitForExistence(timeout: 10) else { beat("\(i) no card"); shot("\(i)-stuck"); continue }
             tap(mine); sleep(1)
