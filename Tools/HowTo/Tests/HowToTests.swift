@@ -1,7 +1,7 @@
 import XCTest
 
 /// Films a new friend's first few minutes in the real Messages app: find Daily Doodle Club, save a
-/// name, open the free pack, play MapTap and send the score. Every touch is noted with its time and
+/// name, play MapTap and send the score. The free pack is filmed separately (testFreePack). Every touch is noted with its time and
 /// place in taps.jsonl, so the edit can draw tap markers and captions.
 final class HowToTests: XCTestCase {
     private let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
@@ -35,18 +35,6 @@ final class HowToTests: XCTestCase {
         sleep(1); shot("05-name")
         tap(wait("testerSave")); beat("saved"); sleep(5); shot("06-home")
 
-        // The free pack.
-        let pals = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pixel Pals'")).firstMatch
-        XCTAssert(pals.waitForExistence(timeout: 15), "no free pack")
-        beat("packs"); tap(pals); sleep(2)
-        let pack = wait("Open Pixel Pals")
-        reveal(pack); tap(pack); sleep(3); beat("opened"); shot("07-four")
-        let options = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Common: ' OR label BEGINSWITH 'Rare: ' OR label BEGINSWITH 'Legendary: '"))
-        reveal(options.element(boundBy: 2))
-        for i in [1, 2, 3] { tap(options.element(boundBy: i)); sleep(1) }
-        let keep = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Keep '")).firstMatch
-        reveal(keep); beat("keep"); tap(keep); sleep(4); beat("kept"); shot("08-kept")
-
         // Today's game.
         let play = wait("Play MapTap")
         for _ in 0..<10 where play.frame.maxY > 800 { drag(from: (200, 700), to: (200, 380)); sleep(1) }
@@ -61,6 +49,29 @@ final class HowToTests: XCTestCase {
         XCTAssert(arrow.waitForExistence(timeout: 15), "nothing to send")
         tap(arrow); sleep(5); beat("sent"); shot("13-sent")
         sleep(3); beat("end")
+    }
+
+    /// Gets a cold simulator's Messages and test tools going before the camera rolls.
+    func testWarmUp() {
+        messages.launch()
+        _ = messages.buttons["add"].firstMatch.waitForExistence(timeout: 60)
+        messages.terminate()
+    }
+
+    /// Run after testFirstMinutes, with Daily Doodle Club open at full height on its home screen.
+    func testFreePack() {
+        continueAfterFailure = false
+        // The free pack.
+        let pals = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pixel Pals'")).firstMatch
+        XCTAssert(pals.waitForExistence(timeout: 15), "no free pack")
+        beat("packs"); tap(pals); sleep(2)
+        let pack = wait("Open Pixel Pals")
+        reveal(pack); tap(pack); sleep(3); beat("opened"); shot("07-four")
+        let options = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Common: ' OR label BEGINSWITH 'Rare: ' OR label BEGINSWITH 'Legendary: '"))
+        reveal(options.element(boundBy: 2))
+        for i in [1, 2, 3] { tap(options.element(boundBy: i)); sleep(1) }
+        let keep = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Keep '")).firstMatch
+        reveal(keep); beat("keep"); tap(keep); sleep(4); beat("kept"); shot("08-kept")
     }
 
     override func record(_ issue: XCTIssue) {

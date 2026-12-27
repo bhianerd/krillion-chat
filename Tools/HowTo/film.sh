@@ -37,12 +37,17 @@ xcodebuild build-for-testing -project Tools/HowTo/HowTo.xcodeproj -scheme HowTo 
 xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
 xcrun simctl install "$U" build/dd/Build/Products/Debug-iphonesimulator/KrillionChat.app || exit 3
 xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-sleep 45   # let a fresh simulator settle
+run_test() {
+  TEST_RUNNER_HOWTO_OUT=$W xcodebuild test-without-building -project Tools/HowTo/HowTo.xcodeproj -scheme HowTo -destination "id=$U" \
+    -derivedDataPath build/dd-tests -collect-test-diagnostics never -only-testing:"HowToTests/HowToTests/$1" > "$W/test.log" 2>&1
+}
+# The first test on a cold simulator can stall while it starts, so warm it up off camera.
+for try in 1 2 3 4; do run_test testWarmUp && break; echo "warm-up $try failed"; sleep 20; done
+rm -f "$W"/taps.jsonl "$W"/*.png
 xcrun simctl io "$U" recordVideo --codec h264 --force "$W/run.mov" 2>"$W/rec.txt" & REC=$!
 until grep -q "Recording started" "$W/rec.txt"; do sleep 0.05; done
 python3 -c 'import time; print(time.time())' > "$W/start.txt"
-TEST_RUNNER_HOWTO_OUT=$W xcodebuild test-without-building -project Tools/HowTo/HowTo.xcodeproj -scheme HowTo -destination "id=$U" \
-  -derivedDataPath build/dd-tests -collect-test-diagnostics never > "$W/test.log" 2>&1
+run_test testFirstMinutes
 RESULT=$?
 kill -INT $REC; wait $REC
 grep -E "error:|passed \(|failed \(" "$W/test.log" | cut -c1-300 | head
