@@ -15,11 +15,13 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - run: Tools/HowTo/film.sh
+        env: { HOWTO_TEST: testCards }   # or testFirstMinutes, for the first game
       - if: always()
         run: |
           cd build/howto || exit 0
           emit() { echo "==FILE $1"; base64 -b 4000 -i "$1"; echo "==END"; }
           for f in *.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out "${f%.png}.jpg" >/dev/null && emit "${f%.png}.jpg"; done
           for f in taps.jsonl start.txt fail-tree.txt; do [ -f "$f" ] && emit "$f"; done
-          tail -c 3000 test.log
+          grep -iE 'interrupt|alert|error:' test.log | cut -c1-240 | tail -40 || true
+          tail -c 2000 test.log
           [ -f run.mov ] && ffmpeg -v error -y -i run.mov -vf "fps=30,scale=804:-2" -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p run.mp4 && ls -l run.mp4 && emit run.mp4

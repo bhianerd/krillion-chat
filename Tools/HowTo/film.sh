@@ -56,7 +56,7 @@ rm -f "$W"/taps.jsonl "$W"/*.png
 xcrun simctl io "$U" recordVideo --codec h264 --force "$W/run.mov" 2>"$W/rec.txt" & REC=$!
 until grep -q "Recording started" "$W/rec.txt"; do sleep 0.05; done
 python3 -c 'import time; print(time.time())' > "$W/start.txt"
-run_test testFirstMinutes
+run_test "${HOWTO_TEST:-testFirstMinutes}"
 RESULT=$?
 kill -INT $REC; wait $REC
 grep -E "error:|passed \(|failed \(" "$W/test.log" | cut -c1-300 | head

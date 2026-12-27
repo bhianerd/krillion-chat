@@ -1,8 +1,7 @@
 import XCTest
 
 /// Films a new friend's first few minutes in the real Messages app: find Daily Doodle Club, save a
-/// name, play MapTap and send the score, open the free pack, play a card on a friend, and the friend
-/// marks it done. Every touch is noted with its time and
+/// name, play MapTap and send the score (testFirstMinutes); then the card pack (testCards). Every touch is noted with its time and
 /// place in taps.jsonl, so the edit can draw tap markers and captions.
 final class HowToTests: XCTestCase {
     private let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
@@ -11,6 +10,31 @@ final class HowToTests: XCTestCase {
 
     func testFirstMinutes() {
         continueAfterFailure = false
+        openWithName()
+
+        // Today's game.
+        let play = wait("Play MapTap")
+        for _ in 0..<10 where play.frame.maxY > 800 { drag(from: (200, 700), to: (200, 380)); sleep(1) }
+        sleep(1); beat("games"); shot("09-games")
+        tap(play); sleep(5); beat("playing")
+        let send = wait("Send", 120)
+        sleep(2); beat("got"); shot("11-got")
+        tap(send); beat("staged"); sleep(6); shot("12-staged")
+        sendStaged(); sleep(5); beat("sent"); shot("13-sent")
+        sleep(3); beat("end")
+    }
+
+    /// The free pack, a card played on a friend, and the friend marking it done.
+    func testCards() {
+        continueAfterFailure = false
+        // Without this, XCTest cancels the app's own "Who owes you this?" box as an interruption.
+        addUIInterruptionMonitor(withDescription: "the app's own boxes") { _ in true }
+        openWithName()
+        beat("home"); shot("20-home")
+        freePack()
+    }
+
+    private func openWithName() {
         messages.launch()
         let add = messages.buttons["add"].firstMatch
         if !add.waitForExistence(timeout: 10) {
@@ -35,22 +59,9 @@ final class HowToTests: XCTestCase {
         for letter in ["S", "a", "m"] { name.typeText(letter); usleep(250_000) }
         sleep(1); shot("05-name")
         tap(wait("testerSave")); beat("saved"); sleep(5); shot("06-home")
-
-        // Today's game.
-        let play = wait("Play MapTap")
-        for _ in 0..<10 where play.frame.maxY > 800 { drag(from: (200, 700), to: (200, 380)); sleep(1) }
-        sleep(1); beat("games"); shot("09-games")
-        tap(play); sleep(5); beat("playing")
-        let send = wait("Send", 120)
-        sleep(2); beat("got"); shot("11-got")
-        tap(send); beat("staged"); sleep(6); shot("12-staged")
-        sendStaged(); sleep(5); beat("sent"); shot("13-sent")
-        freePack()
     }
 
     private func freePack() {
-        pullUp(); sleep(3)
-        tap(wait("Play another")); sleep(4); beat("home"); shot("20-home")
         let pals = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pixel Pals'")).firstMatch
         XCTAssert(pals.waitForExistence(timeout: 15), "no free pack")
         tap(pals); sleep(2)
@@ -71,12 +82,13 @@ final class HowToTests: XCTestCase {
         let ask = wait("Type a name")
         for _ in 0..<8 where ask.frame.maxY > 800 { drag(from: (380, 640), to: (380, 400)); sleep(1) }
         beat("ask"); shot("24-ask"); tap(ask); sleep(3)
-        var field = club.alerts.textFields.firstMatch
-        if !field.waitForExistence(timeout: 5) { field = messages.alerts.textFields.firstMatch }
-        XCTAssert(field.waitForExistence(timeout: 5), "no name box")
-        for letter in ["M", "i", "a"] { field.typeText(letter); usleep(250_000) }
+        shot("25-box-3s"); sleep(5); shot("25-box-8s")   // still open with nobody touching it?
+        let box = NSPredicate(format: "placeholderValue == %@", "Friend's name")
+        let field = [club, messages].map { $0.textFields.matching(box).firstMatch }.first { $0.waitForExistence(timeout: 5) }
+        XCTAssertNotNil(field, "no name box")
+        for letter in ["M", "i", "a"] { field?.typeText(letter); usleep(250_000) }
         sleep(1); beat("typed"); shot("25-typed")
-        let ok = (club.alerts.firstMatch.exists ? club : messages).alerts.buttons["Send"].firstMatch
+        let ok = [club, messages].map { $0.alerts.buttons["Send"].firstMatch }.first { $0.waitForExistence(timeout: 5) } ?? club.buttons["Send"].firstMatch
         tap(ok); sleep(6); beat("card-staged"); shot("26-staged")
         sendStaged(); sleep(5); beat("card-sent"); shot("27-sent")
 
