@@ -258,7 +258,7 @@ final class AppModel: NSObject, ObservableObject {
 
     /// Everyone else on this chat's leaderboard.
     var friendNames: [String] {
-        (club?.standings ?? []).map(\.name).filter { $0 != displayName && $0 != GameState.unnamed }
+        (club?.club.standings ?? []).map(\.name).filter { $0 != displayName && $0 != GameState.unnamed }
     }
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
     var sendScore: (Capture) -> Void = { _ in }
