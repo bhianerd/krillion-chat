@@ -27,8 +27,12 @@ final class HowToTests: XCTestCase {
     /// The free pack, a card played on a friend, and the friend marking it done.
     func testCards() {
         continueAfterFailure = false
-        // Without this, XCTest cancels the app's own "Who owes you this?" box as an interruption.
-        addUIInterruptionMonitor(withDescription: "the app's own boxes") { _ in true }
+        // XCTest cancels an app's own box as an interruption unless a monitor deals with it.
+        addUIInterruptionMonitor(withDescription: "the app's own boxes") { [weak self] box in
+            guard let self, !self.named else { return true }
+            self.fillName(box)
+            return true
+        }
         openWithName()
         beat("home"); shot("20-home")
         freePack()
@@ -82,14 +86,13 @@ final class HowToTests: XCTestCase {
         let ask = wait("Type a name")
         for _ in 0..<8 where ask.frame.maxY > 800 { drag(from: (380, 640), to: (380, 400)); sleep(1) }
         beat("ask"); shot("24-ask"); tap(ask); sleep(3)
-        shot("25-box-3s"); sleep(5); shot("25-box-8s")   // still open with nobody touching it?
-        let box = NSPredicate(format: "placeholderValue == %@", "Friend's name")
-        let field = [club, messages].map { $0.textFields.matching(box).firstMatch }.first { $0.waitForExistence(timeout: 5) }
-        XCTAssertNotNil(field, "no name box")
-        for letter in ["M", "i", "a"] { field?.typeText(letter); usleep(250_000) }
-        sleep(1); beat("typed"); shot("25-typed")
-        let ok = [club, messages].map { $0.alerts.buttons["Send"].firstMatch }.first { $0.waitForExistence(timeout: 5) } ?? club.buttons["Send"].firstMatch
-        tap(ok); sleep(6); beat("card-staged"); shot("26-staged")
+        // Messages owns the box, so reach it there: through the app it counts as an interruption.
+        let box = messages.alerts["Who owes you this?"].firstMatch
+        XCTAssert(box.waitForExistence(timeout: 10), "no name box")
+        let lenient = XCTExpectedFailure.Options()
+        lenient.isStrict = false
+        XCTExpectFailure("the monitor filled the box first", options: lenient) { fillName(box) }
+        sleep(6); beat("card-staged"); shot("26-staged")
         sendStaged(); sleep(5); beat("card-sent"); shot("27-sent")
 
         // The friend's side: the simulator's second chat gets the bubble if it mirrors the first.
@@ -105,6 +108,18 @@ final class HowToTests: XCTestCase {
         tap(done); sleep(6); beat("done-staged"); shot("32-done")
         sendStaged(); sleep(5); beat("done-sent"); shot("33-done-sent")
         sleep(3); beat("end")
+    }
+
+    private var named = false
+
+    private func fillName(_ box: XCUIElement) {
+        let field = box.textFields.firstMatch
+        for letter in ["M", "i", "a"] { field.typeText(letter); usleep(250_000) }
+        sleep(1); beat("typed"); shot("25-typed")
+        let send = box.buttons["Send"].firstMatch
+        note("tap", send.frame.midX, send.frame.midY)
+        named = true
+        send.tap()
     }
 
     /// The blue arrow, when the app has put a bubble in the message box.
