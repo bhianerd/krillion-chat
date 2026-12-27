@@ -110,11 +110,48 @@ final class HowToTests: XCTestCase {
         sleep(3); beat("end")
     }
 
+    /// Plays the same card again and again, each time from a fresh start of Messages.
+    func testRepeat() {
+        testCards()
+        continueAfterFailure = true
+        for i in 1...12 {
+            friend = ["Mia", "Bea", "Cal"][i % 3]
+            messages.terminate(); sleep(2); messages.launch()
+            let add = messages.buttons["add"].firstMatch
+            if !add.waitForExistence(timeout: 15) { messages.cells.element(boundBy: 0).tap() }
+            guard add.waitForExistence(timeout: 20) else { beat("\(i) no chat"); continue }
+            sleep(2); tap(add); sleep(3)
+            let cell = messages.cells.matching(NSPredicate(format: "identifier CONTAINS 'krillionchat'")).firstMatch
+            for _ in 0..<3 where !(cell.exists && cell.frame.maxY < 850 && cell.frame.height > 0) { drag(from: (160, 700), to: (160, 420)); sleep(2) }
+            guard cell.exists else { beat("\(i) no app"); continue }
+            tap(cell)
+            let shelf = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Card collection'")).firstMatch
+            guard shelf.waitForExistence(timeout: 40) else { beat("\(i) no shelf"); shot("\(i)-stuck"); continue }
+            sleep(2); pullUp(); tap(shelf); sleep(1)
+            let mine = club.buttons.matching(NSPredicate(format: "label ENDSWITH ' copies' AND label CONTAINS 'owes you'")).firstMatch
+            guard mine.waitForExistence(timeout: 10) else { beat("\(i) no card"); shot("\(i)-stuck"); continue }
+            tap(mine); sleep(1)
+            let undo = club.buttons["Undo play"].firstMatch
+            if undo.exists { reveal(undo); tap(undo); sleep(1) }
+            let ask = club.buttons["Type a name"].firstMatch
+            guard ask.waitForExistence(timeout: 5) else { beat("\(i) no ask"); shot("\(i)-stuck"); continue }
+            reveal(ask); tap(ask); sleep(2)
+            let box = messages.alerts["Who owes you this?"].firstMatch
+            named = false
+            guard box.waitForExistence(timeout: 8) else { beat("\(i) no box"); shot("\(i)-stuck"); continue }
+            let lenient = XCTExpectedFailure.Options(); lenient.isStrict = false
+            XCTExpectFailure("the monitor filled the box first", options: lenient) { fillName(box) }
+            sleep(6); shot(String(format: "r%02d-%@", i, friend)); beat("\(i) staged")
+            sendStaged(); sleep(3)
+        }
+    }
+
     private var named = false
+    private var friend = "Mia"
 
     private func fillName(_ box: XCUIElement) {
         let field = box.textFields.firstMatch
-        for letter in ["M", "i", "a"] { field.typeText(letter); usleep(250_000) }
+        for letter in friend.map(String.init) { field.typeText(letter); usleep(250_000) }
         sleep(1); beat("typed"); shot("25-typed")
         let send = box.buttons["Send"].firstMatch
         note("tap", send.frame.midX, send.frame.midY)

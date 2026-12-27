@@ -60,6 +60,6 @@ run_test "${HOWTO_TEST:-testFirstMinutes}"
 RESULT=$?
 kill -INT $REC; wait $REC
 grep -E "error:|passed \(|failed \(" "$W/test.log" | cut -c1-300 | head
-xcrun simctl spawn "$U" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "card picture" OR eventMessage CONTAINS "card send"' > "$W/card.log" 2>&1
+xcrun simctl spawn "$U" log show --last 25m --style compact --predicate 'eventMessage CONTAINS "card picture" OR eventMessage CONTAINS "card send"' > "$W/card.log" 2>&1
 xcrun simctl shutdown "$U"
 exit $RESULT
