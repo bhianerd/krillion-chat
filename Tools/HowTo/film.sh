@@ -33,7 +33,14 @@ command -v ffmpeg >/dev/null || brew install -q ffmpeg
 (cd Tools/HowTo && xcodegen generate -q) || exit 2
 xcodebuild -project KrillionChat.xcodeproj -scheme KrillionChat -configuration Debug -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/dd TESTER_LOG_FLAG=TESTER_LOG CODE_SIGN_IDENTITY=- -quiet build || exit 2
-RT=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
+RT=$(xcrun simctl list runtimes available -j | python3 -c '
+import json, re, sys
+# The newest iOS whose id is a plain version (a suffixed one is a beta or an extra copy), else the newest.
+ids = [r["identifier"] for r in json.load(sys.stdin)["runtimes"] if ".iOS-" in r["identifier"]]
+num = lambda i: [int(x) for x in re.findall(r"\d+", i.split(".iOS-")[1])[:2]]
+plain = [i for i in ids if re.search(r"\.iOS-\d+-\d+$", i)]
+print(max(plain or ids, key=num))')
+echo "Runtime $RT"
 U=$(xcrun simctl create "Doodle HowTo" "iPhone 17" "$RT") || exit 2
 xcodebuild build-for-testing -project Tools/HowTo/HowTo.xcodeproj -scheme HowTo -destination "id=$U" -derivedDataPath build/dd-tests -quiet || exit 2
 xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
