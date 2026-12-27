@@ -1,7 +1,8 @@
 import XCTest
 
 /// Films a new friend's first few minutes in the real Messages app: find Daily Doodle Club, save a
-/// name, play MapTap and send the score. The free pack is filmed separately (testFreePack). Every touch is noted with its time and
+/// name, play MapTap and send the score, open the free pack, play a card on a friend, and the friend
+/// marks it done. Every touch is noted with its time and
 /// place in taps.jsonl, so the edit can draw tap markers and captions.
 final class HowToTests: XCTestCase {
     private let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
@@ -39,39 +40,78 @@ final class HowToTests: XCTestCase {
         let play = wait("Play MapTap")
         for _ in 0..<10 where play.frame.maxY > 800 { drag(from: (200, 700), to: (200, 380)); sleep(1) }
         sleep(1); beat("games"); shot("09-games")
-        tap(play); sleep(9); beat("playing"); shot("10-playing")
-        drag(from: (270, 520), to: (130, 500)); sleep(2)
-        drag(from: (250, 480), to: (160, 540)); sleep(2)
-        let send = wait("Send", 60)
+        tap(play); sleep(5); beat("playing")
+        let send = wait("Send", 120)
         sleep(2); beat("got"); shot("11-got")
         tap(send); beat("staged"); sleep(6); shot("12-staged")
-        let arrow = messages.buttons.matching(NSPredicate(format: "identifier == 'sendButton' OR label == 'Send' OR label == 'send'")).firstMatch
-        XCTAssert(arrow.waitForExistence(timeout: 15), "nothing to send")
-        tap(arrow); sleep(5); beat("sent"); shot("13-sent")
+        sendStaged(); sleep(5); beat("sent"); shot("13-sent")
+        freePack()
+    }
+
+    private func freePack() {
+        pullUp(); sleep(3)
+        tap(wait("Play another")); sleep(4); beat("home"); shot("20-home")
+        let pals = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pixel Pals'")).firstMatch
+        XCTAssert(pals.waitForExistence(timeout: 15), "no free pack")
+        tap(pals); sleep(2)
+        let pack = wait("Open Pixel Pals")
+        reveal(pack); beat("pack"); tap(pack); sleep(3); beat("opened"); shot("21-five")
+        let options = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Common: ' OR label BEGINSWITH 'Rare: ' OR label BEGINSWITH 'Legendary: '"))
+        XCTAssert(options.firstMatch.waitForExistence(timeout: 15), "no cards")
+        let pick = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick '")).firstMatch
+        reveal(pick)
+        // Reply cards can't be played first, so pick two favor cards.
+        let replies = ["Rain Check", "Pass", "Return to Sender", "Budget Cut", "Buddy System", "Trade", "Veto", "Camera Off", "Time Limit", "Night In"]
+        let labels = options.allElementsBoundByIndex.map(\.label)
+        let favors = labels.indices.filter { i in !replies.contains { labels[i].hasSuffix(": " + $0) } }
+        XCTAssert(favors.count > 1, "not enough favor cards: \(labels)")
+        for i in favors.suffix(2) { tap(options.element(boundBy: i)); sleep(1); tap(pick); sleep(1) }
+        beat("picked"); shot("22-picked")
+        tap(wait("Keep both")); sleep(4); beat("kept"); shot("23-kept")
+        let ask = wait("Type a name")
+        for _ in 0..<8 where ask.frame.maxY > 800 { drag(from: (380, 640), to: (380, 400)); sleep(1) }
+        beat("ask"); shot("24-ask"); tap(ask); sleep(3)
+        var field = club.alerts.textFields.firstMatch
+        if !field.waitForExistence(timeout: 5) { field = messages.alerts.textFields.firstMatch }
+        XCTAssert(field.waitForExistence(timeout: 5), "no name box")
+        for letter in ["M", "i", "a"] { field.typeText(letter); usleep(250_000) }
+        sleep(1); beat("typed"); shot("25-typed")
+        let ok = (club.alerts.firstMatch.exists ? club : messages).alerts.buttons["Send"].firstMatch
+        tap(ok); sleep(6); beat("card-staged"); shot("26-staged")
+        sendStaged(); sleep(5); beat("card-sent"); shot("27-sent")
+
+        // The friend's side: the simulator's second chat gets the bubble if it mirrors the first.
+        let bubbles = messages.links.matching(NSPredicate(format: "label CONTAINS[c] 'Mia'"))
+        XCTAssert(bubbles.firstMatch.waitForExistence(timeout: 10), "no card bubble: \(messages.links.allElementsBoundByIndex.map(\.label))")
+        let f = bubbles.allElementsBoundByIndex.map(\.frame).max { $0.maxY < $1.maxY }!
+        note("tap", f.midX, f.minY + 60); point(f.midX, f.minY + 60).tap()
+        sleep(6); beat("friend"); shot("30-friend")
+        let done = wait("cardDone")
+        if done.frame.maxY > 830 { pullUp() }
+        for _ in 0..<5 where done.frame.maxY > 820 { drag(from: (380, 640), to: (380, 470)); sleep(1) }
+        beat("friend-full"); shot("31-friend-full")
+        tap(done); sleep(6); beat("done-staged"); shot("32-done")
+        sendStaged(); sleep(5); beat("done-sent"); shot("33-done-sent")
         sleep(3); beat("end")
+    }
+
+    /// The blue arrow, when the app has put a bubble in the message box.
+    private func sendStaged() {
+        let arrow = messages.buttons.matching(NSPredicate(format: "identifier == 'sendButton' OR label == 'Send' OR label == 'send'")).firstMatch
+        // Messages may send it straight away instead.
+        guard arrow.waitForExistence(timeout: 8) else { beat("no-arrow"); return }
+        tap(arrow)
     }
 
     /// Gets a cold simulator's Messages and test tools going before the camera rolls.
     func testWarmUp() {
         messages.launch()
-        _ = messages.buttons["add"].firstMatch.waitForExistence(timeout: 60)
+        let add = messages.buttons["add"].firstMatch
+        if !add.waitForExistence(timeout: 30) { messages.cells.element(boundBy: 0).tap() }
+        _ = add.waitForExistence(timeout: 30)
+        let tip = messages.buttons["Continue"].firstMatch   // the keyboard's swipe-typing tip
+        if tip.waitForExistence(timeout: 8) { tip.tap(); sleep(2) }
         messages.terminate()
-    }
-
-    /// Run after testFirstMinutes, with Daily Doodle Club open at full height on its home screen.
-    func testFreePack() {
-        continueAfterFailure = false
-        // The free pack.
-        let pals = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pixel Pals'")).firstMatch
-        XCTAssert(pals.waitForExistence(timeout: 15), "no free pack")
-        beat("packs"); tap(pals); sleep(2)
-        let pack = wait("Open Pixel Pals")
-        reveal(pack); tap(pack); sleep(3); beat("opened"); shot("07-four")
-        let options = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Common: ' OR label BEGINSWITH 'Rare: ' OR label BEGINSWITH 'Legendary: '"))
-        reveal(options.element(boundBy: 2))
-        for i in [1, 2, 3] { tap(options.element(boundBy: i)); sleep(1) }
-        let keep = club.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Keep '")).firstMatch
-        reveal(keep); beat("keep"); tap(keep); sleep(4); beat("kept"); shot("08-kept")
     }
 
     override func record(_ issue: XCTIssue) {

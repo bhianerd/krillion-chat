@@ -1,7 +1,7 @@
 #!/bin/bash
 # Films the how-to footage on an iPhone simulator. Run on a throwaway checkout: it edits the app
 # sources first (no debug buttons on screen, the tester log goes nowhere, and a sample MapTap
-# result is shared 20 seconds after the game opens, standing in for a finished game).
+# result is shared 45 seconds after the game opens, standing in for a finished game).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 [ "${CI:-}" = true ] || { echo "This edits the sources; run it in CI or a scratch copy with CI=true."; exit 1; }
@@ -24,7 +24,9 @@ open("MessagesExtension/TesterLog.swift", "w").write(s)
 edit("MessagesExtension/AppModel.swift", [
     ("if webView.url.map(game.isOwn) != true || wasVersus || loadFailed || loadStalled { reload() }\n        requestStyle(.expanded)\n",
      "if webView.url.map(game.isOwn) != true || wasVersus || loadFailed || loadStalled { reload() }\n        requestStyle(.expanded)\n"
-     "        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.debugFakeShare() }\n")])
+     "        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in self?.debugFakeShare() }\n")])
+# One phone plays both people, so a tapped card always shows the friend's side.
+edit("MessagesExtension/CardViews.swift", [("let mine = play.isMine(model.localID)", "let mine = false")])
 PY
 command -v xcodegen >/dev/null || brew install -q xcodegen
 command -v ffmpeg >/dev/null || brew install -q ffmpeg
