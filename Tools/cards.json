@@ -1,0 +1,1352 @@
+[
+ {
+  "number": 1,
+  "title": "Good News",
+  "task": "a voice note about the best part of their week",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 2,
+  "title": "Three Questions",
+  "task": "honest answers to any three questions",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 3,
+  "title": "Long Walk",
+  "task": "a long walk, and they get you both home",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 4,
+  "title": "Snack Run",
+  "task": "two snacks you've never tried, and you get first pick",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 5,
+  "title": "Old Photo",
+  "task": "their most embarrassing photo and the story behind it",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 6,
+  "title": "Kind Words",
+  "task": "a voice note naming three things you're great at",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 7,
+  "title": "Show and Tell",
+  "task": "a video of the weirdest thing they own",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 8,
+  "title": "Dinner",
+  "task": "dinner at a place you choose",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 9,
+  "title": "Lunch Song",
+  "task": "a song about your lunch, sung before you eat it",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 10,
+  "title": "Walk and Talk",
+  "task": "a video walk where you pick left or right at each corner",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 11,
+  "title": "Living Room Dance",
+  "task": "a dance to one full chorus of a song you pick",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 12,
+  "title": "Air Mail",
+  "task": "a real postcard in the mail",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 13,
+  "title": "Rain Check",
+  "task": "We're moving this plan. I'll send two new dates tonight.",
+  "kind": "reply",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 14,
+  "title": "Ride",
+  "task": "a ride to or from one errand",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 15,
+  "title": "Local Guide",
+  "task": "a list of their three favorite places to eat",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 16,
+  "title": "Bedtime Story",
+  "task": "a bedtime story read over voice note",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 17,
+  "title": "Good Morning",
+  "task": "a wake-up call at the time you choose",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 18,
+  "title": "Pet Report",
+  "task": "a photo of the next dog or cat they see",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 19,
+  "title": "Show Pick",
+  "task": "watching one episode of a show you choose",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 20,
+  "title": "Pep Talk",
+  "task": "a pep talk before the next thing you're dreading",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 21,
+  "title": "Pass",
+  "task": "I'm sitting this one out. Send a new one if you like.",
+  "kind": "reply",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 22,
+  "title": "School Photo",
+  "task": "their school photo face, recreated in a selfie",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 23,
+  "title": "Last Dream",
+  "task": "the full story of the last dream they remember",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 24,
+  "title": "Playlist",
+  "task": "a five-song playlist made just for you",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 25,
+  "title": "Tour Guide",
+  "task": "a tour of their favorite spot in town",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 26,
+  "title": "Small Job",
+  "task": "one small job off your to-do list",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 27,
+  "title": "Recipe",
+  "task": "the recipe for the best thing they cook",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 28,
+  "title": "Junk Drawer",
+  "task": "help cleaning out one drawer or closet",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 29,
+  "title": "Hype Call",
+  "task": "a two-minute call to hype you up",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 30,
+  "title": "Return to Sender",
+  "task": "That one is yours now. Show me how it's done.",
+  "kind": "reply",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 31,
+  "title": "Budget Cut",
+  "task": "Same plan, but free. I'll find the zero-cost version.",
+  "kind": "reply",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 32,
+  "title": "Podcast Pick",
+  "task": "a podcast episode picked for your next drive",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 33,
+  "title": "Karaoke",
+  "task": "a voice note singing a song you pick",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 34,
+  "title": "Snack Review",
+  "task": "a very serious review of the next snack they eat",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 35,
+  "title": "Bakery Stop",
+  "task": "a trip across town with a bakery stop",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 36,
+  "title": "Buddy System",
+  "task": "I'll do it if you do it with me.",
+  "kind": "reply",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 37,
+  "title": "Email Rescue",
+  "task": "help with an email you've been avoiding",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 38,
+  "title": "Trade",
+  "task": "I get this one. You get the next.",
+  "kind": "reply",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 39,
+  "title": "Outfit Vote",
+  "task": "an honest opinion on your next outfit",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 40,
+  "title": "Chore Buddy",
+  "task": "a call while you both get a chore done",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 41,
+  "title": "Errand",
+  "task": "one quick errand, done for you",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 42,
+  "title": "Breakfast",
+  "task": "breakfast made while you sleep in",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 43,
+  "title": "The Usual",
+  "task": "your usual drink, made or bought",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 44,
+  "title": "Pastry",
+  "task": "a pastry the next time you meet",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 45,
+  "title": "On Time",
+  "task": "showing up ten minutes early, for once",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 46,
+  "title": "Reading Date",
+  "task": "an hour of reading side by side, snacks included",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 47,
+  "title": "Evening Walk",
+  "task": "an evening walk with both phones put away",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 48,
+  "title": "Book Pick",
+  "task": "a book short enough for a lazy Sunday",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 49,
+  "title": "Brunch",
+  "task": "brunch this weekend",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 50,
+  "title": "Laundry Help",
+  "task": "help folding one load of laundry",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 51,
+  "title": "Photo Booth",
+  "task": "a photo booth strip of the two of you",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 52,
+  "title": "Second Opinion",
+  "task": "a brutally honest read of one text before you send it",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 53,
+  "title": "Taco Night",
+  "task": "a taco night at home",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 54,
+  "title": "Bake Day",
+  "task": "an afternoon baking something from scratch",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 55,
+  "title": "Small Town Day",
+  "task": "a day in a town neither of you has visited",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 56,
+  "title": "Practice Run",
+  "task": "a practice round before your next interview or big talk",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 57,
+  "title": "Compliments",
+  "task": "one real compliment a day for three days",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 58,
+  "title": "Grocery Trip",
+  "task": "a grocery run together and one treat for you",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 59,
+  "title": "Sandwich",
+  "task": "a sandwich made exactly how you like it",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 60,
+  "title": "House Sitter",
+  "task": "plant or pet sitting the next time you're away",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 61,
+  "title": "Veto",
+  "task": "I'm vetoing one part. You pick a replacement.",
+  "kind": "reply",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 62,
+  "title": "Reminder",
+  "task": "a ridiculous reminder for something you keep forgetting",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 63,
+  "title": "Sunrise",
+  "task": "a sunrise together, with coffee after",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 64,
+  "title": "Toast Bar",
+  "task": "a late breakfast with three toppings you've never tried",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 65,
+  "title": "Oldest Meme",
+  "task": "the oldest saved meme on their phone, explained on a call",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 66,
+  "title": "Coffee Call",
+  "task": "a call that lasts as long as both your coffees",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 67,
+  "title": "Camera Roll",
+  "task": "the story behind any photo you pick from their phone",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 68,
+  "title": "Life Update",
+  "task": "a real catch-up call, no rescheduling",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 69,
+  "title": "Movie Night",
+  "task": "a bad movie watched together online",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 70,
+  "title": "Dream Trip",
+  "task": "a dream weekend planned together on a $100 budget",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 71,
+  "title": "Book Club",
+  "task": "a short story you both read, then talk about on a call",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 72,
+  "title": "Trivia Team",
+  "task": "an online trivia round as your teammate",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 73,
+  "title": "House Tour",
+  "task": "a video tour of the messiest spot at home",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 74,
+  "title": "Takeout Date",
+  "task": "a takeout dinner eaten together over video",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 75,
+  "title": "Hometown",
+  "task": "a tour of their hometown on an online map",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 76,
+  "title": "Two Truths",
+  "task": "two truths and a lie, with a call to explain",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 77,
+  "title": "Happy Hour",
+  "task": "a video hangout with a drink or snack each",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 78,
+  "title": "Camera Off",
+  "task": "I'll do it live. No photos, video or recordings.",
+  "kind": "reply",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 79,
+  "title": "Last Bite",
+  "task": "the last bite of whatever you share next",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 80,
+  "title": "Tourist Day",
+  "task": "an afternoon as tourists in your own city",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 81,
+  "title": "Time Limit",
+  "task": "I'll do the 60-second version. You run the timer.",
+  "kind": "reply",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 82,
+  "title": "Night In",
+  "task": "Let's stay in instead. I'll plan it.",
+  "kind": "reply",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 83,
+  "title": "Photo Walk",
+  "task": "a photo walk and one good new picture of you",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 84,
+  "title": "Cooking Class",
+  "task": "a new dish learned together from a video",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 85,
+  "title": "Childhood Street",
+  "task": "a virtual tour of the street they grew up on",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 86,
+  "title": "Friday Plans",
+  "task": "a Friday night out, fully planned by them",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 87,
+  "title": "Duet",
+  "task": "a duet recorded in two voice notes",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 88,
+  "title": "Game Night",
+  "task": "an online game night, and you pick the game",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 89,
+  "title": "Packed Lunch",
+  "task": "a picnic where you pack each other's lunch",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 90,
+  "title": "Snack Mail",
+  "task": "a snack from their town in the mail",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 91,
+  "title": "Two for One",
+  "task": "a dinner out where they find the deal",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 92,
+  "title": "Mystery Outing",
+  "task": "an outing where you only get the packing list",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 93,
+  "title": "Same Again",
+  "task": "your first hangout, recreated in the same place",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 94,
+  "title": "Home Restaurant",
+  "task": "a three-course dinner at home, menu included",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 95,
+  "title": "Food Crawl",
+  "task": "three bakeries or food spots in one afternoon",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 96,
+  "title": "Interview",
+  "task": "a recorded chat about your friendship to replay next year",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 97,
+  "title": "Game Day",
+  "task": "a game day with snacks and a trophy",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 98,
+  "title": "Road Trip",
+  "task": "a day trip where you control the music",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 99,
+  "title": "Midnight Breakfast",
+  "task": "a midnight breakfast in your best pajamas",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 100,
+  "title": "Bucket List",
+  "task": "a day doing one thing from your bucket list",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 101,
+  "title": "Sky Swap",
+  "task": "a sunset photo from wherever they are",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 102,
+  "title": "Animal Voice",
+  "task": "a voice note of a mystery animal for you to guess",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 103,
+  "title": "Contact Photo",
+  "task": "a new contact photo, and you pick which",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 104,
+  "title": "Weather Report",
+  "task": "a forecast from their window in a news voice",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 105,
+  "title": "Emoji Movie",
+  "task": "a movie in four emoji for you to guess",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 106,
+  "title": "Letter",
+  "task": "a short letter about what they've been up to",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 107,
+  "title": "Orange Hunt",
+  "task": "a photo of something orange within one minute",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 108,
+  "title": "Close-Up",
+  "task": "a close-up photo for you to identify",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 109,
+  "title": "Mystery Sound",
+  "task": "the sound of something at home for you to guess",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 110,
+  "title": "Same Hour",
+  "task": "a photo of their morning at the same hour as yours",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 111,
+  "title": "Moon Directions",
+  "task": "voice directions to the moon",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 112,
+  "title": "Quick Call",
+  "task": "a ten-minute call, now or tonight",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 113,
+  "title": "Story Chain",
+  "task": "a story you tell together, one sentence each",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 114,
+  "title": "Silent Movie",
+  "task": "a ten-second silent video for you to dub",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 115,
+  "title": "Tower Race",
+  "task": "a race on video to build the tallest desk tower",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "common",
+  "remote": true
+ },
+ {
+  "number": 116,
+  "title": "Guest Spot",
+  "task": "a two-minute radio show with you as the guest",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 117,
+  "title": "Us Trivia",
+  "task": "three trivia questions about the two of you",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 118,
+  "title": "Color Swap",
+  "task": "three photos of one color from their neighborhood",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 119,
+  "title": "Shared List",
+  "task": "a list of ten things to do together",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 120,
+  "title": "Tall Tale",
+  "task": "a story told in turns by voice note",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "rare",
+  "remote": true
+ },
+ {
+  "number": 121,
+  "title": "Premiere",
+  "task": "a one-minute home movie, shown on a call",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 122,
+  "title": "Local Tour",
+  "task": "a live video tour of their favorite local spot",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 123,
+  "title": "Big Game Night",
+  "task": "a video game night with a prize speech",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 124,
+  "title": "Kitchen Call",
+  "task": "the same recipe cooked together on video",
+  "kind": "owe",
+  "pack": 1,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 125,
+  "title": "Photo Week",
+  "task": "a photo a day for one week",
+  "kind": "owe",
+  "pack": 0,
+  "rarity": "legendary",
+  "remote": true
+ },
+ {
+  "number": 126,
+  "title": "Picnic",
+  "task": "a picnic and a map to the spot",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 127,
+  "title": "Matching Set",
+  "task": "a walk until you find two matching things",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 128,
+  "title": "Bench Talk",
+  "task": "a good long talk on a park bench",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 129,
+  "title": "Five of a Color",
+  "task": "a walk to spot five things in one color",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 130,
+  "title": "Cafe Date",
+  "task": "a cafe visit where they order for you",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 131,
+  "title": "Quiet Walk",
+  "task": "a five-minute silent walk, then comparing notes",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 132,
+  "title": "Market Trip",
+  "task": "a market trip to find the funniest fruit",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 133,
+  "title": "Left or Right",
+  "task": "a walk where you take turns picking the way",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 134,
+  "title": "Shadow Puppets",
+  "task": "a photo of your best shadow puppets together",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 135,
+  "title": "Ice Cream",
+  "task": "an ice cream stop on your next hangout",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 136,
+  "title": "Fruit Face",
+  "task": "a breakfast plate with a face made of fruit",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 137,
+  "title": "Boat Race",
+  "task": "a paper boat race with a grand title for the winner",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 138,
+  "title": "Book by Cover",
+  "task": "a library trip to pick each other a book by its cover",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 139,
+  "title": "Strike a Pose",
+  "task": "a photo copying the pose in a mural or statue",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 140,
+  "title": "Thrift Hunt",
+  "task": "a thrift shop hunt for the strangest object",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "common",
+  "remote": false
+ },
+ {
+  "number": 141,
+  "title": "Pancakes",
+  "task": "pancakes shaped like your initials",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 142,
+  "title": "Garden Walk",
+  "task": "a visit to a garden or park you haven't seen",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 143,
+  "title": "Tiny Museum",
+  "task": "a tour of their five favorite things at home",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 144,
+  "title": "Night Lights",
+  "task": "an evening stroll to find three colorful lights",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 145,
+  "title": "House Games",
+  "task": "a tournament of three silly games",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "rare",
+  "remote": false
+ },
+ {
+  "number": 146,
+  "title": "Half-Day Out",
+  "task": "a half-day out with three mystery stops",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 147,
+  "title": "Theme Dinner",
+  "task": "a themed dinner cooked together",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 148,
+  "title": "Team Day",
+  "task": "a game afternoon with friends, snacks on them",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 149,
+  "title": "Blanket Fort",
+  "task": "a movie night inside a blanket fort",
+  "kind": "owe",
+  "pack": 2,
+  "rarity": "legendary",
+  "remote": false
+ },
+ {
+  "number": 150,
+  "title": "Scrapbook",
+  "task": "an afternoon making a scrapbook of your best trip",
+  "kind": "owe",
+  "pack": 3,
+  "rarity": "legendary",
+  "remote": false
+ }
+]

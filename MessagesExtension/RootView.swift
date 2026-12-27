@@ -38,6 +38,8 @@ struct RootView: View {
                 StickersView(model: model)
             case .versus:
                 VersusScreen(model: model)
+            case .card:
+                CardScreen(model: model)
             }
             if model.askTesterName {
                 #if TESTER_LOG
@@ -68,6 +70,7 @@ struct RootView: View {
 
     private var backdropColors: [Color] {
         model.screen == .home ? [Palette.cream, Palette.lilac]
+            : model.screen == .card ? CardBubble.wash
             : model.screen == .versus || (model.screen == .playing && model.versusMode) ? VersusLook.wash : model.current.wash
     }
 }
@@ -143,7 +146,7 @@ private struct HomeView: View {
 
             if expanded {
                 if let chat = model.clubStore?.chatKey, model.earnsStamps {
-                    WinnerShelf(chat: chat, send: model.sharePrize).id(chat)
+                    WinnerShelf(chat: chat, friends: model.friendNames, send: model.playCard).id(chat)
                 }
             }
             if let invite {

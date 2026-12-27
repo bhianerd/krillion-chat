@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club, stamps, stickers, versus }
+    enum Screen { case home, playing, scores, club, stamps, stickers, versus, card }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -236,7 +236,30 @@ final class AppModel: NSObject, ObservableObject {
     static let debugFriendNames = ["", "Sam", "Kim"]
     #endif
 
-    var sharePrize: (Int) -> Void = { _ in }
+    /// The card in the bubble that was tapped, if any.
+    @Published var cardPlay: CardPlay?
+    /// Sends a card, or an update to one. The number is a card of yours this uses up.
+    var sendCard: (CardPlay, Int?) -> Void = { _, _ in }
+
+    func showCard(_ play: CardPlay) {
+        canResend = false
+        comingSoon = nil
+        game = nil
+        versus = nil
+        captured = nil
+        cardPlay = play
+        screen = .card
+    }
+
+    /// Plays a card from the collection on a friend.
+    func playCard(_ id: Int, on friend: String) {
+        sendCard(CardPlay(card: id, by: localID, name: displayName, to: friend), id)
+    }
+
+    /// Everyone else on this chat's leaderboard.
+    var friendNames: [String] {
+        (club?.club.standings ?? []).map(\.name).filter { $0 != displayName && $0 != GameState.unnamed }
+    }
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
     var sendScore: (Capture) -> Void = { _ in }
     var resend: (GameState) -> Void = { _ in }
