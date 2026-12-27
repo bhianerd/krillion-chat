@@ -1,0 +1,28 @@
+# Temporary: finds out why a card's first bubble has no picture. Removed once fixed.
+name: cardcheck
+on:
+  push:
+    branches: ["claude/project-thread-23qajs"]
+    paths: ["Tools/HowTo/**", ".github/workflows/cardcheck.yml"]
+permissions: { contents: read }
+concurrency: { group: "cardcheck", cancel-in-progress: true }
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { variant: [base, base2, delay, jpeg] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: python3 Tools/HowTo/variant.py ${{ matrix.variant }} && Tools/HowTo/film.sh
+        env: { HOWTO_TEST: testCards }
+      - if: always()
+        run: |
+          cd build/howto || exit 0
+          cat card.log || true
+          for f in 26-staged 27-sent 33-done-sent 99-fail; do
+            [ -f $f.png ] || continue
+            sips -s format jpeg -s formatOptions 50 -Z 700 $f.png --out $f.jpg >/dev/null
+            echo "==SCREEN $f.jpg"; base64 -i $f.jpg | tr -d '\n'; echo; echo "==END"
+          done
+          tail -c 1200 test.log

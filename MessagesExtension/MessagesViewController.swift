@@ -253,15 +253,18 @@ final class MessagesViewController: MSMessagesAppViewController {
         let selected = conversation.selectedMessage
         let continuing = selected?.url.flatMap(CardPlay.from)?.key == play.key
         let layout = MSMessageTemplateLayout()
-        layout.image = CardBubble.image(play)
+        let picture = CardBubble.image(play)
+        layout.image = picture
         layout.caption = play.headline
         layout.subcaption = Card.deck[play.card].task
         let message = MSMessage(session: (continuing ? selected?.session : nil) ?? MSSession())
         message.layout = layout
         message.url = play.url
         message.summaryText = play.headline
-        Debug.event("card_send", "card=\(play.card + 1) done=\(play.done) reply=\(play.reply.map { String($0 + 1) } ?? "-")")
+        Debug.event("card_send", "card=\(play.card + 1) done=\(play.done) reply=\(play.reply.map { String($0 + 1) } ?? "-") picture=\(picture.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none")")
+        testLog.notice("card picture=\(picture.map { "\($0.size) \($0.scale) cg=\($0.cgImage != nil)" } ?? "none", privacy: .public)")
         conversation.send(message) { [weak self] error in
+            testLog.notice("card send error=\(error.map { "\($0)" } ?? "none", privacy: .public)")
             guard error != nil else { return }
             DispatchQueue.main.async { self?.activeConversation?.insert(message, completionHandler: nil) }
         }
