@@ -36,7 +36,7 @@ Social, Inkstorm), tap it to see five cards, and keep two. A pack that's open bu
 same five when you come back. Each card is a favor or plan a friend owes you: pick the friend, the card
 goes to the chat, and they tap "I did it". The words live in `Tools/cards.json` (`Tools/make_deck.py`
 turns them into `CardDeck.swift`) and the pictures come from `Tools/card_scenes.py` and
-`Tools/render_cards.js`. Pack wrappers are built by `Tools/pack_art.py`. `scripts/playthrough.sh` walks the
+`Tools/render_cards.js`. Pack wrappers are built by `Tools/pack_wrappers.py`. `scripts/playthrough.sh` walks the
 packs on a simulator and saves each screen.
 
 ## How it works
