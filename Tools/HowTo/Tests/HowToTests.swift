@@ -114,8 +114,8 @@ final class HowToTests: XCTestCase {
     func testRepeat() {
         testCards()
         continueAfterFailure = true
-        for i in 1...12 {
-            friend = ["Mia", "Bea", "Cal"][i % 3]
+        for i in 1...18 {
+            friend = ["Bea", "Mia", "Mia"][i % 3]
             messages.terminate(); sleep(2); messages.launch()
             let add = messages.buttons["add"].firstMatch
             if !add.waitForExistence(timeout: 15) { messages.cells.element(boundBy: 0).tap() }

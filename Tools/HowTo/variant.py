@@ -10,3 +10,14 @@ s = s.replace(b, """        model.showCard(play)
         DispatchQueue.main.asyncAfter(deadline: .now() + (play.to == "Cal" ? 1.5 : 0)) { [weak self] in self?.requestPresentationStyle(.compact) }""")
 s = s.replace('testLog.notice("card picture=', 'testLog.notice("card picture to=\\(play.to, privacy: .public) ')
 open(p, "w").write(s)
+
+# The simulator's chat gets a new key after a restart, so log it and pin it to keep the cards.
+p = "MessagesExtension/Club.swift"
+s = open(p).read()
+a = "static func key(local: UUID, remote: [UUID]) -> String {"
+assert s.count(a) == 1
+s = s.replace(a, a + """
+        testLog.notice("card send ids local=\\(local.uuidString.prefix(8), privacy: .public) remote=\\(remote.map { String($0.uuidString.prefix(8)) }.joined(separator: "+"), privacy: .public)")
+        if true { return "pinned" }""")
+s = s.replace("        ([local] + remote).map", "        return ([local] + remote).map")
+open(p, "w").write(s)
