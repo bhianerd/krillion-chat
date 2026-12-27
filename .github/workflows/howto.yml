@@ -1,0 +1,25 @@
+# Films the footage for the how-to video (Tools/HowTo) and prints it into the log, where a
+# reviewer without artifact access can still get it. Runs only when the filming script changes.
+name: howto
+on:
+  push:
+    branches: ["claude/project-thread-1g1n34"]
+    paths: ["Tools/HowTo/**", ".github/workflows/howto.yml"]
+permissions: { contents: read }
+concurrency: { group: "howto-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: Tools/HowTo/film.sh
+      - if: always()
+        run: |
+          cd build/howto || exit 0
+          emit() { echo "==FILE $1"; base64 -b 4000 -i "$1"; echo "==END"; }
+          for f in *.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out "${f%.png}.jpg" >/dev/null && emit "${f%.png}.jpg"; done
+          for f in taps.jsonl start.txt fail-tree.txt; do [ -f "$f" ] && emit "$f"; done
+          tail -c 3000 test.log
+          [ -f run.mov ] && ffmpeg -v error -y -i run.mov -vf "fps=30,scale=804:-2" -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p run.mp4 && ls -l run.mp4 && emit run.mp4
