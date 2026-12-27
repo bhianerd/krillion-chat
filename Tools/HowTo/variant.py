@@ -20,4 +20,5 @@ s = s.replace(a, a + """
         testLog.notice("card send ids local=\\(local.uuidString.prefix(8), privacy: .public) remote=\\(remote.map { String($0.uuidString.prefix(8)) }.joined(separator: "+"), privacy: .public)")
         if true { return "pinned" }""")
 s = s.replace("        ([local] + remote).map", "        return ([local] + remote).map")
+s = "import os\n" + s
 open(p, "w").write(s)
