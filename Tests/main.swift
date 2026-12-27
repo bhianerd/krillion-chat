@@ -945,9 +945,9 @@ do {
     let book = WeeklyPrizes(chat:"duel",defaults:isolated)
     precondition(book.pull("1") == nil)
     book.grant(["1","1","2"])
-    let id = book.pull("1")!
+    let ids = book.pull("1")!
     book.grant(["1"])
-    precondition(book.receipts == ["1":id,"2":-1] && book.pull("1") == nil)
+    precondition(ids.count == 2 && ids[0] != ids[1] && book.receipts == ["1":ids[0],"1#2":ids[1],"2":-1] && book.pull("1") == nil)
     precondition(WeeklyPrizes(chat:"other",defaults:isolated).receipts.isEmpty)
 }
 
@@ -960,7 +960,7 @@ do {
     book.mark(-1)
     book.mark(150)
     precondition(book.played.isEmpty)
-    let slot = book.pull("week")!
+    let slot = book.pull("week")![0]
     book.mark(slot)
     book.mark(slot)
     precondition(book.played[String(slot)] == 1 && book.receipts["week"] == slot)
@@ -999,10 +999,10 @@ do {
     precondition(book.played.isEmpty && book.offers.isEmpty && book.justResealed)
     precondition(!book.grantFreebie(), "nobody gets a second free pack out of it")
     let kept = book.pull("2026-W51", pack: 3)!
-    precondition(Card.deck[kept].pack == 3 && !book.justResealed)
+    precondition(kept.allSatisfy { Card.deck[$0].pack == 3 } && !book.justResealed)
     book.grant(["2026-W50", "2026-W53"])
     let after = WeeklyPrizes(chat:"chat", defaults:store).receipts
-    precondition(after == ["2026-W50": -1, "2026-W51": kept, "2026-W52": -1, "2026-W53": -1, "free": -1], "a pack opened after the reset stays open")
+    precondition(after == ["2026-W50": -1, "2026-W51": kept[0], "2026-W51#2": kept[1], "2026-W52": -1, "2026-W53": -1, "free": -1], "a pack opened after the reset stays open")
     precondition(!WeeklyPrizes(chat:"new", defaults:store).justResealed)
     check(true, "opened packs are sealed again once, and no pack is lost")
 }
@@ -1037,7 +1037,7 @@ do {
     check(true, "a reply card can be used once per copy")
 }
 
-// Opening a pack offers four different cards from that pack, saved until one is kept.
+// Opening a pack shows five different cards from that pack, saved until two are kept.
 do {
     let suite = UUID().uuidString
     let store = UserDefaults(suiteName:suite)!
@@ -1048,17 +1048,32 @@ do {
     for pack in 0..<4 {
         let other = WeeklyPrizes(chat:"pick\(pack)",defaults:store)
         other.grant(["9"])
-        let four = other.offer("9",pack:pack)!
-        precondition(four.count == 4 && Set(four).count == 4)
-        precondition(four.allSatisfy { WeeklyPrizes.pools[pack].contains($0) })
+        let five = other.offer("9",pack:pack)!
+        precondition(five.count == 5 && Set(five).count == 5)
+        precondition(five.allSatisfy { WeeklyPrizes.pools[pack].contains($0) })
     }
-    let four = book.offer("1",pack:2)!
-    precondition(book.offer("1",pack:0) == four && book.offers["1"] == four, "leaving and coming back shows the same four")
-    precondition(!book.choose("1",-5) && !book.choose("2",four[0]))
-    precondition(book.choose("1",four[2]) && book.receipts["1"] == four[2])
-    precondition(book.offers["1"] == nil && book.offer("1",pack:2) == nil && !book.choose("1",four[1]))
-    precondition(book.receipts["2"] == -1)
-    check(true, "a pack offers four different cards and keeps one")
+    let five = book.offer("1",pack:2)!
+    precondition(book.offer("1",pack:0) == five && book.offers["1"] == five, "leaving and coming back shows the same five")
+    let other = Card.deck.indices.first { !five.contains($0) }!
+    precondition(!book.choose("1",[five[0]]) && !book.choose("1",[five[0],five[0]]) && !book.choose("1",Array(five.prefix(3))), "exactly two different cards")
+    precondition(!book.choose("1",[five[0],other]) && !book.choose("2",[five[0],five[1]]) && book.receipts["1"] == -1)
+    precondition(book.choose("1",[five[2],five[4]]) && book.receipts["1"] == five[2] && book.receipts["1#2"] == five[4])
+    precondition(book.offers["1"] == nil && book.offer("1",pack:2) == nil && !book.choose("1",[five[1],five[3]]))
+    precondition(book.receipts["2"] == -1 && book.receipts.count == 3)
+    book.grant(["1","2"])
+    precondition(book.receipts["1"] == five[2], "a kept pack isn't granted again")
+    check(true, "a pack shows five different cards and keeps two")
+
+    // Build 40 showed four and kept one. A pack left open there keeps its four and gains a fifth.
+    let four = Array(WeeklyPrizes.pools[3].prefix(4))
+    let slot = "weekly.prizes.2." + "b40"
+    store.set(["open": -1, "old": 7], forKey: slot)
+    store.set(["open": four], forKey: slot + ".offers")
+    let b40 = WeeklyPrizes(chat:"b40",defaults:store)
+    let topped = b40.offer("open",pack:0)!
+    precondition(Array(topped.prefix(4)) == four && topped.count == 5 && Card.deck[topped[4]].pack == 3)
+    precondition(b40.receipts["old"] == 7 && b40.receipts["old#2"] == nil)
+    check(true, "packs from build 40 carry over")
 }
 
 // One free pack per phone, in the first chat that shows the shelf, and never a week's key.
@@ -1072,7 +1087,7 @@ do {
     precondition(first.receipts == [WeeklyPrizes.freebieWeek:-1] && second.receipts.isEmpty)
     first.grant(["2026-W52"])
     let card = first.pull(WeeklyPrizes.freebieWeek, pack:1)!
-    precondition(first.receipts[WeeklyPrizes.freebieWeek] == card && first.receipts["2026-W52"] == -1)
+    precondition(first.receipts[WeeklyPrizes.freebieWeek] == card[0] && first.receipts["2026-W52"] == -1)
     check(true, "one free pack per phone")
 }
 exit(failed == 0 ? 0 : 1)

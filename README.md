@@ -32,8 +32,8 @@ Friends without the app (or on a Mac) get a link that opens the game in their br
 
 Win the weekly crown in a chat to earn a card pack, and every phone gets one free pack in the first
 chat it opens. Choose a remote pack (Daydream Dispatch, Pixel Pals) or an in-person pack (Sketchbook
-Social, Inkstorm), tap it to see four cards, and keep one. A pack that's open but not kept shows the
-same four when you come back. Each card is a favor or plan a friend owes you: pick the friend, the card
+Social, Inkstorm), tap it to see five cards, and keep two. A pack that's open but not kept shows the
+same five when you come back. Each card is a favor or plan a friend owes you: pick the friend, the card
 goes to the chat, and they tap "I did it". The words live in `Tools/cards.json` (`Tools/make_deck.py`
 turns them into `CardDeck.swift`) and the pictures come from `Tools/card_scenes.py` and
 `Tools/render_cards.js`. Pack wrappers are built by `Tools/pack_art.py`. `scripts/playthrough.sh` walks the

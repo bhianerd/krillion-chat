@@ -106,16 +106,16 @@ final class PlaythroughScene: UIResponder, UIWindowSceneDelegate {
         check(!WeeklyPrizes(chat: "chat.second").grantFreebie(), "a second chat doesn't get another free pack")
         await shot("02-pack-choose", height: 1100, shelf(WinnerShelf(chat: chat) { _, _ in }))
 
-        // Opening shows four different cards from that pack; leaving brings back the same four.
-        let four = book.offer(WeeklyPrizes.freebieWeek, pack: 1) ?? []
-        check(four.count == 4 && Set(four).count == 4, "a pack offers four different cards")
-        check(four.allSatisfy { WeeklyPrizes.pools[1].contains($0) }, "all four come from the opened pack")
+        // Opening shows five different cards from that pack; leaving brings back the same five.
+        let five = book.offer(WeeklyPrizes.freebieWeek, pack: 1) ?? []
+        check(five.count == 5 && Set(five).count == 5, "a pack offers five different cards")
+        check(five.allSatisfy { WeeklyPrizes.pools[1].contains($0) }, "all five come from the opened pack")
         await shot("03-pack-pick", height: 1300, shelf(WinnerShelf(chat: chat) { _, _ in }))
-        check(book.offer(WeeklyPrizes.freebieWeek, pack: 3) == four, "coming back shows the same four, even for another pack")
-        check(book.choose(WeeklyPrizes.freebieWeek, four[1]) && book.receipts[WeeklyPrizes.freebieWeek] == four[1], "keeping a card saves it")
+        check(book.offer(WeeklyPrizes.freebieWeek, pack: 3) == five, "coming back shows the same five, even for another pack")
+        check(book.choose(WeeklyPrizes.freebieWeek, [five[1], five[2]]) && book.receipts[WeeklyPrizes.freebieWeek] == five[1], "keeping two cards saves them")
         check(book.offers.isEmpty && book.offer(WeeklyPrizes.freebieWeek, pack: 1) == nil, "a kept pack can't be opened again")
 
-        await shot("04-collection-mine", height: 1700, shelf(WinnerShelf(chat: chat, friends: ["Sam", "Kim"], expanded: true, selected: four[1]) { _, _ in }))
+        await shot("04-collection-mine", height: 1700, shelf(WinnerShelf(chat: chat, friends: ["Sam", "Kim"], expanded: true, selected: five[1]) { _, _ in }))
         await shot("05-collection-all", height: 2600, shelf(WinnerShelf(chat: chat, expanded: true, showAll: true) { _, _ in }))
         await shot("06-home-after", height: 2300, RootView(model: model))
         model.presentationStyle = .compact

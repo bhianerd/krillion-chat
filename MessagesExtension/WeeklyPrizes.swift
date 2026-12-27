@@ -41,17 +41,22 @@ struct WeeklyPrizes {
         return owned.filter { Card.deck[$0.key].reply && played[String($0.key), default: 0] < $0.value }.keys.sorted()
     }
 
-    static let choices = 4
+    /// Opening a pack shows five cards, and you keep two.
+    static let choices = 5
+    static let keeps = 2
     private var offersKey: String { key + ".offers" }
     /// Cards shown in a pack that is open but not yet kept. Saved, so leaving can't reroll them.
     var offers: [String:[Int]] { defaults.dictionary(forKey: offersKey) as? [String:[Int]] ?? [:] }
 
-    /// Open a pack: four different cards, each rolled with the usual rarity odds.
+    /// Open a pack: five different cards, each rolled with the usual rarity odds. A pack left open in
+    /// an older version keeps the cards it already showed and gets the missing ones.
     func offer(_ week: String, pack: Int) -> [Int]? {
         guard !chat.isEmpty, receipts[week] == -1 else { return nil }
-        if let saved = offers[week], saved.count == Self.choices { return saved }
+        let shown = offers[week] ?? []
+        if shown.count == Self.choices { return shown }
+        let pack = shown.first.map { Card.deck[$0].pack } ?? pack
         guard Self.pools.indices.contains(pack) else { return nil }
-        var picks: [Int] = []
+        var picks = shown
         var attempts = 0
         while picks.count < Self.choices && attempts < 400 {
             attempts += 1
@@ -68,12 +73,15 @@ struct WeeklyPrizes {
         return picks
     }
 
-    /// Keep one of the offered cards. The other three are gone.
+    /// Keep two of the offered cards. The rest are gone. The second is saved under the pack's own key
+    /// with "#2" on the end, so packs kept in older versions still read the same.
     @discardableResult
-    func choose(_ week: String, _ id: Int) -> Bool {
+    func choose(_ week: String, _ ids: [Int]) -> Bool {
         var saved = receipts
-        guard saved[week] == -1, let picks = offers[week], picks.contains(id) else { return false }
-        saved[week] = id
+        guard saved[week] == -1, let picks = offers[week], ids.count == Self.keeps, Set(ids).count == ids.count,
+              ids.allSatisfy({ picks.contains($0) }) else { return false }
+        saved[week] = ids[0]
+        saved[week + "#2"] = ids[1]
         defaults.set(saved, forKey:key)
         var pending = offers
         pending[week] = nil
@@ -81,10 +89,10 @@ struct WeeklyPrizes {
         return true
     }
 
-    /// Open a pack and keep its first card. Used by tests.
-    func pull(_ week: String, pack:Int = 0) -> Int? {
-        guard let picks = offer(week, pack:pack), choose(week, picks[0]) else { return nil }
-        return picks[0]
+    /// Open a pack and keep its first two cards. Used by tests.
+    func pull(_ week: String, pack:Int = 0) -> [Int]? {
+        guard let picks = offer(week, pack:pack), choose(week, Array(picks.prefix(Self.keeps))) else { return nil }
+        return Array(picks.prefix(Self.keeps))
     }
 
     /// One free pack per phone, banked in the first chat whose card shelf opens, so everyone can
@@ -109,11 +117,12 @@ private struct VictoryPack: View {
     let saved: [Int]?
     let name: (Int) -> String
     let open: () -> [Int]?
-    let keep: (Int) -> Bool
+    let keep: ([Int]) -> Bool
     let finish: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offer: [Int]?
     @State private var focus = 0
+    @State private var picked: [Int] = []
     @State private var torn = false
     @State private var revealed = false
     @State private var arrived = false
@@ -156,7 +165,7 @@ private struct VictoryPack: View {
                     .rotationEffect(.degrees(arrived || reduce ? 0 : -9))
                 }.buttonStyle(.plain).disabled(offer != nil)
                 .accessibilityLabel("Open \(WeeklyPrizes.packs[pack])")
-                Text(offer == nil ? "Tap to open · Pick 1 of 4" + (count > 1 ? " · \(count) ready" : "") : "Opening…")
+                Text(offer == nil ? "Tap to open · Pick 2 of 5" + (count > 1 ? " · \(count) ready" : "") : "Opening…")
                     .font(.subheadline.bold())
             }
         }
@@ -167,6 +176,7 @@ private struct VictoryPack: View {
         }
         .sensoryFeedback(.impact(weight:.light),trigger:torn)
         .sensoryFeedback(.selection,trigger:focus)
+        .sensoryFeedback(.impact(weight:.light),trigger:picked)
         .sensoryFeedback(.success,trigger:kept)
         .task(id:offer) {
             guard offer != nil, !revealed else { return }
@@ -179,11 +189,11 @@ private struct VictoryPack: View {
         }
     }
 
-    // Four cards fan in face up. Tap one to look closer, then keep it.
+    // Five cards fan in face up. Tap one to look closer, pick two, then keep them.
     private func choices(_ ids: [Int]) -> some View {
         let chosen = ids[min(focus,ids.count-1)]
         return VStack(spacing:12) {
-            Text("Pick one to keep").font(.subheadline.bold())
+            Text(picked.isEmpty ? "Pick two to keep" : picked.count == 1 ? "Pick one more" : "Keep these two?").font(.subheadline.bold())
             Image(uiImage:cardImage(chosen)).resizable().scaledToFit().frame(maxWidth:250)
                 .shadow(color:Palette.butter.opacity(Card.deck[chosen].tier == 2 ? 0.9 : 0.35),radius:10)
                 .id(chosen).transition(.scale(scale:0.9).combined(with:.opacity))
@@ -195,21 +205,38 @@ private struct VictoryPack: View {
                             Image(uiImage:cardImage(id)).resizable().scaledToFit()
                                 .overlay(RoundedRectangle(cornerRadius:6).stroke(focus == index ? Palette.ink : .clear,lineWidth:3))
                                 .scaleEffect(focus == index ? 1.06 : 1)
+                                .overlay(alignment:.topTrailing) {
+                                    if picked.contains(id) {
+                                        Image(systemName:"checkmark.circle.fill").font(.title3)
+                                            .foregroundStyle(Palette.ink,Palette.mint).offset(x:5,y:-7)
+                                    }
+                                }
                             Text(tierName(id)).font(.caption2.bold()).foregroundStyle(focus == index ? Palette.ink : Palette.softInk)
                         }
                     }.buttonStyle(.plain)
                     .rotation3DEffect(.degrees(revealed || reduce ? 0 : 90),axis:(x:0,y:1,z:0))
                     .animation(reduce ? nil : .spring(duration:0.45,bounce:0.2).delay(Double(index)*0.08),value:revealed)
-                    .accessibilityLabel("\(tierName(id)): \(name(id))")
+                    .accessibilityLabel("\(tierName(id)): \(name(id))" + (picked.contains(id) ? ", picked" : ""))
                     .accessibilityAddTraits(focus == index ? .isSelected : [])
                 }
             }
-            Button {
-                guard !kept, keep(chosen) else { return }
-                kept = true
-                finish(chosen)
-            } label: { Text("Keep \(name(chosen))").lineLimit(1).minimumScaleFactor(0.7) }
-                .buttonStyle(PillStyle(fill:Palette.butter))
+            HStack(spacing:8) {
+                if picked.contains(chosen) {
+                    Button { picked.removeAll { $0 == chosen } } label: { Text("Put back").lineLimit(1) }
+                        .buttonStyle(PillStyle(fill:.white.opacity(0.85)))
+                } else if picked.count < WeeklyPrizes.keeps {
+                    Button { picked.append(chosen) } label: { Text("Pick \(name(chosen))").lineLimit(1).minimumScaleFactor(0.7) }
+                        .buttonStyle(PillStyle(fill:Palette.butter))
+                }
+                if picked.count == WeeklyPrizes.keeps {
+                    Button {
+                        guard !kept, keep(picked) else { return }
+                        kept = true
+                        finish(picked[0])
+                    } label: { Text("Keep both").lineLimit(1) }
+                        .buttonStyle(PillStyle(fill:Palette.mint))
+                }
+            }
             Text("The other three go back in the pack.").font(.caption).foregroundStyle(Palette.softInk)
         }
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0 (build 41)
+- Packs are more generous: opening one now shows five cards and you keep two. A pack you left open in build 40 keeps the cards it showed and gets one more.
+- The four pack wrappers are redrawn in the club's own style, with the same characters, colors and lettering as the cards.
+
 ## 1.20.0 (build 40)
 - 150 all-new cards. Each one is an everyday favor or plan a friend owes you, with its own picture of the club's characters. None of them ask you to do anything about the games.
 - Playing a card names the friend: pick who owes you, and the chat gets a card that says so. They tap "I did it" when it's done, and the same bubble updates.
