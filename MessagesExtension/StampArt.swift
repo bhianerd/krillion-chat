@@ -63,6 +63,10 @@ extension Stamp.Edition {
         case .starter: return Color(red: 1.0, green: 0.76, blue: 0.20)
         case .genZ: return Color(red: 0.70, green: 0.92, blue: 0.25)
         case .millennial: return Color(red: 1.0, green: 0.50, blue: 0.72)
+        case .genAlpha: return Color(red: 0.56, green: 0.86, blue: 1.0)
+        case .genX: return Color(red: 1.0, green: 0.60, blue: 0.24)
+        case .boomer: return Color(red: 0.98, green: 0.84, blue: 0.30)
+        case .oldInternet: return Color(red: 0.49, green: 0.90, blue: 0.60)
         }
     }
     var tagColor: Color {
@@ -70,6 +74,10 @@ extension Stamp.Edition {
         case .starter: return Color(red: 0.72, green: 0.46, blue: 0.02)
         case .genZ: return Color(red: 0.50, green: 0.30, blue: 0.85)
         case .millennial: return Color(red: 0.03, green: 0.54, blue: 0.56)
+        case .genAlpha: return Color(red: 0.16, green: 0.42, blue: 0.80)
+        case .genX: return Color(red: 0.78, green: 0.30, blue: 0.10)
+        case .boomer: return Color(red: 0.60, green: 0.42, blue: 0.05)
+        case .oldInternet: return Color(red: 0.10, green: 0.52, blue: 0.26)
         }
     }
 }
@@ -288,16 +296,24 @@ struct StickersPanel<Grid: View>: View {
                 Text("Tap, or hold and drop on a bubble").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
-            HStack(spacing: 6) {
-                ForEach(Stamp.Edition.allCases) { e in
-                    Button { edition = e } label: {
-                        Text(e.title).font(rounded(13, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                            .padding(.vertical, 8).padding(.horizontal, 6).frame(maxWidth: .infinity)
-                            .background(Capsule().fill(e.border.opacity(e == edition ? 0.75 : 0.18)))
-                            .overlay(Capsule().stroke(Palette.ink.opacity(e == edition ? 0.7 : 0), lineWidth: 1.5))
+            // Seven editions don't fit across the drawer, so the tabs scroll.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(Stamp.Edition.allCases) { e in
+                            Button { edition = e } label: {
+                                Text(e.shortTitle).font(rounded(13, .heavy)).lineLimit(1)
+                                    .padding(.vertical, 8).padding(.horizontal, 12)
+                                    .background(Capsule().fill(e.border.opacity(e == edition ? 0.75 : 0.18)))
+                                    .overlay(Capsule().stroke(Palette.ink.opacity(e == edition ? 0.7 : 0), lineWidth: 1.5))
+                            }
+                            .id(e)
+                            .accessibilityAddTraits(e == edition ? .isSelected : [])
+                        }
                     }
-                    .accessibilityAddTraits(e == edition ? .isSelected : [])
+                    .padding(.horizontal, 2)
                 }
+                .onAppear { proxy.scrollTo(edition, anchor: .center) }
             }
             if mine.isEmpty {
                 Spacer(minLength: 0)

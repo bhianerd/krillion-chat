@@ -26,6 +26,7 @@ extension Stamp {
         case .pumpkin: return "pumpkin spice\neverything"
         case .ermahgerd: return "ermahgerd"
         case .keepCalm: return ""   // it's on the poster
+        default: return title   // 1.6 stickers are drawn in scripts/stickers-1.6.html
         }
     }
 }
@@ -400,6 +401,8 @@ struct StickerView: View {
                 }
                 .frame(width: 200, height: 160)
                 .scaleEffect(1.2, anchor: .top)
+            default:
+                EmptyView()   // 1.6 stickers are drawn in scripts/stickers-1.6.html
             }
         }
     }

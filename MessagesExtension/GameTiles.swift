@@ -102,6 +102,23 @@ struct LockedTile: View {
     }
 }
 
+/// The locked games side by side: up to three in a row, four as two rows.
+struct LockedTiles: View {
+    let games: [Game]
+    let daysPlayed: Int
+
+    var body: some View {
+        let perRow = games.count > 3 ? 2 : 3
+        VStack(spacing: 10) {
+            ForEach(Array(stride(from: 0, to: games.count, by: perRow)), id: \.self) { start in
+                HStack(spacing: 10) {
+                    ForEach(games[start..<min(start + perRow, games.count)]) { LockedTile(game: $0, days: $0.unlockDays - daysPlayed) }
+                }
+            }
+        }
+    }
+}
+
 /// The moment a new game opens: its mascot lands on a stamp.
 struct GameUnlock: View {
     let game: Game

@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A3886FBB9B017C54BDA0665C /* PopQuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3559C691C4786EDDC6B424ED /* PopQuizView.swift */; };
-		C9EE55EE3B38294640F0B5CD /* PopQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA355132C52257AED0DFB9E /* PopQuiz.swift */; };
 		01BBA24479FA77B9592AD88F /* cortisol.png in Resources */ = {isa = PBXBuildFile; fileRef = 2460DA2FD83FC45E3BDEB13E /* cortisol.png */; };
 		020AE0C2E39EB14A76EF5F93 /* pumpkin.png in Resources */ = {isa = PBXBuildFile; fileRef = 2AB2A1601EEB04AF59367713 /* pumpkin.png */; };
 		0861D208F4568521941469CF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF75F27B7C2BFFFA7E4FE327 /* AppModel.swift */; };
@@ -43,7 +41,9 @@
 		DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B619D893E641EFD6AD221F31 /* ScoreCard.swift */; };
 		DDFF9164C8841F7BF0AFA5A8 /* yolo.png in Resources */ = {isa = PBXBuildFile; fileRef = ABD1A75930249E823F73D699 /* yolo.png */; };
 		E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98042123FC8F4767EC2FE65F /* GameTiles.swift */; };
+		E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB264F02AD3DE67DA54359F /* PopQuizView.swift */; };
 		E212198F9CF61F9569067303 /* glazing.png in Resources */ = {isa = PBXBuildFile; fileRef = B698E2720B431FD393F3C3AE /* glazing.png */; };
+		E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */; };
 		EC2F0E84ED3518A7FDA49F67 /* cantEven.png in Resources */ = {isa = PBXBuildFile; fileRef = C5E9659C20E10485B64E714F /* cantEven.png */; };
 		F66D12A99381E0D2EDC33655 /* Club.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB129ECDB892D5004D83506 /* Club.swift */; };
 		FF11499AA1B6B227675EF134 /* KrillionChatMessages.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -74,18 +74,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		3559C691C4786EDDC6B424ED /* PopQuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizView.swift; sourceTree = "<group>"; };
-		EAA355132C52257AED0DFB9E /* PopQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuiz.swift; sourceTree = "<group>"; };
 		0974419CBB80EF29B3A2A0AD /* GameLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLink.swift; sourceTree = "<group>"; };
 		1CB129ECDB892D5004D83506 /* Club.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Club.swift; sourceTree = "<group>"; };
 		1F8E5CF2167D0F6801682B42 /* rawr.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = rawr.png; sourceTree = "<group>"; };
 		2157FADC71651BF83E949109 /* AllTimeBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllTimeBoard.swift; sourceTree = "<group>"; };
 		2460DA2FD83FC45E3BDEB13E /* cortisol.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cortisol.png; sourceTree = "<group>"; };
 		292F175579502A01F843DFDA /* squadGoals.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = squadGoals.png; sourceTree = "<group>"; };
+		29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuiz.swift; sourceTree = "<group>"; };
 		2AB2A1601EEB04AF59367713 /* pumpkin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = pumpkin.png; sourceTree = "<group>"; };
 		2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageReady.swift; sourceTree = "<group>"; };
 		3D5C11E0CFE1CA2DCED05A32 /* avocado.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = avocado.png; sourceTree = "<group>"; };
 		3E7A182AA3AAC18BE4A93458 /* crashedOut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = crashedOut.png; sourceTree = "<group>"; };
+		3FB264F02AD3DE67DA54359F /* PopQuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopQuizView.swift; sourceTree = "<group>"; };
 		5DCEF0B0F903640CB9091234 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5E8BFEC771913825A88BFE5F /* keepCalm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = keepCalm.png; sourceTree = "<group>"; };
 		5FDAB5AB7870B13CD2A243F5 /* KrillionChatMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KrillionChatMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -189,12 +189,12 @@
 				7B2DCE8E6161C6E5EC2517B8 /* Info.plist */,
 				91908EB7FDDAA1CF776E83BD /* MessagesViewController.swift */,
 				2ECFCE85FEAFA5CEBBF54CA8 /* PageReady.swift */,
+				29F50AF8EB79E670B9ADEF4D /* PopQuiz.swift */,
+				3FB264F02AD3DE67DA54359F /* PopQuizView.swift */,
 				D5FD5F578F42C3AF2BC8B5C0 /* RootView.swift */,
 				B619D893E641EFD6AD221F31 /* ScoreCard.swift */,
 				88104FAC236D85035F39ED20 /* StampArt.swift */,
 				C841EDEFFC554068FF9B8DBD /* Stamps.swift */,
-				3559C691C4786EDDC6B424ED /* PopQuizView.swift */,
-				EAA355132C52257AED0DFB9E /* PopQuiz.swift */,
 				F0338CD4B5E53BC8222F1B18 /* StickerDrawer.swift */,
 				A3C2B6360DE94D6FD60FC05B /* Stickers */,
 			);
@@ -334,12 +334,12 @@
 				E010F58736E6AEC4E3D8E9AF /* GameTiles.swift in Sources */,
 				C2DCED84C0F65AB3D51F36C2 /* MessagesViewController.swift in Sources */,
 				D54022981B281FF148ED95A4 /* PageReady.swift in Sources */,
+				E893CE589500F9EB7BC1FD4E /* PopQuiz.swift in Sources */,
+				E1C39032BAAD393A1B089E7E /* PopQuizView.swift in Sources */,
 				744C08DFDAA7793C579EC8A0 /* RootView.swift in Sources */,
 				DDBBE868894C2FF4AE7FE8E0 /* ScoreCard.swift in Sources */,
 				43138A88883159FA791EC371 /* StampArt.swift in Sources */,
 				6A25F830262126F36C474D18 /* Stamps.swift in Sources */,
-				A3886FBB9B017C54BDA0665C /* PopQuizView.swift in Sources */,
-				C9EE55EE3B38294640F0B5CD /* PopQuiz.swift in Sources */,
 				C1E29415ACFC137E96EE073E /* StickerDrawer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -406,7 +406,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -426,7 +426,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -519,7 +519,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = KDH8H294B2;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -533,7 +533,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
