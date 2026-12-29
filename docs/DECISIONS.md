@@ -141,3 +141,18 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - The memes are the stamps: `Stamp` names are the sticker file names, and each sticker has its edition's border and tag drawn in. Version 1.2's stamps with the same rule carry over; the rest are dropped.
 - Cortisol spike leaves out Kabloom, where every score is within 5 points. YOLO and Crashed out use 3 wrong Krillion tries. No cap is MapTap 1,000 or every Kabloom question; Krillion has no top score.
 - Krillion removes `krillion:game:v1` when a dive ends, before Share. Finished answers are in `krillion:stats:v1` under `history[date].results`, so read both. Kabloom guesses aren't captured.
+
+## Build 10 (1.4.0): guessing games
+- Share formats and saved guesses come from each site's own code. Contexto shares a date (month first in English), not a puzzle number, so its home is /en/. Framed copies to the clipboard only.
+- Fewer guesses ranks first. A Framed miss is 7 and a Contexto give-up is 1,000 plus the guesses, so they rank last; nobody wins if everyone misses. Contexto hints aren't counted.
+- Games unlock by different days played (`Game.unlockDays`), kept with the stamps. Days count from 1.2.0, when plays were first dated. A locked game still opens from a friend's bubble.
+- Versions before 1.4 can't open bubbles for the new games.
+
+## Build 11 (1.5.0): Pop Quiz, our own game
+- Native SwiftUI, no website: `PopQuiz.swift` makes the quiz, `PopQuizView.swift` plays it. `Game.isNative` skips the web view.
+- One subject a day (Mon math, Tue words, Wed science, Thu geography, Fri logic, Sat grammar, Sun mixed). Five classes (Kindergarten, Elementary, Middle School, High School, College) of 3 problems, then 1 PhD bonus.
+- Same quiz for everyone with no server: a seeded generator (FNV-1a seed + SplitMix64) built from the day key. A friend's bubble sets the day, so time zones can't split the chat.
+- Math, logic and most science/geography are generated from small tables; words and grammar mix tables with a short hand-written bank. The tests check 400 days of quizzes.
+- Points: 100–500 per class level (PhD 1,500), plus up to 50% for speed. Extra credit doubles a class with 3/3 and zeroes it on any miss (detention). One hall pass skips a problem and isn't a miss.
+- The bubble carries report-card letters as marks ("ABCFA★"), class points as rounds, and every answer as guesses ("7~1|Pluto~0"), revealed once everyone has played. Two people with the same wrong answer get a "great minds" line.
+- No cap = straight A's plus the PhD bonus.

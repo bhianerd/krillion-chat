@@ -88,6 +88,51 @@ struct IconGen {
                   width: 804, height: 800, to: "\(previewDir)/../screens/v9-stamp-unlock.png", renderScale: 2)
             write(StickerSheet(stickers: [.avocado] + Stamp.Edition.millennial.stamps), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-millennial.png", renderScale: 2)
             write(StickerSheet(stickers: [.whimsy] + Stamp.Edition.genZ.stamps), width: 2224, height: 928, to: "\(previewDir)/../screens/v9-stickers.png", renderScale: 2)
+            func home(_ open: [Game], _ days: Int) -> some View {
+                VStack(spacing: 12) {
+                    HStack(spacing: 8) {
+                        Text("Daily Doodle Club").font(.system(size: 28, weight: .heavy, design: .rounded))
+                        Sparkle().fill(Palette.butter).frame(width: 14, height: 14)
+                        Spacer()
+                    }
+                    ForEach(open) { GameCard(game: $0, expanded: true, highlighted: false, played: nil, score: nil) {} }
+                    HStack(spacing: 10) { ForEach(Game.allCases.filter { !open.contains($0) }) { LockedTile(game: $0, days: $0.unlockDays - days) } }
+                    Spacer(minLength: 0)
+                }
+                .padding(18).frame(width: 402, height: 800).foregroundStyle(Palette.ink)
+                .background(LinearGradient(colors: [Palette.cream, Palette.lilac], startPoint: .top, endPoint: .bottom))
+            }
+            write(HStack(spacing: 16) {
+                home([.krillion, .maptap, .kabloom], 3)
+                home([.krillion, .maptap, .kabloom, .globle], 7).overlay(Color.white.opacity(0.65)).overlay(GameUnlock(game: .globle, size: 140))
+                home(Game.allCases.dropLast(), 14)
+            }.padding(16).background(.white), width: 2540, height: 1664, to: "\(previewDir)/../screens/v10-home.png", renderScale: 2)
+            let gAbs = GameState.Player(id: "a", name: "Abs", score: 4, marks: "🟨🟧🟥🟩", guesses: "Brazil|Portugal|Spain|Morocco")
+            let gSam = GameState.Player(id: "b", name: "Sam", score: 6, marks: "⬜🟨🟨🟧🟥🟩", guesses: "Fiji|Japan|India|Egypt|Algeria|Morocco")
+            let fAbs = GameState.Player(id: "a", name: "Abs", score: 7, marks: "🟥🟥🟥🟥🟥🟥", guesses: "Alien|—|Jaws|Heat|Up|Big")
+            let fSam = GameState.Player(id: "b", name: "Sam", score: 3, marks: "🟥🟥🟩⬛⬛⬛", guesses: "Jaws|Titanic|The Truman Show")
+            let cAbs = GameState.Player(id: "a", name: "Abs", score: 45, rounds: [5, 8, 32], marks: "🟩🟨🟥", guesses: "river~0|lake~3|stream~11|water~40|boat~310|rain~902")
+            let cSam = GameState.Player(id: "b", name: "Sam", score: 1060, rounds: [2, 10, 48], marks: "🟩🟨🟥", guesses: "ocean~22|fish~130|tree~700|house~2100")
+            write(HStack(alignment: .top, spacing: 16) {
+                ForEach([GameState(game: .globle, day: "2026-12-10", players: [gAbs, gSam]), GameState(game: .framed, day: "#1735", players: [fAbs, fSam]), GameState(game: .contexto, day: "2026-12-10", players: [cAbs, cSam])], id: \.game) { g in
+                    VStack(spacing: 10) {
+                        HStack(spacing: 12) {
+                            Mascot(game: g.game, size: 70)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(g.title).font(.system(size: 22, weight: .heavy, design: .rounded))
+                                Text(g.winnerLine).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Palette.softInk)
+                            }
+                            Spacer()
+                        }
+                        ForEach(Array(g.ranked.enumerated()), id: \.element.id) { i, p in
+                            PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a")
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(18).frame(width: 402, height: 440).foregroundStyle(Palette.ink)
+                    .background(LinearGradient(colors: g.game.wash, startPoint: .top, endPoint: .bottom))
+                }
+            }.padding(16).background(.white), width: 2540, height: 944, to: "\(previewDir)/../screens/v10-scores.png", renderScale: 2)
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,

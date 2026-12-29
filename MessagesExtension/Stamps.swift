@@ -47,15 +47,15 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
         case .cortisol: return ("Cortisol spike", "Win MapTap or Krillion by 5 points or fewer", "📈")
         case .lockedIn: return ("Locked in", "Play 7 days in a row", "🎧")
         case .bedRotting: return ("Bed rotting", "Come back after skipping 3 days", "🛏️")
-        case .noCap: return ("No cap", "Perfect score in MapTap or Kabloom", "🧢")
+        case .noCap: return ("No cap", "Get a perfect score, or guess it first try", "🧢")
         case .glazing: return ("Stop glazing", "Win 3 days in a row", "🍩")
         case .unc: return ("Unc behavior", "Play before 7 in the morning", "👓")
         case .yolo: return ("YOLO", "Krillion: right after 3 wrong tries", "🪂")
         case .adulting: return ("Adulting is hard", "Play every day, Monday to Friday", "👔")
         case .onFleek: return ("On fleek", "Score 900 or more in MapTap", "💅")
-        case .cantEven: return ("I can't even", "Score zero", "🛋️")
+        case .cantEven: return ("I can't even", "Score zero, or miss completely", "🛋️")
         case .rawr: return ("Rawr XD", "Play after midnight", "🖤")
-        case .pumpkin: return ("Pumpkin spice everything", "Play all 3 games in one day", "🎃")
+        case .pumpkin: return ("Pumpkin spice everything", "Play 3 different games in one day", "🎃")
         case .ermahgerd: return ("Ermahgerd", "Find a 🌟 in Krillion", "🤩")
         case .squadGoals: return ("Squad goals", "Play a game with 4 or more people", "😎")
         case .keepCalm: return ("Keep calm and play on", "Play again after 3 losses in a row", "🧘")
@@ -89,6 +89,8 @@ struct StampBook {
         var earned: [String: Date] = [:]
         var order: [String] = []
         var plays: [Play] = []
+        /// Every day a game was sent, for unlocking games. Missing before 1.4.
+        var days: [String]?
     }
 
     var defaults: UserDefaults = .standard
@@ -123,6 +125,13 @@ struct StampBook {
         return all
     }
 
+    /// Different days played, however many games in each.
+    var daysPlayed: Int { Self.days(load()).count }
+
+    private static func days(_ saved: Saved) -> [String] {
+        Array(Set((saved.days ?? []) + saved.plays.compactMap(\.date))).sorted().suffix(400)
+    }
+
     /// "5🍳": how many stamps, and the newest one. Travels with your score.
     var tag: String? {
         let saved = load()
@@ -138,6 +147,7 @@ struct StampBook {
             let i = Self.index(state, chat, &saved)
             if saved.plays[i].date == nil {   // sending the same game again doesn't count
                 saved.plays[i].date = dayID(now())
+                saved.days = Self.days(saved)
                 let hour = calendar.component(.hour, from: now())
                 if hour < 4 { win(.rawr) } else if hour < 7 { win(.unc) }
                 let before = saved.plays.indices.filter { $0 != i }.compactMap { saved.plays[$0].won }.suffix(3)
@@ -160,7 +170,7 @@ struct StampBook {
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
-        if mine.score == 0 { win(.cantEven) }
+        if mine.score == 0 || state.game.isMiss(mine.score) { win(.cantEven) }
         if state.players.count >= 4 { win(.squadGoals) }
         switch state.game {
         case .maptap:
@@ -175,15 +185,20 @@ struct StampBook {
             }
         case .kabloom:
             if let total = mine.outOf, mine.score == total { win(.noCap) }
+        case .globle, .framed, .contexto:
+            if mine.score == 1 { win(.noCap) }
+        case .popquiz:
+            // Straight A's and the PhD bonus.
+            if mine.marks == "AAAAA★" { win(.noCap) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
         let won = state.winners.contains { $0.id == me }
         play.won = won
-        play.last = !won && state.ranked.last?.score == mine.score
+        play.last = !won && state.ranked.last?.score == mine.score && state.ranked.first?.score != mine.score
         if play.last == true { win(.cooked) }
-        // Kabloom scores are always close, so they don't count.
-        if won, state.game != .kabloom, let next = others.map({ mine.score - $0.score }).min(), (1...5).contains(next) { win(.cortisol) }
+        // Scores in the other games are often this close, so they don't count.
+        if won, [.maptap, .krillion].contains(state.game), let next = others.map({ mine.score - $0.score }).min(), (1...5).contains(next) { win(.cortisol) }
     }
 
     private func update(_ change: (inout Saved, (Stamp) -> Void) -> Void) -> [Stamp] {
@@ -206,7 +221,7 @@ struct StampBook {
         if best >= 7 { won.append(.lockedIn) }
         let winDays = Set(plays.filter { $0.won == true }.compactMap(\.date))
         if winDays.contains(where: { streak(endingAt: $0, winDays) >= 3 }) { won.append(.glazing) }
-        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count == Game.allCases.count }) { won.append(.pumpkin) }
+        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count >= 3 }) { won.append(.pumpkin) }
         // Five days up to a Friday is Monday to Friday.
         if days.contains(where: { d in
             guard let date = formatter.date(from: d), calendar.component(.weekday, from: date) == 6 else { return false }

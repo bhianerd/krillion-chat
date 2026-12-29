@@ -164,3 +164,29 @@ enum KrillionScript {
       }
     """
 }
+
+/// Page script that reads the guesses made in the guessing games, from what each site saves.
+enum GuessScript {
+    static let source = """
+      function savedGuesses(host) {
+        function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+        if (/globle/.test(host)) {
+          var g = read('guesses');
+          return ((g && g.countries) || []).slice(-10).map(clip).join('|');
+        }
+        if (/framed/.test(host)) {
+          var f = read('gameData');
+          if (!f || !f.guesses) return '';
+          return f.guesses.slice(0, (Number(f.currentGuess) || 0) + 1).map(function (t) { return clip(t) || '—'; }).join('|');
+        }
+        if (/contexto/.test(host)) {
+          var all = read('contexto-games-en') || {};
+          var id = Object.keys(all).map(Number).filter(isFinite).sort(function (a, b) { return a - b; }).pop();
+          var words = (id !== undefined && all[id] && all[id].guessHistory) || [];
+          return words.slice().sort(function (a, b) { return a.distance - b.distance; }).slice(0, 8)
+            .map(function (w) { return clip(w.word) + '~' + w.distance; }).join('|');
+        }
+        return '';
+      }
+    """
+}

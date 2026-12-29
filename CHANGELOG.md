@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0 (build 11)
+- New game: Pop Quiz, our own daily quiz. Everyone in the chat gets the same one, and each day has its own subject: Math Monday, Words Tuesday, Science Wednesday, Geography Thursday, Logic Friday, Grammar Saturday and a Mixed Bag Sunday.
+- Climb from Kindergarten through Elementary, Middle School, High School and College, 3 problems each, then a PhD bonus.
+- Pop bubbles, line up tiles, fix the wrong word, type the answer. Faster answers score more.
+- Go for extra credit to double a class, but one miss means detention. One hall pass skips a problem.
+- Report cards in the chat stay hidden until everyone has played, then show every answer, plus who picked the same wrong one.
+
+## 1.4.0 (build 10)
+- Three more daily games: Globle, Framed and Contexto. Fewer guesses wins.
+- They unlock after you've played on 7, 14 and 21 days. You can still join one a friend sends you.
+- Pumpkin spice everything is now any 3 games in a day. No cap also counts a first-try guess, and I can't even also counts a miss.
+
 ## 1.3.0 (build 9)
 - Stamps are now memes: earn one and you unlock its sticker. There are 2 starters, 9 in the Gen Z Edition and 9 in the Millennial Edition.
 - These replace version 1.2's stamps. Ones with a matching meme carry over.

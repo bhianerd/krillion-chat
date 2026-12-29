@@ -130,6 +130,36 @@ check(guessLog.record(again, game: .krillion, day: "#150", opened: nil).players.
 again.score = 300; again.guesses = "cat~30"
 check(guessLog.record(again, game: .krillion, day: "#150", opened: nil).players.first?.guesses == "nyc~10", "a different score doesn't change them")
 
+// The guessing games' share text, as their sites build it.
+func shared(_ g: Game, _ s: String) -> String { g.parse(s).map { "\($0.day ?? "-") \($0.score) \($0.marks ?? "-")" } ?? "nil" }
+let globleText = "Globle Stats\n🌎 Dec 10, 2026 🌍\n🔥 3 | Avg. Guesses: 7.5\n🟨🟧🟥🟩 = 4\n\nhttps://globle-game.com\n#globle"
+check(shared(.globle, globleText) == "2026-12-10 4 🟨🟧🟥🟩", "Globle share")
+check(shared(.globle, globleText.replacingOccurrences(of: "🟨🟧🟥🟩 = 4", with: "🟨🟨🟨🟨🟨🟨🟨🟨\n🟧🟧🟧🟩 = 12")) == "2026-12-10 12 🟨🟨🟨🟨🟨🟨🟧🟧🟧🟩", "a long Globle keeps its last ten")
+check(shared(.globle, globleText.replacingOccurrences(of: "🟨🟧🟥🟩 = 4", with: "-- = --")) == "nil", "unfinished Globle isn't a score")
+check(shared(.framed, "Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf") == "#1735 3 🟥🟥🟩⬛⬛⬛", "Framed share")
+check(shared(.framed, "Framed #1735\n🎥 🟥 🟥 🟥 🟥 🟥 🟥\n\nhttps://framed.wtf") == "#1735 7 🟥🟥🟥🟥🟥🟥", "Framed miss")
+check(shared(.framed, "Framed - One Frame Challenge #600\n🎥 🟩 ⬛ ⬛ ⬛ ⬛ ⬛\n\nhttps://framed.wtf/one-frame") == "nil", "Framed's other games don't count")
+let contextoText = "I played contexto.me 12/10/2026 and got it in 45 guesses and 2 hints.\n\n🟩🟩 5\n🟨🟨🟨 8\n🟥🟥🟥🟥 32"
+check(shared(.contexto, contextoText) == "2026-12-10 45 🟩🟨🟥" && Game.contexto.parse(contextoText)?.rounds == [5, 8, 32], "Contexto share")
+check(shared(.contexto, "I played contexto.me 12/10/2026 but I gave up in 60 guesses.\n\n 0\n🟨 8\n🟥🟥 52") == "2026-12-10 1060 🟩🟨🟥", "Contexto give-up")
+check(shared(.contexto, "I played contexto.me Unlimited and got it in 45 guesses.") == "nil", "Contexto Unlimited doesn't count")
+check(GameState(game: .globle, day: "d", players: [p("a", 9), p("b", 4)]).winners.map(\.id) == ["b"], "fewer guesses wins")
+check(GameState(game: .framed, day: "d", players: [p("a", 7), p("b", 7)]).winners.isEmpty, "nobody wins if everyone misses")
+check(GameState(game: .contexto, day: "d", players: [p("a", 1005), p("b", 300)]).ranked.map(\.id) == ["b", "a"], "giving up ranks last")
+check(Game.framed.format(3) == "3 of 6" && Game.framed.format(7) == "missed" && Game.contexto.format(1060) == "gave up" && Game.globle.format(1) == "1 guess", "guess scores as shown")
+let kept = GameState(game: .contexto, day: "2026-12-10", players: [p("a", 45)])
+check(GameLink.state(from: GameLink.url(for: kept)) == kept, "a new game's bubble opens again")
+js.evaluateScript(GuessScript.source)
+js.evaluateScript("""
+localStorage = mk();
+localStorage.setItem('guesses', JSON.stringify({day:'2026-12-10',countries:['Brazil','Spain','Morocco']}));
+localStorage.setItem('gameData', JSON.stringify({gameState:'won',currentGuess:2,guesses:['Jaws','','The Truman Show','','','']}));
+localStorage.setItem('contexto-games-en', JSON.stringify({1:{guessHistory:[{word:'old',distance:0}]},1500:{guessHistory:[{word:'boat',distance:310},{word:'river',distance:0},{word:'lake',distance:3}]}}));
+""")
+check(js.evaluateScript("savedGuesses('globle-game.com')").toString() == "Brazil|Spain|Morocco", "Globle guesses")
+check(js.evaluateScript("savedGuesses('framed.wtf')").toString() == "Jaws|—|The Truman Show", "Framed guesses")
+check(js.evaluateScript("savedGuesses('contexto.me')").toString() == "river~0|lake~3|boat~310", "Contexto guesses, closest first")
+
 // Stamps: one check per rule, each with a fresh book.
 var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
 var when = Date()
@@ -185,6 +215,14 @@ b = fresh(); at("2026-12-10T06:59:00Z"); check(play(b, game(.maptap, 1)) == [.un
 b = fresh(); at("2026-12-10T07:00:00Z"); play(b, game(.maptap, 1)); at("2026-12-11T01:00:00Z"); check(play(b, game(.maptap, 1)).isEmpty, "7 am is neither, and sending again later doesn't count")
 b = fresh(); play(b, game(.maptap, 1)); play(b, game(.krillion, 1)); check(b.earned[.pumpkin] == nil, "two games isn't enough")
 check(play(b, game(.kabloom, 1)) == [.pumpkin], "Pumpkin spice everything")
+b = fresh(); play(b, game(.globle, 3)); play(b, game(.framed, 3)); check(play(b, game(.contexto, 30)) == [.pumpkin], "any three games count")
+b = fresh(); check(play(b, game(.globle, 1)) == [.noCap] && play(b, game(.framed, 7)) == [.cantEven], "first try and a miss")
+b = fresh(); check(play(b, game(.globle, 9, 4)) == [.cooked] && play(b, game(.contexto, 20, 24)).isEmpty, "more guesses comes last; a close Contexto isn't a Cortisol spike")
+b = fresh(); check(play(b, game(.framed, 7, 7)) == [.cantEven], "everyone missing isn't coming last")
+b = fresh(); check(b.daysPlayed == 0, "no days yet"); play(b, game(.maptap, 1)); play(b, game(.krillion, 1)); play(b, game(.kabloom, 1)); check(b.daysPlayed == 1, "three games in a day is one day")
+at("2026-12-20T12:00:00Z"); play(b, game(.maptap, 1)); check(b.daysPlayed == 1, "sending an old game again isn't a new day")
+play(b, game(.maptap, 1, day: "e")); check(b.daysPlayed == 2, "days don't have to be in a row")
+check(Game.allCases.filter { $0.unlockDays <= 14 } == [.krillion, .maptap, .kabloom, .popquiz, .globle, .framed], "games unlock in order")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.ermahgerd], "Ermahgerd")
 b = fresh(); var squad = game(.maptap, 60, 70); squad.players += [p("kim", 1)]; check(play(b, squad).isEmpty, "three isn't a squad")
 squad.players += [p("lee", 2)]; check(b.saw(squad, me: "me", chat: "a", finished: true) == [.squadGoals], "Squad goals, when a friend joins later")
@@ -195,6 +233,47 @@ b = fresh(); defaults.set(Data(#"{"earned":{"nightOwl":5,"firstSplash":1},"order
 check(Set(b.earned.keys) == [.whimsy, .avocado, .rawr] && b.tag == "3🖤", "version 1.2's matching stamps carry over")
 var tagged = GameState(game: .maptap, day: "d", players: [p("me", 5)]); var mine = tagged; mine.players[0].stamps = "2🎩"; mine.players[0].score = 99
 tagged.merge(mine); check(tagged.players[0].stamps == "2🎩" && tagged.players[0].score == 5, "stamp tag updates without changing the score")
+
+// Pop Quiz: same quiz for everyone on a day, sane problems every day of the year.
+check(QuizSubject.of(day: "2026-12-14") == .math && QuizSubject.of(day: "2026-12-13") == .mixed && QuizSubject.of(day: "2026-12-17") == .geography, "one subject a day, Monday is math")
+check(PopQuiz(day: "2026-12-14").problems == PopQuiz(day: "2026-12-14").problems, "same day, same quiz")
+check(PopQuiz(day: "2026-12-14").problems != PopQuiz(day: "2026-12-21").problems, "next Monday is a different quiz")
+var bad: [String] = []
+var dayDate = ISO8601DateFormatter().date(from: "2026-12-01T12:00:00Z")!
+for _ in 0..<400 {
+    let day = PopQuiz.dayFormatter.string(from: dayDate)
+    dayDate = dayDate.addingTimeInterval(86_400)
+    let q = PopQuiz(day: day)
+    if q.levels.map(\.problems.count) != [3, 3, 3, 3, 3, 1] { bad.append("\(day) counts \(q.levels.map(\.problems.count))") }
+    for p in q.problems {
+        switch p.kind {
+        case .pick(let o, let a):
+            if !(0..<o.count).contains(a) || o.count < 2 { bad.append("\(day) pick \(p.prompt)") }
+            if p.format != "Fix It", Set(o).count != o.count { bad.append("\(day) repeated option \(p.prompt) \(o)") }
+        case .pop(let items, let c):
+            if items.count != 6 || c.isEmpty || c.count == items.count || Set(items).count != 6 { bad.append("\(day) pop \(p.prompt) \(items)") }
+        case .order(let items):
+            if items.count < 3 { bad.append("\(day) order \(p.prompt)") }
+        case .number(let n):
+            if abs(n) > 9_999_999 { bad.append("\(day) number \(p.prompt)") }
+        }
+    }
+}
+check(bad.isEmpty, "400 days of quizzes are well formed" + (bad.isEmpty ? "" : ": " + bad.prefix(5).joined(separator: "; ")))
+func qa(_ right: Bool, _ s: Double = 2, pass: Bool = false) -> QuizAnswer { QuizAnswer(given: right ? "7" : "Pluto", right: right, seconds: s, hallPass: pass) }
+check(QuizScore.points(level: .kindergarten, seconds: 2) == 150 && QuizScore.points(level: .college, seconds: 30) == 500, "speed bonus up to +50%")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: true) == 0, "extra credit miss is detention")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false, pass: true)], extraCredit: true) == 1200, "a hall pass isn't detention")
+check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: false) == 600, "playing it safe keeps the rights")
+let card = [[qa(true), qa(true), qa(true)], [qa(true), qa(true), qa(false)], [qa(true), qa(false), qa(false)], [qa(false), qa(false), qa(false)], [qa(true), qa(true), qa(true)], [qa(true)]]
+check(QuizScore.marks(card) == "ABCFA★", "report card letters")
+let qg = QuizScore.guesses(card) ?? ""
+check(qg.hasPrefix("7~1|7~1|7~1|7~1") && Guesses.decode(qg).count == 16, "answers ride along for the reveal")
+var ann = p("Ann", 10); ann.guesses = qg; var bo = p("Bo", 9); bo.guesses = qg; var cy = p("Cy", 8); cy.guesses = "7~1"
+let minds = QuizScore.greatMinds([ann, bo, cy])
+check(minds.first.map { $0.0 == 6 && $0.1 == "Pluto" && $0.2 == ["Ann", "Bo"] } == true, "great minds, wrong answer")
+check(Game.popquiz.format(1234) == "1,234 pts" && !Game.popquiz.isOwn(URL(string: "https://example.com")!), "Pop Quiz scores and no website")
+
 
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

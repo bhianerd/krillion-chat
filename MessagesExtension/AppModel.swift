@@ -36,8 +36,13 @@ final class AppModel: NSObject, ObservableObject {
     let stampBook = StampBook()
     /// Stamps just earned, waiting for their moment on screen.
     @Published var newStamps: [Stamp] = []
+    /// Games just unlocked, waiting for theirs.
+    @Published var newGames: [Game] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
+
+    /// Today's Pop Quiz, while it's being played (our own game, no website).
+    @Published var quiz: QuizSession?
 
     /// The score the game shared or copied at the end of a round, waiting to be sent.
     @Published var captured: Capture?
@@ -108,6 +113,15 @@ final class AppModel: NSObject, ObservableObject {
 
     func play(_ game: Game) {
         if current != game { captured = nil }
+        if game.isNative {
+            // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
+            let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
+            if quiz?.quiz.day != day { quiz = QuizSession(day: day) }
+            current = game
+            screen = .playing
+            requestStyle(.expanded)
+            return
+        }
         current = game
         screen = .playing
         if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
@@ -198,7 +212,7 @@ final class AppModel: NSObject, ObservableObject {
         case .krillion:
             debugGuesses = debugFriend ? "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30"
                                        : "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100"
-        case .kabloom:
+        default:
             debugGuesses = nil
         }
         let js = "navigator.clipboard.writeText(\(Self.jsString(text))).catch(function(){})"
@@ -217,6 +231,14 @@ final class AppModel: NSObject, ObservableObject {
             // A real MapTap share (Abs's, December 8), dated today; "Sam" gets a second one.
             if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
+        case .globle:
+            return "🌎 Dec 10, 2026 🌍\n🔥 1 | Avg. Guesses: 4\n🟨🟧🟥🟩 = 4\n\nhttps://globle-game.com\n#globle"
+        case .framed:
+            return "Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf"
+        case .contexto:
+            return "I played contexto.me 12/10/2026 and got it in 45 guesses.\n\n🟩🟩 5\n🟨🟨🟨 8\n🟥🟥🟥🟥 32"
+        case .popquiz:
+            return ""
         case .kabloom:
             let n = Int.random(in: 2...8)
             return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
@@ -289,10 +311,11 @@ final class AppModel: NSObject, ObservableObject {
       // MapTap keeps each round's city and distance (km) in localStorage; send them along with the result.
       function clip(v) { return String(v == null ? '' : v).replace(/[|~]/g, ' ').trim().slice(0, 18); }
     \(KrillionScript.source)
+    \(GuessScript.source)
       function guesses() {
         try {
           if (/krillion/.test(location.hostname)) return krillionAnswers();
-          if (!/maptap/.test(location.hostname)) return '';
+          if (!/maptap/.test(location.hostname)) return savedGuesses(location.hostname);
           var h = JSON.parse(localStorage.getItem('maptap_history') || '{}');
           var k = (typeof getTodayKey === 'function') ? getTodayKey() : null;
           var e = (k && h[k]) || h[Object.keys(h).pop()];
@@ -333,7 +356,7 @@ final class AppModel: NSObject, ObservableObject {
             var t = [d && d.title, d && d.text, d && d.url].filter(Boolean).join('\\n');
             report(t);
             // A daily result goes straight to the chat: skip the share sheet that would cover the Send button.
-            if (/Final score|krillion|kabloom/i.test(t)) { return Promise.resolve(); }
+            if (/Final score|krillion|kabloom|globle|contexto/i.test(t)) { return Promise.resolve(); }
             return share(d);
           };
         }
