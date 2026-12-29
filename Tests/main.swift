@@ -159,6 +159,9 @@ check(kabloom("Kabloom #52 🌋\n🟩🔥🟩💥") == "#52 3/4 🟩🔥🟩💥
 // Kabloom guesses: what you said and how many others said it; -1 is where the climb ended.
 let kg = Guesses.decode("Ring~12667|Star~-1|—~-1")
 check(kg.map { Guesses.label($0, game: .kabloom) } == ["Ring, 12,667 others said it", "Star, out", "time ran out"], "Kabloom guesses read out")
+// Dec 26: perfect climbs give a share of players instead of a count.
+let kp = Guesses.decode("Tuvalu~5%|Russia~<1%|Taiwan")
+check(kp.map { Guesses.label($0, game: .kabloom) } == ["Tuvalu · 5%", "Russia · <1%", "Taiwan"] && kp.allSatisfy { $0.km == nil }, "Kabloom's shares of players read out")
 check(Guesses.short(12667) == "12.7k" && Guesses.short(940) == "940" && Guesses.short(8000) == "8k", "short counts for the chips")
 check(Game.kabloom.format(6, outOf: 8) == "6/8" && Game.kabloom.format(6) == "6 right", "Kabloom score shown with its total")
 let older = try! JSONDecoder().decode(GameState.Player.self, from: Data(#"{"id":"a","name":"A","score":5}"#.utf8))
@@ -240,6 +243,22 @@ check(Game.framed.format(3) == "3 of 6" && Game.framed.format(7) == "missed" && 
 let kept = GameState(game: .contexto, day: "2026-12-10", players: [p("a", 45)])
 check(GameLink.state(from: GameLink.url(for: kept)) == kept, "a new game's bubble opens again")
 js.evaluateScript(GuessScript.source)
+// Kabloom's saved climb (copied from a real 8/8 on Dec 29), for when its results page can't be read.
+do {
+    let kb = JSContext()!
+    kb.evaluateScript("""
+    function clip(v) { return String(v == null ? '' : v).replace(/[|~]/g, ' ').trim().slice(0, 18); }
+    var saved = {}, localStorage = { get length() { return Object.keys(saved).length; }, key: function (i) { return Object.keys(saved)[i]; }, getItem: function (k) { return k in saved ? saved[k] : null; } };
+    var rows = [], document = { title: 'Kabloom #65', querySelectorAll: function () { return rows; } };
+    function row(cls, parts) { return { className: cls, querySelector: function (q) { return q in parts ? { textContent: parts[q] } : null; } }; }
+    """ + GuessScript.source)
+    func read(_ setup: String) -> String { kb.evaluateScript(setup + "; savedGuesses('kabloom.io')")?.toString() ?? "nil" }
+    check(read("rows = [row('ok', { '.ap-row > span': 'Myanmar', '.ap-row > em': '2%' }), row('ok', { '.ap-row > span': 'Tuvalu', '.ap-row > em': '5%' })]") == "Myanmar~2%|Tuvalu~5%", "Kabloom's perfect-climb page gives the answers")
+    check(read("rows = [row('ok', { '.ap-row > span': 'Myanmar' }), row('out', { '.ap-row > span': 'Tuvalu', '.ap-row > em': '5%' }), row('out', { '.ap-row > span': 'Time ran out' })]") == "Myanmar|Tuvalu~-1|—~-1", "that page's misses and missing shares")
+    check(read("rows = [row('ok', {})]; saved = { 'kb:run:64': JSON.stringify({ n: 64, phase: 'done', answers: ['m:1'], right: [true], said: { 'm:1': 'Rocky' } }), 'kb:run:65': JSON.stringify({ n: 65, phase: 'done', answers: ['country:MMR', 'country:TUV', null], right: [true, false, false], said: { 'country:MMR': 'Myanmar', 'country:TUV': 'Tuvalu' } }) }") == "Myanmar|Tuvalu~-1|—~-1", "an unknown Kabloom page falls back to that day's saved climb")
+    check(read("document.title = 'Kabloom'; delete saved['kb:run:65']") == "Rocky", "with no day on screen, the newest saved climb")
+    check(read("saved = {}") == "", "nothing to read is no guesses, not a crash")
+}
 js.evaluateScript("""
 localStorage = mk();
 localStorage.setItem('guesses', JSON.stringify({day:'2026-12-10',countries:['Brazil','Spain','Morocco']}));
