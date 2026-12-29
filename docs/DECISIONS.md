@@ -135,3 +135,9 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Your stamp count and newest stamp travel with your score ("5🎩").
 - All-time totals: each bubble carries totals up to the start of the week; this week's games are added on top. Copies from the same week merge by taking the higher count. Starts counting from build 8. A finished bubble from an earlier week no longer counts again.
 - Kabloom's question count isn't fixed (it went from seven to eight), so the score carries its own total. 💥 in Kabloom's rows is a miss. Share formats were read from the site's code.
+
+## Build 9 (1.3.0): stickers
+- Stickers are our own mascots, drawn in scripts/StickerArt.swift and rendered by make-icons.sh to 408 px PNGs in MessagesExtension/Stickers. They show in Apple's own sticker browser.
+- The memes are the stamps: `Stamp` names are the sticker file names, and each sticker has its edition's border and tag drawn in. Version 1.2's stamps with the same rule carry over; the rest are dropped.
+- Cortisol spike leaves out Kabloom, where every score is within 5 points. YOLO and Crashed out use 3 wrong Krillion tries. No cap is MapTap 1,000 or every Kabloom question; Krillion has no top score.
+- Krillion removes `krillion:game:v1` when a dive ends, before Share. Finished answers are in `krillion:stats:v1` under `history[date].results`, so read both. Kabloom guesses aren't captured.

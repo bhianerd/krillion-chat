@@ -1,35 +1,76 @@
 import Foundation
 
-/// The achievements in the stamp book.
+/// The achievements: each one is a meme, and earning it unlocks that sticker.
+/// A name is also its picture's file name in Stickers/.
 enum Stamp: String, Codable, CaseIterable, Identifiable {
-    case firstSplash, hatTrick, weeklyRegular, clubChampion, tripleThreat, globetrotter, oneInAKrillion, deepDiver
-    case cleanSweep, comebackKid, socialButterfly, neverGaveUp, nightOwl, earlyBird, photoFinish, copycat
+    case whimsy, avocado
+    case cooked, mogged, crashedOut, cortisol, lockedIn, bedRotting, noCap, glazing, unc
+    case yolo, adulting, onFleek, cantEven, rawr, pumpkin, ermahgerd, squadGoals, keepCalm
+
+    enum Edition: String, CaseIterable, Identifiable {
+        case starter, genZ, millennial
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .starter: return "Starters"
+            case .genZ: return "Gen Z Edition"
+            case .millennial: return "Millennial Edition"
+            }
+        }
+        var tag: String {
+            switch self {
+            case .starter: return "STARTER"
+            case .genZ: return "GEN Z"
+            case .millennial: return "MILLENNIAL"
+            }
+        }
+        var stamps: [Stamp] { Stamp.allCases.filter { $0.edition == self } }
+    }
 
     var id: String { rawValue }
 
+    var edition: Edition {
+        switch self {
+        case .whimsy, .avocado: return .starter
+        case .cooked, .mogged, .crashedOut, .cortisol, .lockedIn, .bedRotting, .noCap, .glazing, .unc: return .genZ
+        case .yolo, .adulting, .onFleek, .cantEven, .rawr, .pumpkin, .ermahgerd, .squadGoals, .keepCalm: return .millennial
+        }
+    }
+
     private var info: (title: String, hint: String, emoji: String) {
         switch self {
-        case .firstSplash: return ("First Splash", "Send your first game", "💦")
-        case .hatTrick: return ("Hat Trick", "Play 3 days in a row", "🎩")
-        case .weeklyRegular: return ("Weekly Regular", "Play 7 days in a row", "📅")
-        case .clubChampion: return ("Club Champion", "Win a week's leaderboard", "👑")
-        case .tripleThreat: return ("Triple Threat", "Play all three games in a day", "🤹")
-        case .globetrotter: return ("Globetrotter", "Score 900 or more in MapTap", "🌍")
-        case .oneInAKrillion: return ("One in a Krillion", "Find a 🌟 in Krillion", "🌟")
-        case .deepDiver: return ("Deep Diver", "Get three 🏮 or 🌟 in one dive", "🤿")
-        case .cleanSweep: return ("Clean Sweep", "Get every Kabloom question right", "🧹")
-        case .comebackKid: return ("Comeback Kid", "Win the day after coming last", "🪃")
-        case .socialButterfly: return ("Social Butterfly", "Play in 3 different chats", "🦋")
-        case .neverGaveUp: return ("Never Gave Up", "Get one right after 3 wrong tries", "🧗")
-        case .nightOwl: return ("Night Owl", "Play after midnight", "🦉")
-        case .earlyBird: return ("Early Bird", "Play before 7 in the morning", "🐤")
-        case .photoFinish: return ("Photo Finish", "Win by 5 points or fewer", "📸")
-        case .copycat: return ("Copycat", "Get the same score as a friend", "🐱")
+        case .whimsy: return ("Whimsy mode", "Yours from the start", "✨")
+        case .avocado: return ("Avocado toast", "Yours from the start", "🥑")
+        case .cooked: return ("I'm cooked", "Come last in a game", "🍳")
+        case .mogged: return ("Mogged", "Win a week's leaderboard", "👑")
+        case .crashedOut: return ("Crashed out", "Krillion: miss after 3 wrong tries", "🌋")
+        case .cortisol: return ("Cortisol spike", "Win MapTap or Krillion by 5 points or fewer", "📈")
+        case .lockedIn: return ("Locked in", "Play 7 days in a row", "🎧")
+        case .bedRotting: return ("Bed rotting", "Come back after skipping 3 days", "🛏️")
+        case .noCap: return ("No cap", "Perfect score in MapTap or Kabloom", "🧢")
+        case .glazing: return ("Stop glazing", "Win 3 days in a row", "🍩")
+        case .unc: return ("Unc behavior", "Play before 7 in the morning", "👓")
+        case .yolo: return ("YOLO", "Krillion: right after 3 wrong tries", "🪂")
+        case .adulting: return ("Adulting is hard", "Play every day, Monday to Friday", "👔")
+        case .onFleek: return ("On fleek", "Score 900 or more in MapTap", "💅")
+        case .cantEven: return ("I can't even", "Score zero", "🛋️")
+        case .rawr: return ("Rawr XD", "Play after midnight", "🖤")
+        case .pumpkin: return ("Pumpkin spice everything", "Play all 3 games in one day", "🎃")
+        case .ermahgerd: return ("Ermahgerd", "Find a 🌟 in Krillion", "🤩")
+        case .squadGoals: return ("Squad goals", "Play a game with 4 or more people", "😎")
+        case .keepCalm: return ("Keep calm and play on", "Play again after 3 losses in a row", "🧘")
         }
     }
     var title: String { info.title }
     var hint: String { info.hint }
     var emoji: String { info.emoji }
+
+    /// Version 1.2's stamps that became memes.
+    fileprivate static let renamed = [
+        "clubChampion": "mogged", "weeklyRegular": "lockedIn", "tripleThreat": "pumpkin", "globetrotter": "onFleek",
+        "oneInAKrillion": "ermahgerd", "cleanSweep": "noCap", "neverGaveUp": "yolo", "nightOwl": "rawr",
+        "earlyBird": "unc", "photoFinish": "cortisol",
+    ]
 }
 
 /// This device's stamps and the games they're worked out from. Kept in the app's own storage, so it
@@ -60,22 +101,33 @@ struct StampBook {
     }
 
     func load() -> Saved {
-        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        var saved = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        for (old, new) in Stamp.renamed {
+            guard let date = saved.earned.removeValue(forKey: old) else { continue }
+            saved.earned[new] = saved.earned[new] ?? date
+            saved.order = saved.order.map { $0 == old ? new : $0 }
+        }
+        saved.earned = saved.earned.filter { Stamp(rawValue: $0.key) != nil }
+        saved.order = saved.order.filter { saved.earned[$0] != nil }
+        return saved
     }
 
     private func save(_ saved: Saved) {
         if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: Self.key) }
     }
 
+    /// Everything unlocked, starters included.
     var earned: [Stamp: Date] {
-        Dictionary(uniqueKeysWithValues: load().earned.compactMap { k, v in Stamp(rawValue: k).map { ($0, v) } })
+        var all = Dictionary(uniqueKeysWithValues: load().earned.compactMap { k, v in Stamp(rawValue: k).map { ($0, v) } })
+        for s in Stamp.Edition.starter.stamps { all[s] = .distantPast }
+        return all
     }
 
-    /// "5🎩": how many stamps, and the newest one. Travels with your score.
+    /// "5🍳": how many stamps, and the newest one. Travels with your score.
     var tag: String? {
         let saved = load()
         guard let newest = saved.order.last.flatMap(Stamp.init(rawValue:)) else { return nil }
-        return "\(saved.order.count)\(newest.emoji)"
+        return "\(saved.order.count + Stamp.Edition.starter.stamps.count)\(newest.emoji)"
     }
 
     // MARK: Earning
@@ -84,9 +136,13 @@ struct StampBook {
     func played(_ state: GameState, me: String, chat: String, finished: Bool) -> [Stamp] {
         update { saved, win in
             let i = Self.index(state, chat, &saved)
-            if saved.plays[i].date == nil { saved.plays[i].date = dayID(now()) }
-            let hour = calendar.component(.hour, from: now())
-            if hour < 4 { win(.nightOwl) } else if hour < 7 { win(.earlyBird) }
+            if saved.plays[i].date == nil {   // sending the same game again doesn't count
+                saved.plays[i].date = dayID(now())
+                let hour = calendar.component(.hour, from: now())
+                if hour < 4 { win(.rawr) } else if hour < 7 { win(.unc) }
+                let before = saved.plays.indices.filter { $0 != i }.compactMap { saved.plays[$0].won }.suffix(3)
+                if before.count == 3, !before.contains(true) { win(.keepCalm) }
+            }
             look(at: state, me: me, finished: finished, play: &saved.plays[i], win: win)
         }
     }
@@ -100,30 +156,34 @@ struct StampBook {
         }
     }
 
-    func wonTheWeek() -> [Stamp] { update { _, win in win(.clubChampion) } }
+    func wonTheWeek() -> [Stamp] { update { _, win in win(.mogged) } }
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
-        win(.firstSplash)
-        let marks = mine.markList
+        if mine.score == 0 { win(.cantEven) }
+        if state.players.count >= 4 { win(.squadGoals) }
         switch state.game {
         case .maptap:
-            if mine.score >= 900 { win(.globetrotter) }
+            if mine.score >= 900 { win(.onFleek) }
+            if let perfect = state.game.maxScore, mine.score >= perfect { win(.noCap) }
         case .krillion:
-            if marks.contains("🌟") { win(.oneInAKrillion) }
-            if marks.filter({ $0 == "🌟" || $0 == "🏮" }).count >= 3 { win(.deepDiver) }
-            if Guesses.decode(mine.guesses).contains(where: { ($0.km ?? 0) > 0 && $0.tries.count >= 3 }) { win(.neverGaveUp) }
+            if mine.markList.contains("🌟") { win(.ermahgerd) }
+            for g in Guesses.decode(mine.guesses) {
+                // A miss shows its last wrong try as the answer.
+                if (g.km ?? 0) > 0 { if g.tries.count >= 3 { win(.yolo) } }
+                else if g.tries.count + (g.place == "—" ? 0 : 1) >= 3 { win(.crashedOut) }
+            }
         case .kabloom:
-            if let total = mine.outOf, mine.score == total { win(.cleanSweep) }
+            if let total = mine.outOf, mine.score == total { win(.noCap) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
         let won = state.winners.contains { $0.id == me }
         play.won = won
         play.last = !won && state.ranked.last?.score == mine.score
-        if others.contains(where: { $0.score == mine.score }) { win(.copycat) }
+        if play.last == true { win(.cooked) }
         // Kabloom scores are always close, so they don't count.
-        if won, state.game != .kabloom, let next = others.map({ abs($0.score - mine.score) }).min(), (1...5).contains(next) { win(.photoFinish) }
+        if won, state.game != .kabloom, let next = others.map({ mine.score - $0.score }).min(), (1...5).contains(next) { win(.cortisol) }
     }
 
     private func update(_ change: (inout Saved, (Stamp) -> Void) -> Void) -> [Stamp] {
@@ -143,14 +203,17 @@ struct StampBook {
         var won: [Stamp] = []
         let days = Set(plays.compactMap(\.date))
         let best = days.map { streak(endingAt: $0, days) }.max() ?? 0
-        if best >= 3 { won.append(.hatTrick) }
-        if best >= 7 { won.append(.weeklyRegular) }
-        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count == Game.allCases.count }) { won.append(.tripleThreat) }
-        if Set(plays.map(\.chat)).count >= 3 { won.append(.socialButterfly) }
-        if plays.contains(where: { p in
-            guard p.won == true, let d = p.date, let before = dayBefore(d) else { return false }
-            return plays.contains { $0.chat == p.chat && $0.date == before && $0.last == true }
-        }) { won.append(.comebackKid) }
+        if best >= 7 { won.append(.lockedIn) }
+        let winDays = Set(plays.filter { $0.won == true }.compactMap(\.date))
+        if winDays.contains(where: { streak(endingAt: $0, winDays) >= 3 }) { won.append(.glazing) }
+        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count == Game.allCases.count }) { won.append(.pumpkin) }
+        // Five days up to a Friday is Monday to Friday.
+        if days.contains(where: { d in
+            guard let date = formatter.date(from: d), calendar.component(.weekday, from: date) == 6 else { return false }
+            return streak(endingAt: d, days) >= 5
+        }) { won.append(.adulting) }
+        let dates = days.sorted().compactMap { formatter.date(from: $0) }
+        if zip(dates, dates.dropFirst()).contains(where: { (calendar.dateComponents([.day], from: $0, to: $1).day ?? 0) >= 4 }) { won.append(.bedRotting) }
         return won
     }
 

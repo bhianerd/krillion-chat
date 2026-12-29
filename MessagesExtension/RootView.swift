@@ -25,6 +25,8 @@ struct RootView: View {
                 ClubView(model: model)
             case .stamps:
                 StampBookView(model: model)
+            case .stickers:
+                StickersView(model: model)
             }
             if let stamp = model.newStamps.first {
                 StampMoment(stamp: stamp, compact: model.presentationStyle != .expanded) { model.newStamps.removeFirst() }
@@ -93,24 +95,15 @@ private struct HomeView: View {
         VStack(spacing: expanded ? 16 : 8) {
             HStack(alignment: .center, spacing: 8) {
                 Text("Daily Doodle Club")
-                    .font(rounded(expanded ? 30 : 21, .heavy))
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Sparkle().fill(Palette.butter).frame(width: 14, height: 14)
+                    .font(rounded(expanded ? 28 : 19, .heavy))
+                    .lineLimit(expanded ? 1 : 2).minimumScaleFactor(0.7)
+                if expanded { Sparkle().fill(Palette.butter).frame(width: 14, height: 14) }
                 Spacer(minLength: 4)
-                Button { model.showClub() } label: {
-                    Text("🏆").font(.system(size: expanded ? 20 : 16))
-                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
-                        .background(Circle().fill(Palette.butter.opacity(0.6)))
+                if !expanded {
+                    RoundButton(icon: "🏆", label: "Club leaderboard", fill: Palette.butter) { model.showClub() }
+                    RoundButton(icon: "📖", label: "Stamp book", fill: Palette.lavender) { model.showStamps() }
+                    RoundButton(icon: "😜", label: "Stickers", fill: Palette.blush) { model.showStickers() }
                 }
-                .buttonStyle(SquishStyle())
-                .accessibilityLabel("Club leaderboard")
-                Button { model.showStamps() } label: {
-                    Text("📖").font(.system(size: expanded ? 20 : 16))
-                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
-                        .background(Circle().fill(Palette.lavender.opacity(0.6)))
-                }
-                .buttonStyle(SquishStyle())
-                .accessibilityLabel("Stamp book")
                 TextField("Your name", text: $model.name)
                     .focused($nameFocused)
                     .autocorrectionDisabled()
@@ -119,6 +112,14 @@ private struct HomeView: View {
                     .padding(.vertical, 6).padding(.horizontal, 10)
                     .frame(width: 92)
                     .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
+            }
+            if expanded {
+                HStack(spacing: 8) {
+                    Button { model.showClub() } label: { Text("🏆 Wins") }.buttonStyle(PillStyle(fill: Palette.butter))
+                    Button { model.showStamps() } label: { Text("📖 Stamps") }.buttonStyle(PillStyle(fill: Palette.lavender))
+                    Button { model.showStickers() } label: { Text("😜 Stickers") }.buttonStyle(PillStyle(fill: Palette.blush))
+                }
+                .lineLimit(1)
             }
 
             if let invite {
@@ -486,7 +487,7 @@ private struct ScoresView: View {
                             }
                         }
                         if !done, game.players.contains(where: { $0.guesses != nil }) {
-                            Text("🤫 Guesses are revealed once everyone has played")
+                            Text("🤫 Everyone sees each other's guesses once the whole chat has played")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                         }
                         if model.canResend {
@@ -511,6 +512,38 @@ private struct ScoresView: View {
     }
 }
 
+/// A small round button on the compact home screen.
+private struct RoundButton: View {
+    let icon: String
+    let label: String
+    let fill: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(icon).font(.system(size: 16))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(fill.opacity(0.6)))
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: - Stickers
+
+private struct StickersView: View {
+    @ObservedObject var model: AppModel
+    @State private var edition = Stamp.Edition.starter
+
+    var body: some View {
+        StickersPanel(edition: $edition, earned: Set(model.stampBook.earned.keys),
+                      back: { model.goHome() }, openBook: { model.showStamps() }) { stamps in
+            StickerDrawer(stamps: stamps).id(stamps)   // a new browser when the set changes
+        }
+    }
+}
+
 // MARK: - Stamp book
 
 private struct StampBookView: View {
@@ -522,9 +555,9 @@ private struct StampBookView: View {
             StampBookTitle(count: earned.count).padding(.horizontal, 20).padding(.top, 14)
             GeometryReader { geo in
                 TabView {
-                    ForEach(0..<StampPage.pages, id: \.self) { page in
+                    ForEach(Stamp.Edition.allCases) { edition in
                         ScrollView {
-                            StampPage(page: page, earned: earned, width: min(380, geo.size.width - 28))
+                            StampPage(edition: edition, earned: earned, width: min(380, geo.size.width - 28))
                                 .frame(maxWidth: .infinity).padding(.bottom, 44)
                         }
                     }
