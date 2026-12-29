@@ -268,12 +268,30 @@ struct ClubStore {
 
     private var storageKey: String { "club.\(chatKey)" }
 
+    // Keep the local name with the week we played, before a new week can replace it.
+    func rememberPlayer(_ name: String) {
+        guard name != "Player", !name.isEmpty else { return }
+        let week = Club.weekID(for:now())
+        defaults.set(name, forKey:storageKey + ".seat." + week)
+    }
+
+    private func award(_ club: Club) {
+        let nameKey = storageKey + ".seat." + club.w
+        let name = defaults.string(forKey:nameKey) ?? defaults.string(forKey:"kc.name")
+        guard let name, name != "Player", !name.isEmpty,
+              club.leaders.contains(where: { $0.name == name }),
+              club.results.contains(where: { $0.players.contains(where: { $0 != name && $0 != "Player" }) })
+        else { return }
+        WeeklyPrizes(chat:chatKey,defaults:defaults).grant([club.w])
+    }
+
     /// The current week's board. Rolls over (keeping last week's champion) when the week changed.
     func load() -> Saved {
         let week = Club.weekID(for: now())
         var saved = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
             ?? Saved(club: Club(w: week))
         if saved.club.w < week {
+            award(saved.club)
             saved = Saved(club: Club(w: week, a: saved.club.closingTotals), lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
             save(saved)
         }
@@ -289,6 +307,7 @@ struct ClubStore {
     func merge(_ incoming: Club) -> Saved {
         var saved = load()
         if incoming.w > saved.club.w {
+            award(saved.club)
             var next = incoming
             next.a = Club.larger(incoming.a ?? [:], saved.club.closingTotals)
             saved = Saved(club: next, lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)

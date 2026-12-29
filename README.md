@@ -28,6 +28,15 @@ Turn-based, nobody has to be online at the same time:
 
 Friends without the app (or on a Mac) get a link that opens the game in their browser.
 
+## Card packs
+
+Win the weekly crown in a chat to earn a card pack, and every phone gets one free pack in the first
+chat it opens. Choose a remote pack (Daydream Dispatch, Pixel Pals) or an in-person pack (Sketchbook
+Social, Inkstorm), tap it to see four cards, and keep one. A pack that's open but not kept shows the
+same four when you come back. Pack wrappers are built by `Tools/pack_art.py` and the set 02 card
+frames by `Tools/card_frames.py`, both from the original art. `scripts/playthrough.sh` walks the
+packs on a simulator and saves each screen.
+
 ## How it works
 
 - No private API calls: each game runs in a `WKWebView`, exactly like in Safari. Only the current

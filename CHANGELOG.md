@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.19.0 (build 39)
+- Card packs: opening a pack now shows four different cards and you keep one. Leave before choosing and the same four are waiting when you come back.
+- A free pack for everyone: the first chat you open gets one free pack, so you can try it before winning a week.
+- Cleaner pack art: no pale box around the packs, and Daydream Dispatch and Inkstorm now show their Remote and In person badges like the other two.
+- Set 02 cards (#101 to #150) now use the same frames, tags and lettering as the original cards.
+- Your collection shows the cards you own, with Show all 150 to see every slot.
+
 ## 1.13.2 (build 28)
 - Kabloom: when the keyboard came up for an answer, the game page could jump up and down and hide the answer box until time ran out. The game page now ends just above the keyboard instead of sitting behind it, so the answer box stays in view. Krillion's answer box gets the same room.
 

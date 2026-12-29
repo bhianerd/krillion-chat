@@ -141,6 +141,11 @@ private struct HomeView: View {
                 .lineLimit(1)
             }
 
+            if expanded {
+                if let chat = model.clubStore?.chatKey, model.earnsStamps {
+                    WinnerShelf(chat: chat, send: model.sharePrize).id(chat)
+                }
+            }
             if let invite {
                 Text("\(names(invite)) \(invite.game.playedVerb) \(invite.title). Your turn!")
                     .font(rounded(14, .bold))
@@ -232,6 +237,9 @@ private struct PlayView: View {
     @State private var typedScore = ""
     @State private var showTips = true
     @State private var askingMapTapName = false
+    #if TESTER_LOG
+    @State private var hintsOpen = false
+    #endif
     @State private var typedMapTapName = ""
 
     var body: some View {
@@ -248,7 +256,21 @@ private struct PlayView: View {
                     VersusMascots(size: 26)
                     Text("Versus").font(rounded(18, .heavy))
                 } else {
+                    #if TESTER_LOG
+                    if game == .krillion && model.canHint {
+                        Button { hintsOpen.toggle() } label: {
+                            Mascot(game: game, size: 34)
+                                .background(Circle().fill(hintsOpen ? Color.white : Color.clear))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(hintsOpen ? "Hide mixed picks" : "Show mixed picks")
+                    } else {
+                        Mascot(game: game, size: 34)
+                    }
+                    #else
                     Mascot(game: game, size: 34)
+                    #endif
                     Text(model.playingName).font(rounded(18, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                     if game == .dles, model.dle != nil {
                         Button { model.pickAnotherDle() } label: { Image(systemName: "square.grid.2x2").font(.system(size: 15, weight: .bold)) }
@@ -312,6 +334,11 @@ private struct PlayView: View {
                 PlayedSoFar(game: game, state: model.soFar(game), chatSize: model.chatSize, me: model.localID)
             }
 
+            #if TESTER_LOG
+            if hintsOpen && game == .krillion && !versus && model.canHint && model.captured == nil {
+                DivePanel(model: model)
+            }
+            #endif
             WebViewContainer(webView: model.webView)
                 .padding(.bottom, model.keyboardOverlap)
                 .ignoresSafeArea(edges: .bottom)
@@ -970,3 +997,72 @@ private struct GPABoard: View {
         }
     }
 }
+
+#if TESTER_LOG
+private struct DivePanel: View {
+    @ObservedObject var model: AppModel
+    @State private var rounds = [DiveHints.Round]()
+    @State private var index = 0
+    @State private var failed = false
+    @State private var retry = 0
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if rounds.indices.contains(index) {
+                Button { index -= 1 } label: {
+                    Image(systemName: "chevron.left").frame(width: 32, height: 44)
+                }.disabled(index == 0).accessibilityLabel("Previous prompt")
+                VStack(alignment: .leading, spacing: 3) {
+                    let header = rounds[index].picks.isEmpty ? "No picks yet" : "\(rounds[index].source) · \(rounds[index].points) pts"
+                    Text("\(header) · \(index + 1)/7 · \(rounds[index].prompt)")
+                        .font(rounded(11)).lineLimit(2).foregroundStyle(Palette.ink.opacity(0.8))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            if rounds[index].picks.isEmpty {
+                                Button("Refresh picks") { retry += 1 }.buttonStyle(.bordered)
+                            }
+                            ForEach(rounds[index].picks, id: \.self) { pick in
+                                Text(pick).font(rounded(15, .bold)).fixedSize()
+                                    .padding(.horizontal, 8).padding(.vertical, 3)
+                                    .background(.white, in: Capsule())
+                            }
+                        }
+                    }.id(index)
+                }
+                Button { index += 1 } label: {
+                    Image(systemName: "chevron.right").frame(width: 32, height: 44)
+                }.disabled(index == rounds.count - 1).accessibilityLabel("Next prompt")
+            } else if failed {
+                Text("Today’s mixed picks aren’t available.")
+                Button("Retry") { failed = false; retry += 1 }.buttonStyle(.bordered)
+            } else {
+                ProgressView().controlSize(.small)
+                Text("Looking up today’s mixed picks…")
+            }
+        }
+        .font(rounded(13)).foregroundStyle(Palette.ink)
+        .frame(maxWidth: .infinity).padding(.vertical, 5)
+        .background(Color(red: 1, green: 0.91, blue: 0.94))
+        .task(id: retry) {
+            do {
+                let loaded = try await DiveHints.load(DiveHints.day(), installation: model.tester.installID)
+                try Task.checkCancellation()
+                if rounds.isEmpty { model.diveRound = -1 }
+                rounds = loaded
+            } catch { if !Task.isCancelled { failed = true } }
+        }
+        .task(id: !rounds.isEmpty && !model.isLoading) {
+            guard !rounds.isEmpty, !model.isLoading else { return }
+            _ = try? await model.webView.callAsyncJavaScript(DiveHints.watch,
+                arguments: ["prompts": rounds.map(\.prompt)], in: nil, contentWorld: .defaultClient)
+        }
+        .onChange(of: model.diveRound) { _, new in
+            if rounds.indices.contains(new) { index = new }
+        }
+        .onDisappear {
+            model.webView.evaluateJavaScript("globalThis.hintObserver?.disconnect(); void 0",
+                in: nil, in: .defaultClient, completionHandler: nil)
+        }
+    }
+}
+#endif

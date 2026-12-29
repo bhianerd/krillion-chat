@@ -92,6 +92,8 @@ final class AppModel: NSObject, ObservableObject {
     @Published var askTesterName = false
 
     #if TESTER_LOG
+    @Published var diveRound = -1
+    lazy var canHint = DiveHints.allowed(tester.installID)
     let tester = TesterLog(defaults: .standard)
 
     /// Called each time the app opens in a chat.
@@ -234,6 +236,7 @@ final class AppModel: NSObject, ObservableObject {
     static let debugFriendNames = ["", "Sam", "Kim"]
     #endif
 
+    var sharePrize: (Int) -> Void = { _ in }
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
     var sendScore: (Capture) -> Void = { _ in }
     var resend: (GameState) -> Void = { _ in }
@@ -584,6 +587,11 @@ final class AppModel: NSObject, ObservableObject {
 
     private func makeWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
+        #if TESTER_LOG
+        if canHint {
+            config.userContentController.add(WeakScriptHandler(self), contentWorld: .defaultClient, name: "diveRound")
+        }
+        #endif
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -708,6 +716,14 @@ final class AppModel: NSObject, ObservableObject {
 
 extension AppModel: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        #if TESTER_LOG
+        if message.name == "diveRound" {
+            guard canHint, message.frameInfo.isMainFrame, let index = message.body as? Int,
+                  (-1...6).contains(index) else { return }
+            diveRound = index
+            return
+        }
+        #endif
         if let text = message.body as? String { return received(sharedText: text) }
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil { return pageIsReady() }
