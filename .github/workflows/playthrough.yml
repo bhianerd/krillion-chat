@@ -1,0 +1,31 @@
+# Scripted simulator playthrough of the home screen and card packs. Screens are uploaded as an
+# artifact and also printed into the log, downscaled, for reviewers without artifact access.
+name: playthrough
+on:
+  pull_request:
+    paths: ["MessagesExtension/**", "Tools/Playthrough/**", "scripts/playthrough.sh", ".github/workflows/playthrough.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "playthrough-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: scripts/playthrough.sh
+      - if: always()
+        run: |
+          mkdir -p build/screens
+          for f in build/playthrough/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 50 -Z 900 "$f" --out "build/screens/$(basename "${f%.png}").jpg" >/dev/null
+          done
+          for f in build/screens/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "==SCREEN $(basename "$f")"; base64 -i "$f" | tr -d '\n'; echo; echo "==END"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: playthrough, path: build/playthrough }
