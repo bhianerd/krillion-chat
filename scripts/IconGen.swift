@@ -108,7 +108,10 @@ struct IconGen {
                 home([.krillion, .maptap, .kabloom, .popquiz], 7).overlay(Color.white.opacity(0.65)).overlay(GameUnlock(game: .popquiz, size: 140))
             }.padding(16).background(.white), width: 1704, height: 1664, to: "\(previewDir)/../screens/v12-home.png", renderScale: 2)
             func quiz(_ set: (QuizSession) -> Void) -> some View {
-                let s = QuizSession(day: "2026-12-10")
+                // Each preview starts from a clean save instead of the last one's.
+                let defaults = UserDefaults(suiteName: "icongen-quiz-preview")!
+                defaults.removePersistentDomain(forName: "icongen-quiz-preview")
+                let s = QuizSession(day: "2026-12-10", defaults: defaults)
                 set(s)
                 return PopQuizView(model: AppModel(), session: s).buttonStyle(.plain).frame(width: 402, height: 760).foregroundStyle(Palette.ink)
                     .background(LinearGradient(colors: Game.popquiz.wash, startPoint: .top, endPoint: .bottom))

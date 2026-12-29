@@ -9,6 +9,9 @@ final class AppModel: ObservableObject {
     @Published var newStamps: [Stamp] = []
     let stampBook = StampBook(defaults: UserDefaults(suiteName: "preview")!)
     var hasPlayedThisGame = false
+    @Published var chatSize = 2
+    var localID: String { "preview" }
+    func soFar(_ game: Game) -> GameState? { nil }
     func goHome() {}
     func playedToday(_ game: Game) -> GameState? { nil }
     func send(_ capture: Capture) {}

@@ -115,6 +115,12 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Krillion points as meters (10 m a point), without trapping on an absurd typed-in or decoded score.
+    private static func meters(_ points: Int) -> String {
+        let (m, overflow) = points.multipliedReportingOverflow(by: 10)
+        return (overflow ? (points < 0 ? Int.min : Int.max) : m).formatted()
+    }
+
     private func guesses(_ n: Int) -> String { "\(n) guess\(n == 1 ? "" : "es")" }
 
     /// Highest possible score, when the game has one (checks typed-in scores).
@@ -134,7 +140,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     /// `outOf` is how many questions Kabloom had that day, when known.
     func format(_ score: Int, outOf: Int? = nil) -> String {
         switch self {
-        case .krillion: return "\((score * 10).formatted()) m"
+        case .krillion: return "\(Self.meters(score)) m"
         case .maptap: return "\(score.formatted()) pts"
         case .kabloom: return outOf.map { "\(score)/\($0)" } ?? "\(score) right"
         case .globle: return guesses(score)
@@ -162,7 +168,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     /// "Got it! 664 points"
     func gotIt(_ score: Int, outOf: Int? = nil) -> String {
         switch self {
-        case .krillion: return "Got it! \((score * 10).formatted()) m deep"
+        case .krillion: return "Got it! \(Self.meters(score)) m deep"
         case .maptap: return "Got it! \(score.formatted()) points"
         case .kabloom: return "Got it! \(score) \(outOf.map { "out of \($0)" } ?? "right")"
         case .popquiz: return "Got it! \(score.formatted()) points"

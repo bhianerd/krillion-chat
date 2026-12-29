@@ -396,6 +396,9 @@ struct QuizSave: Codable, Equatable {
     }
 
     func store(player: String, defaults: UserDefaults = .standard) {
+        // Only the latest day is kept, so an older quiz never replaces a newer day's progress.
+        if let saved = defaults.data(forKey: Self.key(player)).flatMap({ try? JSONDecoder().decode(QuizSave.self, from: $0) }),
+           saved.day > day { return }
         if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key(player)) }
     }
 }

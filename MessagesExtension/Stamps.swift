@@ -307,7 +307,9 @@ struct StampBook {
             if marks.hasPrefix("F") { win(.brainrot); if marks.hasSuffix("★") { win(.isThisReal) } }
             if marks.count >= 5, marks.prefix(5).allSatisfy({ "BC".contains($0) }) { win(.mid) }
             if mine.score % 100 == 67 { win(.sixSeven) }
-            if QuizScore.greatMinds(state.players).contains(where: { $0.2.contains(mine.name) }) { win(.npc) }
+            // By id, not name: two players can share a display name.
+            let byID = state.players.map { (p: GameState.Player) -> GameState.Player in var q = p; q.name = q.id; return q }
+            if QuizScore.greatMinds(byID).contains(where: { $0.2.contains(me) }) { win(.npc) }
         case .dles:
             // First try, or every one right.
             if let d = state.dle, d.lowerIsBetter ? mine.score == 1 : mine.score == d.m { win(.noCap) }
@@ -345,7 +347,12 @@ struct StampBook {
         if best >= 7 { won.append(.lockedIn) }
         let winDays = Set(plays.filter { $0.won == true }.compactMap(\.date))
         if winDays.contains(where: { streak(endingAt: $0, winDays) >= 3 }) { won.append(.glazing) }
-        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(\.game)).count >= 3 }) { won.append(.pumpkin) }
+        // Each dle is its own game (Wordle and Worldle are two); the same one twice still counts once.
+        func kind(_ p: Play) -> String {
+            guard p.game == .dles, let space = p.day.lastIndex(of: " ") else { return p.game.rawValue }
+            return "dles " + String(p.day[..<space])
+        }
+        if days.contains(where: { d in Set(plays.filter { $0.date == d }.map(kind)).count >= 3 }) { won.append(.pumpkin) }
         if plays.filter({ $0.game == .globle && $0.won == true }).count >= 3 { won.append(.daBomb) }
         let framedDays = Set(plays.filter { $0.game == .framed }.compactMap(\.date))
         if framedDays.contains(where: { streak(endingAt: $0, framedDays) >= 5 }) { won.append(.digIt) }

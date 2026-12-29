@@ -692,6 +692,8 @@ final class AppModel: NSObject, ObservableObject {
           navigator.share = function (d) {
             var t = [d && d.title, d && d.text, d && d.url].filter(Boolean).join('\\n');
             report(t);
+            // Modes the app doesn't score (Krillion's archive, Shuffle and endless runs) keep the game's own share sheet.
+            if (/Krillion\\s*(\\u27F2|Shuffle|\\u221E)/.test(t)) { return share(d); }
             // A daily result goes straight to the chat: skip the share sheet that would cover the Send button.
             // So does a dle's ("Wordle 1,642 4/6", a grid of coloured squares).
             if (/Final score|krillion|kabloom|globle|contexto/i.test(t) || (location.hostname !== '\(Dle.directoryHost)' && !/maptap/.test(location.hostname) && /\\d\\s*\\/\\s*\\d|#\\d|\\uD83D\\uDFE9|\\uD83D\\uDFE8|\\u2B1B|\\u2B1C/.test(t))) { return Promise.resolve(); }
@@ -727,7 +729,13 @@ extension AppModel: WKScriptMessageHandler {
         if let text = message.body as? String { return received(sharedText: text) }
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil { return pageIsReady() }
-        if body["versus"] != nil { return receivedVersus(body) }
+        if body["versus"] != nil {
+            // Any page in this web view can post to "shared", so only MapTap itself may name your MapTap account or report a Versus score.
+            let origin = message.frameInfo.securityOrigin, maptap = Game.maptap.host
+            guard message.frameInfo.isMainFrame, origin.protocol == "https",
+                  origin.host == maptap || origin.host.hasSuffix("." + maptap) else { return }
+            return receivedVersus(body)
+        }
         if let name = body["dlePick"] as? String, let url = (body["url"] as? String).flatMap(URL.init(string:)) {
             pendingDle = (name, url)
             return

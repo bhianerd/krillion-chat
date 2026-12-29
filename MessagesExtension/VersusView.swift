@@ -327,6 +327,9 @@ struct VersusBanner: View {
         switch turn {
         case .open?: return "Sign in to MapTap, then start the match against \(model.versus?.host.mt ?? "your friend"). Your score comes back here."
         case .yourTurn?: return "Sign in to MapTap if asked, then play. Your score comes back here when you finish."
+        // No Challenge button while a match is under way, so don't point at one.
+        case .waiting?: return "Waiting on the other side of this match. Scores show here once both have played."
+        case .watching?: return "This match is between two friends. Start your own from the home screen."
         default:
             return model.myMapTapName == nil
                 ? "Sign in to MapTap (free), then tap Challenge to send the chat a 1v1."

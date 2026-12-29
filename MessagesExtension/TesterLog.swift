@@ -64,7 +64,8 @@ struct TesterLog {
     /// One name for both: once someone has said yes, renaming themselves updates the log too.
     /// Having a name on scores is not a yes: they still see the card, and a skip stays a skip.
     func follow(chatName: String) {
-        guard name != nil, let n = Self.clean(chatName) else { return }
+        // A yes to the current card, not just an old name: a name alone mustn't stand in for consent.
+        guard saidYes, let n = Self.clean(chatName) else { return }
         answer(n)
     }
 
