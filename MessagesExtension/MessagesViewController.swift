@@ -12,6 +12,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             self.requestPresentationStyle(style)
         }
         model.sendScore = { [weak self] capture in self?.sendScore(capture) }
+        model.resend = { [weak self] state in self?.send(state) }
         model.openExternally = { [weak self] url in self?.extensionContext?.open(url) }
 
         let host = UIHostingController(rootView: RootView(model: model))
@@ -61,7 +62,10 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func load(_ conversation: MSConversation, message: MSMessage?) {
         model.deviceID = conversation.localParticipantIdentifier.uuidString
         model.chatSize = conversation.remoteParticipantIdentifiers.count + 1
-        let state = message?.url.flatMap(GameLink.state(from:))
+        let log = GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
+                                                 remote: conversation.remoteParticipantIdentifiers))
+        model.gameLog = log
+        let state = message?.url.flatMap(GameLink.state(from:)).map(log.merge)
         loadClub(conversation, opened: state)
         model.showGame(state)
         if message != nil && model.screen == .scores { requestPresentationStyle(.expanded) }
@@ -94,13 +98,16 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func sendScore(_ capture: Capture) {
         guard let conversation = activeConversation else { return }
         let tapped = model.game?.game == capture.game ? model.game : nil
-        // A typed-in score has no day of its own: keep the tapped game's day, or use today.
-        let day = capture.day ?? tapped?.day ?? capture.game.todayKey()
+        let log = model.gameLog ?? GameLog(chatKey: ClubStore.key(local: conversation.localParticipantIdentifier,
+                                                                  remote: conversation.remoteParticipantIdentifiers))
+        // A typed-in score has no day of its own: keep the tapped game's day, or let the log pick today's.
+        send(log.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses),
+                        game: capture.game, day: capture.day ?? tapped?.day, opened: tapped))
+    }
 
-        // Add to the tapped game if it's the same game and day; otherwise this starts a new one.
-        let continuing = tapped?.day == day
-        var state = continuing ? tapped! : GameState(game: capture.game, day: day)
-        state.record(.init(id: model.localID, name: model.displayName, score: capture.score, rounds: capture.rounds, marks: capture.marks, guesses: capture.guesses))
+    private func send(_ game: GameState) {
+        guard let conversation = activeConversation else { return }
+        var state = game
 
         let expected = max(model.chatSize, state.players.count)
         let waiting = state.waitingCount(expected: expected)
@@ -127,7 +134,9 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
 
         // Same session = the bubble updates in place instead of stacking up.
-        let session = (continuing ? conversation.selectedMessage?.session : nil) ?? MSSession()
+        let selected = conversation.selectedMessage
+        let continuing = selected?.url.flatMap(GameLink.state(from:))?.sameGame(as: state) ?? false
+        let session = (continuing ? selected?.session : nil) ?? MSSession()
         let message = MSMessage(session: session)
         message.layout = layout
         // Friends without the app get a link that opens the game's site in their browser.

@@ -117,3 +117,15 @@ also checked on the Mac against the real share texts above.
 
 ## 2026-12-09: Quality gate (scripts/check.sh + GitHub Actions)
 scripts/check.sh is the local gate run before every push: XcodeGen (if no project is checked in), simulator build, the scheme's tests when it has a test target, SwiftLint if installed, gitleaks if installed. GitHub Actions only runs a gitleaks secret scan and checks this log exists, on Linux, because the repo is private and macOS runner minutes count 10x against the 2,000 free minutes; the real build stays local.
+
+## Build 6: resends keep the day's scores, Krillion shows what you typed
+- Each device keeps its chat's recent games (`GameLog`). A new bubble for the same game and day starts from those scores. A player's first score counts; later ones are ignored.
+- A game you've already played today opens its scores instead of the game, with a button to send the bubble again.
+- Krillion's "today" follows New York midnight, like the site.
+- Krillion chips show `rawAnswer` (typed). The site doesn't save tries it turns down, so the page script notes them as the site answers. Up to 3 per round show crossed out on the scores screen, once everyone has played. They're dropped first if a bubble's link gets too long.
+- `scripts/test.sh` runs the logic tests on the Mac without a simulator.
+
+## Build 7 (1.1.0): loading
+- "Loaded" means the game's text is on screen. WebKit's own loading flag also waits for ads and trackers, and Krillion's ad scripts sometimes kept it on.
+- If nothing shows in 10 seconds, a card offers Try again and Open in Safari. A page iOS shuts down is loaded again.
+- From here on: semantic versions, CHANGELOG.md, and a git tag for each uploaded build.

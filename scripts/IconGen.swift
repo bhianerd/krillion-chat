@@ -33,7 +33,8 @@ struct IconGen {
                       to: "\(previewDir)/\(name).png", renderScale: 2)
             }
             for (name, state, expected) in scoresScreens() {
-                write(ScoresPreview(state: state, expected: expected), width: 804, height: 1040,
+                let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
+                write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,
                       to: "\(previewDir)/../screens/\(name).png", renderScale: 2)
             }
         }
@@ -43,6 +44,7 @@ struct IconGen {
     struct ScoresPreview: View {
         let state: GameState
         let expected: Int
+        var height: CGFloat = 520
         var body: some View {
             let waiting = state.waitingCount(expected: expected)
             let done = waiting == 0
@@ -72,7 +74,7 @@ struct IconGen {
                 Spacer(minLength: 0)
             }
             .padding(18)
-            .frame(width: 402, height: 520)
+            .frame(width: 402, height: height)
             .background(LinearGradient(colors: state.game.wash, startPoint: .top, endPoint: .bottom))
             .foregroundStyle(Palette.ink)
         }
@@ -83,11 +85,16 @@ struct IconGen {
                                    guesses: "Dolphin~10|Mars~30|Haiku~60|Pizza~10|Violin~15|Paris~30|Mango~100")
         let sam = GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟",
                                    guesses: "Penguin~30|Saturn~60|—~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30")
+        let tAbs = GameState.Player(id: "a", name: "Abs", score: 225, marks: "🫧🐟🦑🫧🤡⬛🌟",
+                                    guesses: "Dolphin~10|Mars~30|Saturn~60~Whale~Shark|Pizza~10|Violin~15|unicorn~0~dragon|Mango~100")
+        let tSam = GameState.Player(id: "b", name: "Sam", score: 315, marks: "🐟🦑⬛🏮🫧🌟🐟",
+                                    guesses: "Penguin~30|Saturn~60~Pluto|blorp~0|Lasagna~85|Tuba~10|Oslo~100|Kiwi~30")
         let mAbs = GameState.Player(id: "a", name: "Abs", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨",
                                     guesses: "Reykjavik~610|Nairobi~480|Lima~2210|Osaka~150|Perth~3900")
         let mSam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 60], marks: "🎯😐🙂🤩😬",
                                     guesses: "Reykjavik~340|Nairobi~1210|Lima~95|Osaka~0|Perth~2400")
         return [
+            ("v6-krillion-tries", GameState(game: .krillion, day: "#147", players: [tAbs, tSam]), 2),
             ("v5-krillion-hidden", GameState(game: .krillion, day: "#147", players: [abs]), 2),
             ("v5-krillion-answers", GameState(game: .krillion, day: "#147", players: [abs, sam]), 2),
             ("v5-maptap-answers", GameState(game: .maptap, day: "December 9", players: [mAbs, mSam]), 2),
