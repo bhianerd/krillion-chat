@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.13.2 (build 28)
+- Kabloom: when the keyboard came up for an answer, the game page could jump up and down and hide the answer box until time ran out. The game page now ends just above the keyboard instead of sitting behind it, so the answer box stays in view. Krillion's answer box gets the same room.
+
 ## 1.13.1 (build 27)
 - Pop Quiz is saved once for the whole phone, not per group chat. Finish it in one chat and opening Pop Quiz in another chat shows your report card with a Hand it in button, instead of a fresh quiz (like Krillion). Quizzes started or finished on 1.13.0 carry over: the one furthest along is kept.
 - Your weekly and grading period report cards now count every quiz you took, whichever chat it was in.

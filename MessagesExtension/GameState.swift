@@ -673,3 +673,15 @@ enum ShareParser {
         }
     }
 }
+
+/// The game page used to stay full height under the keyboard. iOS then scrolled the page to show
+/// the focused answer box while the game's own code scrolled it back, so on some phones the page
+/// jumped up and down and the box never appeared (Kabloom, Dec 17). Now the page ends above it.
+enum KeyboardRoom {
+    /// Points of our view (from its bottom) hidden by a keyboard whose top edge is at
+    /// `keyboardTop` in our coordinates. 0 when it's off screen, below us, or not really there.
+    static func overlap(viewHeight: CGFloat, keyboardTop: CGFloat, keyboardHeight: CGFloat) -> CGFloat {
+        guard keyboardHeight > 0, viewHeight > 0, keyboardTop.isFinite else { return 0 }
+        return min(max(0, viewHeight - keyboardTop), viewHeight * 0.8)
+    }
+}

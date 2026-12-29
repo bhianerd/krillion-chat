@@ -7,6 +7,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     private let model = AppModel()
     private let sheetLock = SheetLock()
     private var screenWatch: AnyCancellable?
+    private var keyboardWatch: [NSObjectProtocol] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -37,6 +38,26 @@ final class MessagesViewController: MSMessagesAppViewController {
             guard let self else { return }
             self.sheetLock.set(screen == .playing, in: self, host: host)
         }
+
+        // Make room for the keyboard ourselves (see AppModel.keyboardOverlap).
+        let center = NotificationCenter.default
+        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
+            keyboardWatch.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated { self?.keyboardMoved(note) }
+            })
+        }
+    }
+
+    /// How much of our view the keyboard covers, so the game page can end above it.
+    private func keyboardMoved(_ note: Notification) {
+        var overlap: CGFloat = 0
+        if note.name != UIResponder.keyboardWillHideNotification,
+           let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+           let screen = view.window?.screen {
+            let kb = view.convert(end, from: screen.coordinateSpace)
+            overlap = KeyboardRoom.overlap(viewHeight: view.bounds.height, keyboardTop: kb.minY, keyboardHeight: kb.height)
+        }
+        if abs(overlap - model.keyboardOverlap) > 0.5 { model.keyboardOverlap = overlap }
     }
 
     override func viewDidAppear(_ animated: Bool) {
