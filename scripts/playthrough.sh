@@ -56,15 +56,17 @@ echo "Simulator $UDID"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
+DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
+# A reused simulator keeps the last run's result; clear it so a failed launch can't pass.
+rm -f "$DATA/Documents/playthrough/result.txt"
 set +e
 xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE"
 set -e
-DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 for i in $(seq 1 90); do test -f "$DATA/Documents/playthrough/result.txt" && break; sleep 2; done
 if [ ! -f "$DATA/Documents/playthrough/result.txt" ]; then
   echo "The playthrough didn't finish. Its last steps and any crash report:"
   cat "$DATA/Documents/playthrough-steps.txt" 2>/dev/null | tail -20 || true
-  report=$(ls -t ~/Library/Logs/DiagnosticReports/Playthrough* 2>/dev/null | head -1)
+  report=$(ls -t ~/Library/Logs/DiagnosticReports/Playthrough* 2>/dev/null | head -1 || true)
   [ -n "$report" ] && python3 - "$report" <<'PY' || true
 import json, sys
 text = open(sys.argv[1]).read()

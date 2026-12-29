@@ -94,6 +94,10 @@ final class QuizSession: ObservableObject {
     var seconds: Double { (pausedAt ?? Date()).timeIntervalSince(started) }
 
     func pause() { if pausedAt == nil { pausedAt = Date() } }
+    /// Off screen (back on the home screen): the clock stays stopped, even for a problem that starts meanwhile.
+    private var hidden = false
+    func hide() { hidden = true; pause() }
+    func show(running: Bool) { hidden = false; if running { resume() } }
     func resume() {
         if let p = pausedAt { started = started.addingTimeInterval(Date().timeIntervalSince(p)) }
         pausedAt = nil
@@ -111,7 +115,7 @@ final class QuizSession: ObservableObject {
     private func startProblem() {
         feedback = nil
         started = Date()
-        pausedAt = nil
+        pausedAt = hidden ? started : nil
         phase = .problem
     }
 
@@ -203,6 +207,8 @@ struct PopQuizView: View {
         .onChange(of: model.presentationStyle) { _, style in
             if style == .expanded { session.resume() } else { session.pause() }
         }
+        .onAppear { session.show(running: model.presentationStyle == .expanded) }
+        .onDisappear { session.hide() }
     }
 
     private var header: some View {

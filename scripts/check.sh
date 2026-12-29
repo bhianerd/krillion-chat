@@ -13,5 +13,4 @@ fi
 command -v swiftlint >/dev/null && { echo "== swiftlint"; swiftlint --quiet --strict; }
 echo "== secret scan"
 if command -v gitleaks >/dev/null; then gitleaks detect --no-banner --redact; else echo "gitleaks not installed locally; CI runs the secret scan"; fi
-xcrun simctl shutdown all 2>/dev/null || true
 echo "check.sh: all passed"

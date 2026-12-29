@@ -89,6 +89,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         super.didReceive(message, conversation: conversation)
         guard let state = message.url.flatMap(GameLink.state(from:)), let log = model.gameLog else { return }
         _ = log.merge(state)
+        // If it's the game on screen, show the new score too (merge leaves any other game alone).
+        model.game?.merge(state)
         model.objectWillChange.send()
     }
 

@@ -497,7 +497,7 @@ extension QuizMaker {
              ("A loop in code…", "repeats steps", ["stops the program", "deletes files", "draws circles"]),
              ("What does 'www' stand for?", "World Wide Web", ["Wide World Web", "Web World Wide", "World Web Wire"]),
              ("A bug in code is…", "a mistake", ["a virus", "a feature", "a keyboard"]),
-             ("Which is a programming language?", "Python", ["Cobra", "Viper", "Anaconda"]),
+             ("Which is a programming language?", "Python", ["Rattlesnake", "Cottonmouth", "Anaconda"]),
              ("What does Wi-Fi let you do?", "Connect without wires", ["Charge faster", "Print in color", "Save power"]),
              ("1 kilobyte is about how many bytes?", "1,000", ["100", "10", "1 million"])],
             [("Which data structure is last in, first out?", "Stack", ["Queue", "Tree", "Hash map"]),

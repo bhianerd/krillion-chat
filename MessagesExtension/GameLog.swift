@@ -88,12 +88,15 @@ struct GameLog {
             entries.append(Entry(state: GameState(game: state.game, day: state.day, dle: state.dle), touched: now()))
             return entries.count - 1
         }
-        for j in matches.dropFirst() {
+        // Matching the same date doesn't make two numbered puzzles one, so only drop what was actually joined.
+        var joined: [Int] = []
+        for j in matches.dropFirst() where entries[i].state.sameGame(as: entries[j].state) {
             entries[i].state.merge(entries[j].state)
             entries[i].played.merge(entries[j].played) { a, _ in a }
             entries[i].touched = max(entries[i].touched, entries[j].touched)
+            joined.append(j)
         }
-        for j in matches.dropFirst().reversed() { entries.remove(at: j) }
+        for j in joined.reversed() { entries.remove(at: j) }
         return i
     }
 }

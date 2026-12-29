@@ -18,3 +18,4 @@ try:
         print(r.status, out if out else "")
 except urllib.error.HTTPError as e:
     print(e.code, e.read().decode())
+    sys.exit(1)

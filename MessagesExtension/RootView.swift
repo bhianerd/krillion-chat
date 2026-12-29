@@ -366,7 +366,7 @@ private struct PlayView: View {
             } else {
                 Button("Send") {
                     if let score = Int(typedScore.filter(\.isNumber)), score >= 0, score <= (game.maxScore ?? .max),
-                       score > 0 || game == .kabloom {
+                       score > 0 || game.higherIsBetter {   // zero is a real score in points games, not in guesses
                         model.send(Capture(game: game, day: nil, score: score))
                     }
                     typedScore = ""
@@ -380,7 +380,7 @@ private struct PlayView: View {
 
     private func sendDle(_ picked: Dle, lowerIsBetter: Bool) {
         defer { typedScore = "" }
-        guard let score = Int(typedScore.filter(\.isNumber)), score > 0 else { return }
+        guard let score = Int(typedScore.filter(\.isNumber)), score > 0 || !lowerIsBetter else { return }
         var dle = picked
         // Keep what a share already told us; a typed score only says which way it goes.
         if dle.lo != lowerIsBetter { dle.lo = lowerIsBetter; dle.m = nil; dle.t = nil }
