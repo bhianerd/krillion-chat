@@ -130,6 +130,13 @@ check(kabloom("Kabloom #46 · 5 of 8 · kabloom.io") == "#46 5/8 -", "Kabloom pi
 check(kabloom("Kabloom #40 · 5 out of 7") == "#40 5/7 -" && kabloom("Kabloom #50 · 10/12") == "#50 10/12 -", "any number of questions up to 12")
 check(kabloom("Kabloom #46 🌋\n🟩🟩💥⬛⬛⬛⬛⬛") == "#46 2/8 🟩🟩💥⬛⬛⬛⬛⬛", "squares alone; a miss isn't a point")
 check(kabloom("Kabloom 12/10/2026") == "nil" && kabloom("Add me on Kabloom!") == "nil" && kabloom("5/8") == "nil", "other text isn't a score")
+// Dec 16: Kabloom's new text share, with 🔥 for an answer that burned one a later question needed.
+check(kabloom("Kabloom #52 🌋 7/8\n🟩🟩🟩🟩🟩🟩🔥💥\nBurned my answer at Q7. Needed it at Q8.\nBeat my climb 👉 https://kabloom.io/#beat=52-7") == "#52 7/8 🟩🟩🟩🟩🟩🟩🔥💥", "Kabloom's text share with a burned answer")
+check(kabloom("Kabloom #52 🌋\n🟩🔥🟩💥") == "#52 3/4 🟩🔥🟩💥", "a burned answer still counts as right")
+// Kabloom guesses: what you said and how many others said it; -1 is where the climb ended.
+let kg = Guesses.decode("Ring~12667|Star~-1|—~-1")
+check(kg.map { Guesses.label($0, game: .kabloom) } == ["Ring, 12,667 others said it", "Star, out", "time ran out"], "Kabloom guesses read out")
+check(Guesses.short(12667) == "12.7k" && Guesses.short(940) == "940" && Guesses.short(8000) == "8k", "short counts for the chips")
 check(Game.kabloom.format(6, outOf: 8) == "6/8" && Game.kabloom.format(6) == "6 right", "Kabloom score shown with its total")
 let older = try! JSONDecoder().decode(GameState.Player.self, from: Data(#"{"id":"a","name":"A","score":5}"#.utf8))
 check(older.outOf == nil && older.stamps == nil, "players from older versions still open")
@@ -376,6 +383,13 @@ do {
     check(back.missingGuesses.isEmpty, "nothing flagged when everyone's answers came through")
     var none = k; for i in none.players.indices { none.players[i].guesses = nil }
     check(none.missingGuesses.isEmpty, "no note when nobody's guesses were read (e.g. Kabloom)")
+    // Kabloom answers come through now too, so a friend on an older app gets the same note.
+    var kb = GameState(game: .kabloom, day: "#52", players: [
+        .init(id: "me", name: "Abs", score: 7, marks: "🟩🟩🟩🟩🟩🟩🔥💥", guesses: "Ring~12667|—~-1", outOf: 8),
+        .init(id: "sam", name: "Sam", score: 5, marks: "🟩🟩🟩🟩🟩💥", outOf: 8)])
+    check(kb.missingGuesses.map(\.id) == ["sam"], "Kabloom flags a friend whose answers didn't come")
+    kb.players[1].guesses = "Glove~8061|—~-1"
+    check(kb.missingGuesses.isEmpty && kb.canSeeGuesses("me") && !kb.canSeeGuesses("kim"), "Kabloom guesses only for players who've played")
 }
 
 // Dec 13: whoever doesn't play before the day is over places last, as a 0, and the game still counts.
@@ -666,6 +680,118 @@ do {
     """)
     check(page.evaluateScript("posted.length + ' ' + posted[0].dlePick.split('\\n')[0] + ' ' + posted[0].url").toString() == "1 Worldle https://worldle.teuteuf.fr/", "the dles list reports the game tapped, not its own pages")
     check(page.exception == nil, "dles list script runs cleanly")
+}
+
+// Tester log: a first name, the build and the phone, once per session.
+do {
+    let d = UserDefaults(suiteName: "kc.tests.tester")!
+    d.removePersistentDomain(forName: "kc.tests.tester")
+    var t = ISO8601DateFormatter().date(from: "2026-12-15T18:00:00Z")!
+    let tl = TesterLog(defaults: d, now: { t })
+    check(tl.needsName, "a new install asks who's testing")
+    check(tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false) == nil, "nothing is sent before the name question is answered")
+    tl.answer("  Priya  ")
+    check(!tl.needsName && tl.name == "Priya", "the name is saved, trimmed")
+    let first = tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false, force: true)
+    check(first?.name == "Priya" && first?.build == "20" && first?.app_version == "1.9.0" && first?.device_model == "iPhone17,1" && first?.ios_version == "27.2.1", "the first row has name, version, build, phone and iOS")
+    let json = String(decoding: try! JSONEncoder().encode(first!), as: UTF8.self)
+    check(Set((try! JSONSerialization.jsonObject(with: Data(json.utf8)) as! [String: Any]).keys) == ["install_id", "session_id", "name", "app_version", "build", "device_model", "ios_version", "is_debug"], "the row holds only those fields")
+    t = t.addingTimeInterval(5 * 60)
+    check(tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false) == nil, "reopening within 10 minutes is the same session")
+    t = t.addingTimeInterval(6 * 60)
+    let second = tl.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false)
+    check(second != nil && second?.session_id != first?.session_id && second?.install_id == first?.install_id, "a later open is a new session on the same install")
+    check(tl.entryForOpen(version: "1.9.1", build: "21", device: "iPhone17,1", os: "27.2.1", debug: false)?.build == "21", "a new build logs straight away")
+    tl.answer(String(repeating: "x", count: 60))
+    check(tl.name?.count == 40, "long names are cut to 40 characters")
+    let skipper = TesterLog(defaults: UserDefaults(suiteName: "kc.tests.tester2")!, now: { t })
+    skipper.defaults.removePersistentDomain(forName: "kc.tests.tester2")
+    skipper.answer("   ")
+    check(!skipper.needsName && skipper.name == nil, "skipping counts as answered, with no name")
+    check(skipper.entryForOpen(version: "1.9.0", build: "20", device: "iPhone15,4", os: "26.6.1", debug: false, force: true) == nil, "a skip sends nothing, even straight away")
+    check(skipper.entryForOpen(version: "1.9.1", build: "21", device: "iPhone15,4", os: "26.6.1", debug: false) == nil, "a skip sends nothing on later builds either")
+    check(TesterLogSink.endpoint.isEmpty || TesterLogSink.request(for: first!)?.value(forHTTPHeaderField: "Prefer") == "return=minimal", "the request asks for nothing back")
+    // One name for both, but only after a yes.
+    let named = TesterLog(defaults: UserDefaults(suiteName: "kc.tests.tester3")!, now: { t })
+    named.defaults.removePersistentDomain(forName: "kc.tests.tester3")
+    named.follow(chatName: "Sam")
+    check(named.needsName && named.name == nil, "someone who already has a name still sees the card")
+    check(named.entryForOpen(version: "1.9.0", build: "20", device: "iPhone17,1", os: "27.2.1", debug: false, force: true) == nil, "and nothing is sent before they answer it")
+    named.answer("Sam")
+    named.follow(chatName: "Samwise")
+    check(named.name == "Samwise", "after a yes, renaming yourself updates the log")
+    named.follow(chatName: "  ")
+    check(named.name == "Samwise", "clearing the name box doesn't wipe the log's name")
+    skipper.follow(chatName: "Kim")
+    check(!skipper.needsName && skipper.name == nil && skipper.entryForOpen(version: "1.9.0", build: "20", device: "iPhone15,4", os: "26.6.1", debug: false, force: true) == nil, "naming yourself after a skip doesn't turn the log on")
+    d.removePersistentDomain(forName: "kc.tests.tester")
+    skipper.defaults.removePersistentDomain(forName: "kc.tests.tester2")
+    named.defaults.removePersistentDomain(forName: "kc.tests.tester3")
+}
+
+// Debug log: nothing leaves before Save, a skip throws it all away, a daily cap, App Store builds have none of it.
+do {
+    func fresh(_ name: String) -> UserDefaults {
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+    var t = ISO8601DateFormatter().date(from: "2026-12-16T18:00:00Z")!
+    let yes = TesterLog(defaults: fresh("kc.tests.debug1"), now: { t })
+    let log = DebugLog(tester: yes, version: "1.12.0", build: "25", debug: false, now: { t })
+    check(log.record(.event, "play", game: "krillion"), "events are noted while the card is still up")
+    check(log.takeBatch().isEmpty && log.waitingCount == 1, "but nothing is ready to send before the card is answered")
+    yes.answer("Priya")
+    log.record(.error, "capture_failed", game: "maptap", detail: "www.maptap.gg December 16 / 85 68 / Final skore: 664")
+    let batch = log.takeBatch()
+    check(batch.map(\.event) == ["play", "capture_failed"] && log.waitingCount == 0, "after Save, what was noted goes out together")
+    check(batch[1].kind == .error && batch[1].game == "maptap" && batch[1].detail?.contains("Final skore") == true, "a score the app couldn't read keeps its game and share text")
+    check(batch.allSatisfy { $0.build == "25" && $0.app_version == "1.12.0" && $0.install_id == yes.installID && $0.session_id == log.sessionID }, "rows carry the build, version, install and session")
+    let rows = try! JSONSerialization.jsonObject(with: DebugLog.request(for: batch)!.httpBody!) as! [[String: Any]]
+    let keys = Set(["install_id", "session_id", "at", "app_version", "build", "kind", "event", "game", "detail", "is_debug"])
+    check(rows.count == 2 && rows.allSatisfy { Set($0.keys) == keys }, "every row has the same keys (empty ones as null), so the batch is accepted")
+    check(rows[0]["detail"] is NSNull && !rows.contains { $0["name"] != nil }, "no name in debug rows; the install id links to the tester log")
+    check(DebugLog.request(for: [])  == nil, "an empty batch sends nothing")
+    check(DebugLog.request(for: batch)?.value(forHTTPHeaderField: "Prefer") == "return=minimal", "the request asks for nothing back")
+    log.record(.error, "capture_failed", detail: String(repeating: "x", count: 5000))
+    check(log.takeBatch().first?.detail?.count == DebugLog.maxDetail, "long share text is cut")
+
+    // Daily cap.
+    var sent = 0
+    for _ in 0..<(DebugLog.maxPerDay + 20) where log.record(.event, "play") { sent += 1 }
+    check(sent == DebugLog.maxPerDay - 3, "no more than the daily cap per phone")
+    t = t.addingTimeInterval(24 * 3600)
+    check(log.record(.event, "play"), "the cap resets the next day")
+    _ = log.takeBatch()
+
+    // Skip.
+    let no = TesterLog(defaults: fresh("kc.tests.debug2"), now: { t })
+    let skipLog = DebugLog(tester: no, version: "1.12.0", build: "25", debug: false, now: { t })
+    skipLog.record(.event, "open")
+    no.answer(nil)
+    check(skipLog.takeBatch().isEmpty && skipLog.waitingCount == 0, "a skip throws away what was noted while the card was up")
+    check(!skipLog.record(.error, "load_failed") && skipLog.takeBatch().isEmpty, "and nothing is noted or sent after a skip")
+    no.follow(chatName: "Kim")
+    check(!skipLog.record(.event, "play"), "naming yourself after a skip doesn't turn it on")
+
+    // Waiting room is capped.
+    let waiting = DebugLog(tester: TesterLog(defaults: fresh("kc.tests.debug3"), now: { t }), version: "1", build: "1", debug: true, now: { t })
+    for _ in 0..<(DebugLog.maxWaiting + 10) { waiting.record(.event, "open") }
+    check(waiting.waitingCount == DebugLog.maxWaiting, "only a few events wait for the card")
+
+    // Said yes to the old card (before the debug log): asked again, once.
+    let old = fresh("kc.tests.debug4")
+    old.set(true, forKey: TesterLog.askedKey)
+    old.set("Sam", forKey: TesterLog.nameKey)
+    let oldYes = TesterLog(defaults: old, now: { t })
+    check(oldYes.needsName && !oldYes.saidYes, "a yes to the old card sees the new card once")
+    check(oldYes.entryForOpen(version: "1.12.0", build: "25", device: "iPhone17,1", os: "27.2", debug: false, force: true) == nil, "and the tester log waits for that answer too")
+    oldYes.answer("Sam")
+    check(!oldYes.needsName && oldYes.saidYes, "answered: not asked again")
+    let oldNo = fresh("kc.tests.debug5")
+    oldNo.set(true, forKey: TesterLog.askedKey)
+    check(!TesterLog(defaults: oldNo, now: { t }).needsName, "a skip on the old card stays a skip (not asked again)")
+    for n in 1...5 { UserDefaults.standard.removePersistentDomain(forName: "kc.tests.debug\(n)") }
 }
 
 defaults.removePersistentDomain(forName: suite)

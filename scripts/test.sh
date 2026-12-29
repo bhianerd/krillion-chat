@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 OUT=$(mktemp -d)
-xcrun swiftc -o "$OUT/tests" Tests/main.swift MessagesExtension/GameState.swift MessagesExtension/PopQuiz.swift MessagesExtension/GameLog.swift MessagesExtension/GameLink.swift MessagesExtension/Versus.swift MessagesExtension/Stamps.swift MessagesExtension/Club.swift MessagesExtension/Art.swift MessagesExtension/Dles.swift
+xcrun swiftc -D TESTER_LOG -o "$OUT/tests" Tests/main.swift MessagesExtension/GameState.swift MessagesExtension/PopQuiz.swift MessagesExtension/GameLog.swift MessagesExtension/GameLink.swift MessagesExtension/Versus.swift MessagesExtension/Stamps.swift MessagesExtension/Club.swift MessagesExtension/Art.swift MessagesExtension/Dles.swift MessagesExtension/TesterLog.swift
 "$OUT/tests"
 
 # Every sticker in the drawer exists, is 408 px, see-through and under Apple's 500 KB limit.
