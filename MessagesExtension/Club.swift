@@ -130,9 +130,11 @@ struct Club: Codable, Equatable {
     /// after they first played this week and once it's over, counts as an F.
     func gpaStandings(today: String) -> [GPAStanding] {
         let grades = quizGrades
-        let days = grades.keys.sorted()
+        // The whole week, so a day nobody in this chat played still counts against whoever had
+        // started the week: your GPA is the same in every chat.
+        let days = QuizGrade.days(around: today, length: 7)
         var names: [String] = []
-        for d in days { for n in grades[d]!.keys.sorted() where !names.contains(n) { names.append(n) } }
+        for d in days { for n in (grades[d] ?? [:]).keys.sorted() where !names.contains(n) { names.append(n) } }
         return names.compactMap { name -> GPAStanding? in
             let term = QuizGrade.Term(days: days, grades: grades.compactMapValues { $0[name] }, today: today)
             guard let gpa = term.gpa else { return nil }

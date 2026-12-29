@@ -350,6 +350,44 @@ struct QuizSave: Codable, Equatable {
 
     static func key(_ player: String) -> String { "kc.popquiz.save.\(player)" }
 
+    /// The phone's own player. One save for every chat, so a quiz finished in one group chat
+    /// shows its report card in the next one, the way Krillion keeps your result (the debug seats keep their own).
+    static let owner = "me"
+
+    /// Builds before 1.13.1 filed the save and history under each chat's own Messages id, so the
+    /// quiz started over in every chat. Folds those into the owner's, once. `skip`: the debug seats' ids.
+    static func adoptPerChatSaves(defaults: UserDefaults = .standard, skip: Set<String> = []) {
+        let flag = "kc.popquiz.adopted"
+        guard !defaults.bool(forKey: flag) else { return }
+        defer { defaults.set(true, forKey: flag) }
+        let savePrefix = key(""), historyPrefix = QuizHistory.key("")
+        var best = defaults.data(forKey: key(owner)).flatMap { try? JSONDecoder().decode(QuizSave.self, from: $0) }
+        var history: [String: String] = [:]
+        for (k, value) in defaults.dictionaryRepresentation() {
+            if k.hasPrefix(savePrefix) {
+                let id = String(k.dropFirst(savePrefix.count))
+                guard id != owner, !skip.contains(id), let data = value as? Data,
+                      let s = try? JSONDecoder().decode(QuizSave.self, from: data) else { continue }
+                if best.map({ s.isFurther(than: $0) }) ?? true { best = s }
+            } else if k.hasPrefix(historyPrefix) {
+                let id = String(k.dropFirst(historyPrefix.count))
+                guard id != owner, !skip.contains(id), let h = value as? [String: String] else { continue }
+                history.merge(h) { a, _ in a }
+            }
+        }
+        best?.store(player: owner, defaults: defaults)
+        for (day, marks) in history.sorted(by: { $0.key < $1.key }) where QuizHistory.load(player: owner, defaults: defaults)[day] == nil {
+            QuizHistory.record(day: day, marks: marks, player: owner, defaults: defaults)
+        }
+    }
+
+    /// A later day, or the same day further along.
+    func isFurther(than other: QuizSave) -> Bool {
+        if day != other.day { return day > other.day }
+        if done != other.done { return done }
+        return answers.joined().count > other.answers.joined().count
+    }
+
     /// The save for that day, if there is one. Only the latest day is kept.
     static func load(day: String, player: String, defaults: UserDefaults = .standard) -> QuizSave? {
         guard let data = defaults.data(forKey: key(player)),
@@ -462,6 +500,12 @@ enum QuizHistory {
 
     static func load(player: String, defaults: UserDefaults = .standard) -> [String: String] {
         defaults.dictionary(forKey: key(player)) as? [String: String] ?? [:]
+    }
+
+    /// Your report cards for the week (Monday first) that `day` is in.
+    static func week(of day: String, player: String, defaults: UserDefaults = .standard) -> [String: String] {
+        let days = Set(QuizGrade.days(around: day, length: 7))
+        return load(player: player, defaults: defaults).filter { days.contains($0.key) && QuizGrade.percent($0.value) != nil }
     }
 
     /// Keeps the last 100 days.

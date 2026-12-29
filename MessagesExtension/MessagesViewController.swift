@@ -228,6 +228,13 @@ final class MessagesViewController: MSMessagesAppViewController {
         if let store = model.clubStore {
             if state.game == .popquiz {
                 store.addGrades(day: state.day, Dictionary(state.players.compactMap { p in p.marks.map { (p.name, $0) } }, uniquingKeysWith: { a, _ in a }))
+                // Your other quizzes this week count here too, wherever you handed them in,
+                // so your GPA is the same in every chat.
+                if model.earnsStamps, model.displayName != "Player" {
+                    for (day, marks) in QuizHistory.week(of: Game.popquiz.todayKey(), player: model.quizPlayer) {
+                        store.addGrades(day: day, [model.displayName: marks])
+                    }
+                }
             }
             let current = store.load()
             let saved = finished ? store.add(current.club.result(for: state, expected: expected)) : current

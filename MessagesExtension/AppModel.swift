@@ -244,6 +244,10 @@ final class AppModel: NSObject, ObservableObject {
         return deviceID
     }
 
+    /// Whose Pop Quiz save this is: the phone's own player in every chat (not the per-chat id),
+    /// so a finished quiz shows its report card in any chat. Debug seats keep their own.
+    var quizPlayer: String { earnsStamps ? QuizSave.owner : localID }
+
     /// Stamps belong to this device's own player, not the debug friend.
     var earnsStamps: Bool {
         #if DEBUG
@@ -308,7 +312,14 @@ final class AppModel: NSObject, ObservableObject {
         if game.isNative {
             // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
             let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
-            if quiz?.quiz.day != day || quiz?.player != localID { quiz = QuizSession(day: day, player: localID) }
+            if quiz?.quiz.day != day || quiz?.player != quizPlayer {
+                #if DEBUG
+                QuizSave.adoptPerChatSaves(skip: Set(Self.debugFriendIDs))
+                #else
+                QuizSave.adoptPerChatSaves()
+                #endif
+                quiz = QuizSession(day: day, player: quizPlayer)
+            }
             current = game
             screen = .playing
             requestStyle(.expanded)

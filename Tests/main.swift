@@ -375,6 +375,38 @@ check(QuizSave.load(day: "2026-12-17", player: "me", defaults: quizDefaults) == 
 check(QuizSave.load(day: "2026-12-18", player: "me", defaults: quizDefaults) == nil && QuizSave.load(day: "2026-12-17", player: "sam", defaults: quizDefaults) == nil,
       "a new day or another player starts fresh")
 
+// One save for every chat: older builds filed it under each chat's own id. Those fold into the phone's own
+// save once (the furthest along wins, histories merge), and debug seats are left alone.
+let chatDefaults = UserDefaults(suiteName: "kc.tests.quizchats")!
+chatDefaults.removePersistentDomain(forName: "kc.tests.quizchats")
+let finishedInA = QuizSave(day: "2026-12-17", answers: Array(repeating: [QuizAnswer(given: "7", right: true, seconds: 2)], count: 6),
+                           extraCredit: Array(repeating: false, count: 6), hallPassUsed: false, levelIndex: 5, done: true)
+let startedInB = QuizSave(day: "2026-12-17", answers: [[QuizAnswer(given: "7", right: true, seconds: 2)], [], [], [], [], []],
+                          extraCredit: Array(repeating: false, count: 6), hallPassUsed: false, levelIndex: 0, done: false)
+let yesterdayInC = QuizSave(day: "2026-12-16", answers: finishedInA.answers, extraCredit: finishedInA.extraCredit, hallPassUsed: false, levelIndex: 5, done: true)
+finishedInA.store(player: "A1B2-chatA", defaults: chatDefaults)
+startedInB.store(player: "C3D4-chatB", defaults: chatDefaults)
+yesterdayInC.store(player: "E5F6-chatC", defaults: chatDefaults)
+QuizHistory.record(day: "2026-12-17", marks: "AAAAA★", player: "A1B2-chatA", defaults: chatDefaults)
+QuizHistory.record(day: "2026-12-15", marks: "AABBA·", player: "C3D4-chatB", defaults: chatDefaults)
+QuizHistory.record(day: "2026-12-16", marks: "FFFFF·", player: "seat-sam", defaults: chatDefaults)
+QuizSave.adoptPerChatSaves(defaults: chatDefaults, skip: ["seat-sam"])
+check(QuizSave.load(day: "2026-12-17", player: QuizSave.owner, defaults: chatDefaults) == finishedInA,
+      "a quiz finished in one chat is the save every chat opens (the furthest along wins)")
+check(QuizHistory.load(player: QuizSave.owner, defaults: chatDefaults) == ["2026-12-17": "AAAAA★", "2026-12-15": "AABBA·"],
+      "report card history from every chat is kept, not a debug seat's")
+startedInB.store(player: QuizSave.owner, defaults: chatDefaults)
+QuizSave.adoptPerChatSaves(defaults: chatDefaults)
+check(QuizSave.load(day: "2026-12-17", player: QuizSave.owner, defaults: chatDefaults) == startedInB, "old saves are only folded in once")
+check(finishedInA.isFurther(than: startedInB) && !startedInB.isFurther(than: finishedInA) && finishedInA.isFurther(than: yesterdayInC), "further along: later day, then finished, then more answers")
+QuizHistory.record(day: "2026-12-13", marks: "AAAAA★", player: QuizSave.owner, defaults: chatDefaults)
+check(QuizHistory.week(of: "2026-12-17", player: QuizSave.owner, defaults: chatDefaults) == ["2026-12-17": "AAAAA★", "2026-12-15": "AABBA·"],
+      "this week's report cards go to the chat's GPA board (not last week's)")
+var otherChat = Club(w: "2026-12-14")
+for (day, marks) in QuizHistory.week(of: "2026-12-17", player: QuizSave.owner, defaults: chatDefaults) { otherChat.addGrades(day: day, ["Abs": marks]) }
+check(otherChat.gpaStandings(today: "2026-12-17").first.map { $0.name == "Abs" && $0.present == 2 && $0.absent == 1 } == true,
+      "handing in to another chat puts your week on its GPA board")
+
 // Grades: weighted percent → letter with + and −, on a 4.0 scale.
 check(QuizGrade.percent("AAAAA★") == 100 && QuizGrade.letter(100) == "A+" && QuizGrade.points(100) == 4.0, "straight A's are an A+")
 check(QuizGrade.percent("AABBA·").map { abs($0 - 85.56) < 0.01 } == true && QuizGrade.letter(85.56) == "B" && QuizGrade.points(85.56) == 3.0, "weighted percent and letter")
