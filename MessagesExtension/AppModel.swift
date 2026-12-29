@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club }
+    enum Screen { case home, playing, scores, club, stamps }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -33,6 +33,9 @@ final class AppModel: NSObject, ObservableObject {
     var clubStore: ClubStore?
     /// This chat's recent games on this device.
     var gameLog: GameLog?
+    let stampBook = StampBook()
+    /// Stamps just earned, waiting for their moment on screen.
+    @Published var newStamps: [Stamp] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
 
@@ -62,6 +65,15 @@ final class AppModel: NSObject, ObservableObject {
         if debugFriend { return Self.debugFriendID }
         #endif
         return deviceID
+    }
+
+    /// Stamps belong to this device's own player, not the debug friend.
+    var earnsStamps: Bool {
+        #if DEBUG
+        return !debugFriend
+        #else
+        return true
+        #endif
     }
 
     var hasPlayedThisGame: Bool { game?.hasPlayed(localID) ?? false }
@@ -140,6 +152,11 @@ final class AppModel: NSObject, ObservableObject {
         requestStyle(.expanded)
     }
 
+    func showStamps() {
+        screen = .stamps
+        requestStyle(.expanded)
+    }
+
     func close() {
         screen = hasPlayedThisGame ? .scores : .home
         requestStyle(.compact)
@@ -196,8 +213,8 @@ final class AppModel: NSObject, ObservableObject {
             if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .kabloom:
-            let n = Int.random(in: 2...7)
-            return "Kabloom \(Game.kabloom.todayKey()) 🌋\n\(String(repeating: "✅", count: n))\(String(repeating: "❌", count: 7 - n))\n\(n)/7 kabloom.io"
+            let n = Int.random(in: 2...8)
+            return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
         }
     }
 

@@ -80,7 +80,10 @@ extension GameState {
     /// Adds players we don't have yet. Never changes or drops a score that's already here.
     mutating func merge(_ other: GameState) {
         guard sameGame(as: other) else { return }
-        for p in other.players { record(p) }
+        for p in other.players {
+            record(p)
+            if let s = p.stamps, let i = players.firstIndex(where: { $0.id == p.id }) { players[i].stamps = s }
+        }
     }
 }
 

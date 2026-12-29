@@ -59,7 +59,7 @@ enum ScoreCard {
                                     }
                                 }
                                 Spacer(minLength: 6)
-                                Text(done ? state.game.format(player.score) : "• • •")
+                                Text(done ? state.game.format(player.score, outOf: player.outOf) : "• • •")
                                     .foregroundStyle(done ? Palette.ink : Palette.softInk)
                             }
                             .font(font(26, .heavy))
@@ -165,7 +165,7 @@ struct PlayerScoreRow: View {
             }
             .frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(isYou ? "\(player.name) (you)" : player.name)
+                Text((isYou ? "\(player.name) (you)" : player.name) + (player.stamps.map { " " + $0.drop(while: \.isASCII) } ?? ""))
                     .font(rounded(17, .bold)).lineLimit(1)
                 let guesses = done ? Guesses.decode(player.guesses) : []
                 if !guesses.isEmpty {
@@ -177,7 +177,7 @@ struct PlayerScoreRow: View {
                 }
             }
             Spacer()
-            Text(game.game.format(player.score)).font(rounded(17, .heavy))
+            Text(game.game.format(player.score, outOf: player.outOf)).font(rounded(17, .heavy))
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(DoodleCard(fill: .white.opacity(0.75), seed: Double(index), corner: 18))

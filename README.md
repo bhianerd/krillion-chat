@@ -7,7 +7,7 @@ web games with friends and comparing scores in the chat:
 | --- | --- | --- |
 | Krillion | [krillion.io](https://krillion.io) | depth in metres (higher wins) |
 | MapTap | [maptap.gg](https://maptap.gg) | points out of 1000 (higher wins) |
-| Kabloom | [kabloom.io](https://kabloom.io) | correct answers out of 7 (higher wins) |
+| Kabloom | [kabloom.io](https://kabloom.io) | correct answers (higher wins) |
 
 (Formerly "Krillion Chat". Same app and bundle IDs, so TestFlight testers get it as an update.)
 

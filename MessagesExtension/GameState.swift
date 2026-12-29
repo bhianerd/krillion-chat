@@ -38,7 +38,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .krillion: return "Dive deep"
         case .maptap: return "Tap the map"
-        case .kabloom: return "7 quick blasts"
+        case .kabloom: return "Quick trivia blasts"
         }
     }
 
@@ -59,16 +59,17 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .krillion: return nil
         case .maptap: return 1000
-        case .kabloom: return 7
+        case .kabloom: return 12   // the number of questions changes
         }
     }
 
     /// The score as shown to people: depth, points or correct answers.
-    func format(_ score: Int) -> String {
+    /// `outOf` is how many questions Kabloom had that day, when known.
+    func format(_ score: Int, outOf: Int? = nil) -> String {
         switch self {
         case .krillion: return "\((score * 10).formatted()) m"
         case .maptap: return "\(score.formatted()) pts"
-        case .kabloom: return "\(score)/7"
+        case .kabloom: return outOf.map { "\(score)/\($0)" } ?? "\(score) right"
         }
     }
 
@@ -82,11 +83,11 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     }
 
     /// "Got it! 664 points"
-    func gotIt(_ score: Int) -> String {
+    func gotIt(_ score: Int, outOf: Int? = nil) -> String {
         switch self {
         case .krillion: return "Got it! \((score * 10).formatted()) m deep"
         case .maptap: return "Got it! \(score.formatted()) points"
-        case .kabloom: return "Got it! \(score) out of 7"
+        case .kabloom: return "Got it! \(score) \(outOf.map { "out of \($0)" } ?? "right")"
         }
     }
 
@@ -94,7 +95,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .krillion: return "Points (e.g. 375)"
         case .maptap: return "Final score (0–1000)"
-        case .kabloom: return "Correct answers (0–7)"
+        case .kabloom: return "Correct answers"
         }
     }
 
@@ -171,6 +172,8 @@ struct Capture: Equatable {
     /// MapTap: each round's city and km off, "Tokyo~120|Lima~2300".
     /// Krillion: each round's answer and its points, "dolphin~10|Mars~40".
     var guesses: String? = nil
+    /// Kabloom: how many questions there were.
+    var outOf: Int? = nil
 }
 
 /// A compact list of guesses: "Tokyo~120|Lima~2300" (MapTap: place, km off) or
@@ -228,6 +231,10 @@ struct GameState: Codable, Equatable {
         var marks: String?
         /// MapTap guesses (see `Guesses`). Shown only once everyone has played.
         var guesses: String?
+        /// Kabloom: how many questions there were that day.
+        var outOf: Int?
+        /// Stamp count and newest stamp, "5🎩".
+        var stamps: String?
 
         /// The emoji one by one.
         var markList: [String] { (marks ?? "").map(String.init) }
@@ -383,28 +390,27 @@ enum ShareParser {
                        rounds: ok ? rounds : nil, marks: ok && !marks.isEmpty ? marks : nil)
     }
 
-    /// Kabloom: seven questions a day. kabloom.io couldn't be opened from the build machine, so
-    /// this accepts the common shapes of a daily share rather than one exact template:
-    /// "5/7", "5 out of 7", or a row of seven ✅/❌-style squares, with an optional "#12" or date.
+    /// Kabloom's own shares: "Kabloom #46 · 6/8" over rows like 🟩🟩💥⬛ (💥 is the miss that ended that try),
+    /// or "Kabloom #46 · 5 of 8 · kabloom.io". The number of questions changes, so any up to 12 is fine.
     /// The text has to mention Kabloom so other games' shares never count.
     static func kabloom(_ text: String) -> Capture? {
         guard text.range(of: "kabloom", options: .caseInsensitive) != nil else { return nil }
         let number = firstInt(text, #"#\s?(\d{1,5})"#)
         let day = number.map { "#\($0)" } ?? isoDate(in: text)
-        let good: Set<Character> = ["✅", "🟩", "💥", "🌋", "🔥", "⭐", "🎉"]
-        let bad: Set<Character> = ["❌", "🟥", "⬛", "⬜", "💨", "🫥"]
-        // The line holding exactly seven marks (a "🌋" in the title line doesn't count).
-        var row: String? = nil
-        for line in text.split(separator: "\n") {
-            let found: [Character] = line.filter { (c: Character) -> Bool in good.contains(c) || bad.contains(c) }
-            if found.count == 7 { row = String(found); break }
+        let good: Set<Character> = ["✅", "🟩"], bad: Set<Character> = ["❌", "🟥", "💥", "⬛", "⬜"]
+        // Each try is a line of marks; the best one counts.
+        let rows: [String] = text.split(whereSeparator: \.isNewline).map { line in
+            String(line.filter { good.contains($0) || bad.contains($0) })
+        }.filter { (3...12).contains($0.count) }
+        func right(_ row: String) -> Int { row.filter { good.contains($0) }.count }
+        let best = rows.max { right($0) < right($1) }
+
+        // Not part of a date like 12/10/2026.
+        if let m = match(text, #"(?<![\d/.,])(\d{1,2})\s*(?:/|out of|of)\s*(\d{1,2})(?![\d/])"#),
+           let n = Int(m.groups[0]), let total = Int(m.groups[1]), (1...12).contains(total), n <= total {
+            return Capture(game: .kabloom, day: day, score: n, marks: best?.count == total ? best : nil, outOf: total)
         }
-        if let n = firstInt(text, #"\b([0-7])\s*(?:/|out of|of)\s*7\b"#) {
-            return Capture(game: .kabloom, day: day, score: n, marks: row)
-        }
-        if let row {
-            return Capture(game: .kabloom, day: day, score: row.filter { good.contains($0) }.count, marks: row)
-        }
+        if let best { return Capture(game: .kabloom, day: day, score: right(best), marks: best, outOf: best.count) }
         return nil
     }
 

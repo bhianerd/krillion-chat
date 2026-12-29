@@ -8,6 +8,9 @@ struct Club: Codable, Equatable {
     var w: String
     /// One line per finished game: "maptap|December 8|Sam|Sam,Abs" (game, day, winners, players).
     var r: [String] = []
+    /// All-time totals up to the start of this week: name -> [wins, games, weekly crowns].
+    /// Missing in bubbles from older versions.
+    var a: [String: [Int]]?
 
     struct Result: Equatable {
         var game: Game
@@ -53,8 +56,48 @@ struct Club: Codable, Equatable {
 
     mutating func merge(_ other: Club) {
         guard other.w == w else { return }
+        if let theirs = other.a { a = Self.larger(a ?? [:], theirs) }
         for res in other.results where !r.contains(where: { Result(line: $0)?.key == res.key }) { add(res) }
     }
+
+    // MARK: All time
+
+    struct AllTime: Equatable {
+        var name: String
+        var wins: Int
+        var played: Int
+        var crowns: Int
+    }
+
+    /// Earlier weeks' totals plus this week's games. This week's crown isn't won until Monday.
+    var allTime: [AllTime] {
+        Self.adding(standings, crowns: [], to: a ?? [:]).map { AllTime(name: $0.key, wins: $0.value[0], played: $0.value[1], crowns: $0.value[2]) }
+            .sorted {
+                if $0.wins != $1.wins { return $0.wins > $1.wins }
+                if $0.crowns != $1.crowns { return $0.crowns > $1.crowns }
+                if $0.played != $1.played { return $0.played < $1.played }
+                return $0.name < $1.name
+            }
+    }
+
+    /// The totals a new week starts from, once this one is over.
+    var closingTotals: [String: [Int]] { Self.adding(standings, crowns: leaders.map(\.name), to: a ?? [:]) }
+
+    private static func adding(_ rows: [Standing], crowns: [String], to base: [String: [Int]]) -> [String: [Int]] {
+        var all = base.mapValues(tidy)
+        for row in rows {
+            let old = all[row.name] ?? [0, 0, 0]
+            all[row.name] = [old[0] + row.wins, old[1] + row.played, old[2] + (crowns.contains(row.name) ? 1 : 0)]
+        }
+        return all
+    }
+
+    /// Two copies of the same totals: the higher count knows about more games.
+    static func larger(_ x: [String: [Int]], _ y: [String: [Int]]) -> [String: [Int]] {
+        x.mapValues(tidy).merging(y.mapValues(tidy)) { p, q in zip(p, q).map { max($0, $1) } }
+    }
+
+    private static func tidy(_ n: [Int]) -> [Int] { (0..<3).map { $0 < n.count ? max(0, n[$0]) : 0 } }
 
     // MARK: Standings
 
@@ -149,7 +192,7 @@ struct ClubStore {
         var saved = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
             ?? Saved(club: Club(w: week))
         if saved.club.w < week {
-            saved = Saved(club: Club(w: week), lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
+            saved = Saved(club: Club(w: week, a: saved.club.closingTotals), lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
             save(saved)
         }
         return saved
@@ -164,7 +207,9 @@ struct ClubStore {
     func merge(_ incoming: Club) -> Saved {
         var saved = load()
         if incoming.w > saved.club.w {
-            saved = Saved(club: incoming, lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
+            var next = incoming
+            next.a = Club.larger(incoming.a ?? [:], saved.club.closingTotals)
+            saved = Saved(club: next, lastChampion: Self.champion(of: saved.club) ?? saved.lastChampion)
         } else {
             saved.club.merge(incoming)
         }

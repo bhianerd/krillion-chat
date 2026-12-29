@@ -23,6 +23,12 @@ struct RootView: View {
                 HomeView(model: model)
             case .club:
                 ClubView(model: model)
+            case .stamps:
+                StampBookView(model: model)
+            }
+            if let stamp = model.newStamps.first {
+                StampMoment(stamp: stamp, compact: model.presentationStyle != .expanded) { model.newStamps.removeFirst() }
+                    .id(stamp)
             }
         }
         .foregroundStyle(Palette.ink)
@@ -98,13 +104,20 @@ private struct HomeView: View {
                 }
                 .buttonStyle(SquishStyle())
                 .accessibilityLabel("Club leaderboard")
+                Button { model.showStamps() } label: {
+                    Text("📖").font(.system(size: expanded ? 20 : 16))
+                        .frame(width: expanded ? 38 : 32, height: expanded ? 38 : 32)
+                        .background(Circle().fill(Palette.lavender.opacity(0.6)))
+                }
+                .buttonStyle(SquishStyle())
+                .accessibilityLabel("Stamp book")
                 TextField("Your name", text: $model.name)
                     .focused($nameFocused)
                     .autocorrectionDisabled()
                     .font(rounded(14))
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 6).padding(.horizontal, 10)
-                    .frame(width: 120)
+                    .frame(width: 92)
                     .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
             }
 
@@ -120,7 +133,7 @@ private struct HomeView: View {
 
             let cards = ForEach(Game.allCases) { game in
                 let played = invite?.game == game ? nil : model.playedToday(game)
-                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID }?.score }) {
+                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
                     if let played { model.openToday(played) } else { model.play(game) }
                 }
             }
@@ -158,7 +171,7 @@ private struct GameCard: View {
     var highlighted: Bool
     /// Today's game when you've already played it, and your score in it.
     var played: GameState?
-    var score: Int?
+    var score: String?
     var action: () -> Void
 
     var body: some View {
@@ -169,7 +182,7 @@ private struct GameCard: View {
                         BouncyMascot(game: game, size: 86)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.name).font(rounded(24, .heavy))
-                            Text(score.map { "You already played today's \(game.name): \(game.format($0))" } ?? game.tagline)
+                            Text(score.map { "You already played today's \(game.name): \($0)" } ?? game.tagline)
                                 .font(rounded(15, .medium)).foregroundStyle(Palette.softInk)
                                 .multilineTextAlignment(.leading)
                             if played != nil { Text("Open today's game").font(rounded(13, .heavy)) }
@@ -182,7 +195,7 @@ private struct GameCard: View {
                     VStack(spacing: 2) {
                         BouncyMascot(game: game, size: 64)
                         Text(game.name).font(rounded(16, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(score.map { "Played: \(game.format($0))" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
+                        Text(score.map { "Played: \($0)" } ?? game.tagline).font(rounded(11, .medium)).foregroundStyle(Palette.softInk)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .padding(.vertical, 10).padding(.horizontal, 6)
@@ -239,7 +252,7 @@ private struct PlayView: View {
                 #endif
                 if let capture = model.captured, capture.game == game {
                     Button { model.send(capture) } label: {
-                        Label("Send \(game.format(capture.score))", systemImage: "paperplane.fill").lineLimit(1)
+                        Label("Send \(game.format(capture.score, outOf: capture.outOf))", systemImage: "paperplane.fill").lineLimit(1)
                     }
                     .buttonStyle(PillStyle(fill: Palette.blush))
                     .transition(.scale.combined(with: .opacity))
@@ -364,7 +377,7 @@ private struct GotItBanner: View {
                 .rotationEffect(.degrees(pop ? -6 : 6))
                 .scaleEffect(pop ? 1.08 : 0.92)
             VStack(alignment: .leading, spacing: 0) {
-                Text(game.gotIt(capture.score)).font(rounded(17, .heavy))
+                Text(game.gotIt(capture.score, outOf: capture.outOf)).font(rounded(17, .heavy))
                 Text("Tap Send to drop it in the chat").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
             }
             Spacer(minLength: 0)
@@ -422,7 +435,7 @@ private struct CompactPlayingView: View {
             BouncyMascot(game: game, size: 90)
             VStack(alignment: .leading, spacing: 10) {
                 if let capture = model.captured, capture.game == game {
-                    Text(game.format(capture.score)).font(rounded(30, .heavy))
+                    Text(game.format(capture.score, outOf: capture.outOf)).font(rounded(30, .heavy))
                     Button { model.send(capture) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
                         .buttonStyle(PillStyle(fill: Palette.blush))
                 } else {
@@ -498,10 +511,71 @@ private struct ScoresView: View {
     }
 }
 
+// MARK: - Stamp book
+
+private struct StampBookView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let earned = model.stampBook.earned
+        VStack(spacing: 8) {
+            StampBookTitle(count: earned.count).padding(.horizontal, 20).padding(.top, 14)
+            GeometryReader { geo in
+                TabView {
+                    ForEach(0..<StampPage.pages, id: \.self) { page in
+                        ScrollView {
+                            StampPage(page: page, earned: earned, width: min(380, geo.size.width - 28))
+                                .frame(maxWidth: .infinity).padding(.bottom, 44)
+                        }
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+                .indexViewStyle(.page(backgroundDisplayMode: .always))
+            }
+            Button { model.goHome() } label: { Label("Pick a game", systemImage: "sparkles") }
+                .buttonStyle(PillStyle(fill: Palette.lavender))
+                .padding(.bottom, 10)
+        }
+    }
+}
+
+/// Covers the screen for a moment while a new stamp thunks down. Tap to skip.
+private struct StampMoment: View {
+    let stamp: Stamp
+    let compact: Bool
+    let done: () -> Void
+    @State private var landed = false
+    @State private var finished = false
+
+    var body: some View {
+        ZStack {
+            Color.white.opacity(0.65).ignoresSafeArea()
+            StampUnlock(stamp: stamp, landed: landed, size: compact ? 90 : 140)
+            if landed { Confetti().allowsHitTesting(false) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: finish)
+        .task {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { landed = true }
+            try? await Task.sleep(for: .seconds(0.2))
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { finish() }
+        }
+    }
+
+    private func finish() {
+        if finished { return }
+        finished = true
+        done()
+    }
+}
+
 // MARK: - Club: this week's leaderboard for this chat
 
 private struct ClubView: View {
     @ObservedObject var model: AppModel
+    @State private var allTime = false
 
     var body: some View {
         let saved = model.club
@@ -515,20 +589,27 @@ private struct ClubView: View {
                         .rotationEffect(.degrees(-8))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Club Leaderboard").font(rounded(24, .heavy))
-                        Text("This week · resets in \(days) day\(days == 1 ? "" : "s")")
+                        Text(allTime ? "All time · never resets" : "This week · resets in \(days) day\(days == 1 ? "" : "s")")
                             .font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
                     }
                     Spacer()
                 }
-                if let last = saved?.lastChampion {
+                Picker("Leaderboard", selection: $allTime) {
+                    Text("This week").tag(false)
+                    Text("All time").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if !allTime, let last = saved?.lastChampion {
                     Text("Last week: \(last) 👑")
                         .font(rounded(14, .bold))
                         .padding(.vertical, 6).padding(.horizontal, 12)
                         .background(DoodleCard(fill: Palette.butter.opacity(0.5), seed: 3, corner: 14))
                 }
-                if table.isEmpty {
+                if allTime, let rows = saved?.club.allTime, !rows.isEmpty {
+                    AllTimeBoard(rows: rows)
+                } else if table.isEmpty {
                     VStack(spacing: 6) {
-                        Text("No winners yet this week").font(rounded(17, .bold))
+                        Text(allTime ? "No winners yet" : "No winners yet this week").font(rounded(17, .bold))
                         Text("Finish a game with everyone in this chat and the wins land here.")
                             .font(rounded(13)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
                     }
