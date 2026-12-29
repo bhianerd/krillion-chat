@@ -11,6 +11,9 @@ struct Club: Codable, Equatable {
     /// All-time totals up to the start of this week: name -> [wins, games, weekly crowns].
     /// Missing in bubbles from older versions.
     var a: [String: [Int]]?
+    /// This week's Pop Quiz report cards, one line per day: "2026-12-14|Sam:ABCFA★,Abs:AAABA·".
+    /// Missing in bubbles from older versions (they ignore it).
+    var q: [String]?
 
     struct Result: Equatable {
         var game: Game
@@ -88,6 +91,53 @@ struct Club: Codable, Equatable {
         guard other.w == w else { return }
         if let theirs = other.a { a = Self.larger(a ?? [:], theirs) }
         for res in other.results where !r.contains(where: { Result(line: $0)?.key == res.key }) { add(res) }
+        for (day, grades) in other.quizGrades { addGrades(day: day, grades) }
+    }
+
+    // MARK: Pop Quiz GPA
+
+    /// Day → name → that day's report card marks.
+    var quizGrades: [String: [String: String]] {
+        var out: [String: [String: String]] = [:]
+        for line in q ?? [] {
+            let parts = line.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { continue }
+            for pair in parts[1].split(separator: ",") {
+                let bits = pair.split(separator: ":", maxSplits: 1).map(String.init)
+                if bits.count == 2 { out[parts[0], default: [:]][bits[0]] = bits[1] }
+            }
+        }
+        return out
+    }
+
+    /// Adds (or updates) report cards for a day. Safe to repeat.
+    mutating func addGrades(day: String, _ grades: [String: String]) {
+        var all = quizGrades
+        for (name, marks) in grades where QuizGrade.percent(marks) != nil { all[Result.clean(day), default: [:]][Result.clean(name).replacingOccurrences(of: ":", with: " ")] = marks }
+        q = all.keys.sorted().suffix(7).map { day in
+            day + "|" + all[day]!.keys.sorted().map { "\($0):\(all[day]![$0]!)" }.joined(separator: ",")
+        }
+    }
+
+    struct GPAStanding: Equatable {
+        var name: String
+        var gpa: Double
+        var present: Int
+        var absent: Int
+    }
+
+    /// This week's Pop Quiz GPAs, best first (more days played breaks a tie). A day someone missed,
+    /// after they first played this week and once it's over, counts as an F.
+    func gpaStandings(today: String) -> [GPAStanding] {
+        let grades = quizGrades
+        let days = grades.keys.sorted()
+        var names: [String] = []
+        for d in days { for n in grades[d]!.keys.sorted() where !names.contains(n) { names.append(n) } }
+        return names.compactMap { name -> GPAStanding? in
+            let term = QuizGrade.Term(days: days, grades: grades.compactMapValues { $0[name] }, today: today)
+            guard let gpa = term.gpa else { return nil }
+            return GPAStanding(name: name, gpa: gpa, present: term.present, absent: term.absent)
+        }.sorted { $0.gpa != $1.gpa ? $0.gpa > $1.gpa : $0.present > $1.present }
     }
 
     // MARK: All time
@@ -243,6 +293,14 @@ struct ClubStore {
         } else {
             saved.club.merge(incoming)
         }
+        save(saved)
+        return saved
+    }
+
+    @discardableResult
+    func addGrades(day: String, _ grades: [String: String]) -> Saved {
+        var saved = load()
+        saved.club.addGrades(day: day, grades)
         save(saved)
         return saved
     }

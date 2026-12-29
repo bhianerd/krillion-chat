@@ -297,16 +297,56 @@ var tagged = GameState(game: .maptap, day: "d", players: [p("me", 5)]); var mine
 tagged.merge(mine); check(tagged.players[0].stamps == "2🎩" && tagged.players[0].score == 5, "stamp tag updates without changing the score")
 
 // Pop Quiz: same quiz for everyone on a day, sane problems every day of the year.
-check(QuizSubject.of(day: "2026-12-14") == .math && QuizSubject.of(day: "2026-12-13") == .mixed && QuizSubject.of(day: "2026-12-17") == .geography, "one subject a day, Monday is math")
+check(QuizSubject.of(day: "2026-12-14") == .math && QuizSubject.of(day: "2026-12-15") == .words && QuizSubject.of(day: "2026-12-17") == .geography
+      && QuizSubject.of(day: "2026-12-19") == .elective && QuizSubject.of(day: "2026-12-13") == .elective, "one subject a day, Monday is math, weekends are extra subjects")
+check(["2026-12-19", "2026-12-20", "2026-12-26", "2026-12-27", "2027-01-23"].map { Elective.of(day: $0) } == [.history, .health, .art, .computers, .history]
+      && Elective.of(day: "2026-12-18") == nil, "two extra subjects a weekend, all ten every 5 weeks")
+check(PopQuiz(day: "2026-12-19").dayName == "History Saturday" && PopQuiz(day: "2026-12-20").dayName == "Health Science Sunday"
+      && PopQuiz(day: "2026-12-15").dayName == "Words & Grammar Tuesday", "day names")
+check(PopQuiz(day: "2026-12-20").problems.allSatisfy { ["Health Science", "PhD Bonus"].contains($0.format) }, "Health Science Sunday is all health science")
+let tuesdays = (0..<6).flatMap { PopQuiz(day: PopQuiz.dayFormatter.string(from: ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z")!.addingTimeInterval(Double($0) * 7 * 86_400))).problems.map(\.format) }
+check(tuesdays.contains("Fix It") && tuesdays.contains("Spelling Bee"), "Tuesday mixes words and grammar")
+
+// No repeats: a list is used up before anything in it comes back.
+var deck = QuizDeck()
+let dealt = (0..<20).map { _ -> Int in let x = deck.deal(Array(0..<10), "t"); deck.keep(); return x }
+check(Set(dealt.prefix(10)).count == 10 && Set(dealt.suffix(10)).count == 10, "a deck deals every question once per round")
+var undo = QuizDeck(); _ = undo.deal(Array(0..<10), "t"); undo.drop()
+var newDeck = QuizDeck()
+check(undo.deal(Array(0..<10), "t") == newDeck.deal(Array(0..<10), "t"), "a question that didn't make the quiz goes back on the deck")
+
+// Every hand-written question is fair: three different wrong answers, none of them the right one.
+var unfair: [String] = []
+var facts: [QuizFact] = QuizMaker.riddles + QuizMaker.rhymes + QuizMaker.meanings
+facts += QuizMaker.opposites.flatMap { $0 }
+facts += QuizMaker.plurals.flatMap { $0 }
+facts += QuizMaker.grammarPhD + QuizMaker.sciencePhD
+facts += QuizMaker.facts.flatMap { $0 }
+facts += QuizMaker.mapSkills + QuizMaker.geographyPhD
+for tiers in QuizMaker.electives.values { facts += tiers.flatMap { $0 } }
+for f in facts where Set(f.2).count < 3 || f.2.contains(f.1) { unfair.append(f.0) }
+for (sentence, wrong) in QuizMaker.fixIts.flatMap({ $0 }) where QuizMaker.fixItIndex(sentence.split(separator: " ").map(String.init), wrong) == nil { unfair.append(sentence) }
+check(unfair.isEmpty, "hand-written questions are fair" + (unfair.isEmpty ? "" : ": " + unfair.prefix(5).joined(separator: "; ")))
+check(Elective.allCases.allSatisfy { e in QuizMaker.electives[e]?.count == 3 && QuizMaker.electives[e]!.allSatisfy { $0.count >= 10 } }, "every extra subject has 10+ questions at each level")
 check(PopQuiz(day: "2026-12-14").problems == PopQuiz(day: "2026-12-14").problems, "same day, same quiz")
 check(PopQuiz(day: "2026-12-14").problems != PopQuiz(day: "2026-12-21").problems, "next Monday is a different quiz")
 var bad: [String] = []
+var streams: [String: [String]] = [:]
 var dayDate = ISO8601DateFormatter().date(from: "2026-12-01T12:00:00Z")!
 for _ in 0..<400 {
     let day = PopQuiz.dayFormatter.string(from: dayDate)
     dayDate = dayDate.addingTimeInterval(86_400)
     let q = PopQuiz(day: day)
     if q.levels.map(\.problems.count) != [3, 3, 3, 3, 3, 1] { bad.append("\(day) counts \(q.levels.map(\.problems.count))") }
+    for (level, problems) in q.levels {
+        // Only the hand-written ones: made-up problems can come back by chance.
+        for p in problems where !["Line Up", "Unscramble", "Higher or Lower", "What Comes Next", "Odd One Out"].contains(p.format) && !p.format.hasPrefix("Say It") {
+            guard case .pick(let options, _) = p.kind else { continue }
+            // A weekend subject's levels share a list: easy (K, Elementary), medium (Middle, High), hard (College, PhD).
+            let stream = q.elective.map { "\($0.name)|\(level == .phd ? 2 : level.rawValue / 2)" } ?? "\(p.format)|\(level)"
+            streams[stream, default: []].append(p.format == "Fix It" ? options.joined(separator: " ") : p.prompt + "=" + p.answerText)
+        }
+    }
     for p in q.problems {
         switch p.kind {
         case .pick(let o, let a):
@@ -322,6 +362,46 @@ for _ in 0..<400 {
     }
 }
 check(bad.isEmpty, "400 days of quizzes are well formed" + (bad.isEmpty ? "" : ": " + bad.prefix(5).joined(separator: "; ")))
+let repeats = streams.filter { Set($0.value.prefix(8)).count < min(8, $0.value.count) }.keys.sorted()
+check(repeats.isEmpty, "hand-written questions don't come back early" + (repeats.isEmpty ? "" : ": " + repeats.prefix(5).joined(separator: "; ")))
+
+// Saved progress: reopening today's quiz picks up the save; another day or player doesn't.
+let quizDefaults = UserDefaults(suiteName: "kc.tests.quiz")!
+quizDefaults.removePersistentDomain(forName: "kc.tests.quiz")
+let save = QuizSave(day: "2026-12-17", answers: [[QuizAnswer(given: "7", right: true, seconds: 2)], [], [], [], [], []],
+                    extraCredit: [true, false, false, false, false, false], hallPassUsed: false, levelIndex: 0, done: false)
+save.store(player: "me", defaults: quizDefaults)
+check(QuizSave.load(day: "2026-12-17", player: "me", defaults: quizDefaults) == save, "today's quiz is saved")
+check(QuizSave.load(day: "2026-12-18", player: "me", defaults: quizDefaults) == nil && QuizSave.load(day: "2026-12-17", player: "sam", defaults: quizDefaults) == nil,
+      "a new day or another player starts fresh")
+
+// Grades: weighted percent → letter with + and −, on a 4.0 scale.
+check(QuizGrade.percent("AAAAA★") == 100 && QuizGrade.letter(100) == "A+" && QuizGrade.points(100) == 4.0, "straight A's are an A+")
+check(QuizGrade.percent("AABBA·").map { abs($0 - 85.56) < 0.01 } == true && QuizGrade.letter(85.56) == "B" && QuizGrade.points(85.56) == 3.0, "weighted percent and letter")
+check(QuizGrade.percent("FAAAA·")! > QuizGrade.percent("AAAAF·")!, "harder classes count for more")
+check(abs(QuizGrade.percent("AABBA★")! - QuizGrade.percent("AABBA·")! - 2) < 0.001 && QuizGrade.percent("FFFFF·") == 0 && QuizGrade.percent("🟩🟩") == nil, "PhD bonus adds 2 points; other games' marks aren't grades")
+check(QuizGrade.letter(gpa: 3.9) == "A" && QuizGrade.letter(gpa: 3.6) == "A−" && QuizGrade.letter(gpa: 0.2) == "F" && QuizGrade.format(3.333) == "3.33", "GPA letters")
+check(QuizGrade.days(around: "2026-12-17", length: 7) == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"], "weeks start Monday")
+check(QuizGrade.period(of: "2026-11-30") == 1 && QuizGrade.period(of: "2027-01-10") == 1 && QuizGrade.period(of: "2027-01-11") == 2
+      && QuizGrade.days(around: "2026-12-17", length: 42).count == 42, "6-week grading periods")
+let term = QuizGrade.Term(days: QuizGrade.days(around: "2026-12-17", length: 7), grades: ["2026-12-14": "AAAAA★", "2026-12-16": "AABBA·", "2026-12-13": "AAAAA★"], today: "2026-12-17")
+check(term.gpa.map { abs($0 - 7.0 / 3) < 0.001 } == true && term.present == 2 && term.absent == 1, "weekly GPA: a missed day is an F, today doesn't count yet")
+check(term.bySubject.first?.subject == "Math" && term.bySubject.last?.subject == "Words & Grammar", "best subject first")
+QuizHistory.record(day: "2026-12-17", marks: "ABCFA★", player: "me", defaults: quizDefaults)
+check(QuizHistory.load(player: "me", defaults: quizDefaults) == ["2026-12-17": "ABCFA★"] && QuizHistory.load(player: "sam", defaults: quizDefaults).isEmpty, "finished quizzes are kept for the report cards")
+
+// Weekly GPA board for the chat, carried in the club like the wins.
+var gpaClub = Club(w: "2026-12-14")
+gpaClub.addGrades(day: "2026-12-14", ["Sam": "AAAAA★", "Abs": "AABBA·", "Cy": "🟩"])
+var theirClub = Club(w: "2026-12-14")
+theirClub.addGrades(day: "2026-12-15", ["Abs": "AAAAA★"])
+theirClub.addGrades(day: "2026-12-14", ["Sam": "AAAAA★"])
+gpaClub.merge(theirClub)
+let board = gpaClub.gpaStandings(today: "2026-12-16")
+check(board.map(\.name) == ["Abs", "Sam"] && board[0].gpa == 3.5 && board[1].gpa == 2.0 && board[1].absent == 1, "GPA board ranks by GPA; a missed day counts as an F")
+check(gpaClub.gpaStandings(today: "2026-12-15").map(\.name) == ["Sam", "Abs"], "today's quiz isn't an absence yet")
+let roundTrip = try! JSONDecoder().decode(Club.self, from: JSONEncoder().encode(gpaClub))
+check(roundTrip.quizGrades == gpaClub.quizGrades && (try? JSONDecoder().decode(Club.self, from: Data(#"{"w":"2026-12-14","r":[]}"#.utf8)))?.q == nil, "grades ride in the bubble; old bubbles have none")
 func qa(_ right: Bool, _ s: Double = 2, pass: Bool = false) -> QuizAnswer { QuizAnswer(given: right ? "7" : "Pluto", right: right, seconds: s, hallPass: pass) }
 check(QuizScore.points(level: .kindergarten, seconds: 2) == 150 && QuizScore.points(level: .college, seconds: 30) == 500, "speed bonus up to +50%")
 check(QuizScore.levelPoints(.elementary, [qa(true), qa(true), qa(false)], extraCredit: true) == 0, "extra credit miss is detention")
