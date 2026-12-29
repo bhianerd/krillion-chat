@@ -39,16 +39,20 @@ struct GameLog {
     }
 
     /// Adds a local player's score. A score already recorded for that game and day stays.
-    func record(_ player: GameState.Player, game: Game, day: String?, opened: GameState?) -> GameState {
+    /// A dle (`game` is `.dles`) says which one; the tapped bubble only counts if it's the same one.
+    func record(_ player: GameState.Player, game: Game, day: String?, opened: GameState?, dle: Dle? = nil) -> GameState {
         // A typed score has no puzzle number; if this player already has a game today, it's that one.
-        let opened = opened?.game == game ? opened : nil
+        let opened = opened?.game == game && opened?.dle?.id == dle?.id ? opened : nil
         let day = day ?? opened?.day
-        let already = playedToday(game, by: player.id)
+        let already = playedToday(game, by: player.id, dle: dle)
         var target = day ?? game.todayKey(now())
         if let already, day == nil || already.day == game.todayKey(now()) { target = already.day }
 
-        var base = GameState(game: game, day: target)
-        if let opened, opened.day == target { base.merge(opened) }
+        var base = GameState(game: game, day: target, dle: dle)
+        // A numbered puzzle shared today is today's puzzle.
+        if target.hasPrefix("#") { base.date = target == opened?.day ? opened?.date : game.puzzleDate(now()) }
+        // The tapped bubble may name the same puzzle another way (a typed-in "Dec 11" vs a shared "#149").
+        if let opened, opened.sameGame(as: base) { base.merge(opened) }
         var entries = load()
         let i = index(of: base, in: &entries)
         entries[i].state.merge(base)
@@ -57,6 +61,7 @@ struct GameLog {
             entries[i].played[player.id] = game.puzzleDate(now())
         } else {
             entries[i].state.fillIn(from: player)
+            entries[i].state.rename(from: player)
         }
         entries[i].touched = now()
         save(entries)
@@ -64,20 +69,88 @@ struct GameLog {
     }
 
     /// Today's game, if this player's score is already in it.
-    func playedToday(_ game: Game, by id: String) -> GameState? {
+    func playedToday(_ game: Game, by id: String, dle: Dle? = nil) -> GameState? {
         let today = game.puzzleDate(now())
-        return load().last { $0.state.game == game && $0.played[id] == today }?.state
+        return load().last { $0.state.game == game && $0.state.dle?.id == dle?.id && $0.played[id] == today }?.state
     }
 
+    /// Today's game in this chat as far as this device knows: every bubble it has opened or sent, whoever played.
+    func today(_ game: Game, dle: Dle? = nil) -> GameState? {
+        let today = game.puzzleDate(now())
+        return load().last { $0.state.game == game && $0.state.dle?.id == dle?.id && !$0.state.players.isEmpty
+            && ($0.state.calendarDay(now: now()) == today || $0.played.values.contains(today)) }?.state
+    }
+
+    /// The saved game for this puzzle. If it was saved under both its date and its number, the two are joined.
     private func index(of state: GameState, in entries: inout [Entry]) -> Int {
-        if let i = entries.firstIndex(where: { $0.state.sameGame(as: state) }) { return i }
-        entries.append(Entry(state: GameState(game: state.game, day: state.day), touched: now()))
-        return entries.count - 1
+        let matches = entries.indices.filter { entries[$0].state.sameGame(as: state) }
+        guard let i = matches.first else {
+            entries.append(Entry(state: GameState(game: state.game, day: state.day, dle: state.dle), touched: now()))
+            return entries.count - 1
+        }
+        for j in matches.dropFirst() {
+            entries[i].state.merge(entries[j].state)
+            entries[i].played.merge(entries[j].played) { a, _ in a }
+            entries[i].touched = max(entries[i].touched, entries[j].touched)
+        }
+        for j in matches.dropFirst().reversed() { entries.remove(at: j) }
+        return i
     }
 }
 
 extension GameState {
-    func sameGame(as other: GameState) -> Bool { game == other.game && day == other.day }
+    /// Same game and same puzzle. A puzzle can be known by its number ("#149") or its date ("2026-12-11",
+    /// when the score was typed in or the share had no number): bubbles carry the date of a numbered
+    /// puzzle so the two still match.
+    func sameGame(as other: GameState) -> Bool {
+        guard game == other.game, dle?.id == other.dle?.id else { return false }
+        if day == other.day { return true }
+        guard let mine = puzzleDay, let theirs = other.puzzleDay else { return false }
+        // Two different numbers are two different puzzles, whatever dates they carry.
+        if day.hasPrefix("#") && other.day.hasPrefix("#") { return false }
+        return mine == theirs
+    }
+
+    /// The puzzle's calendar day, when known: the day itself if it's a date, or the date a numbered one carries.
+    var puzzleDay: String? {
+        if day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil { return day }
+        return day.hasPrefix("#") ? date : nil
+    }
+
+    /// The puzzle's calendar day, "2026-12-11", when it can tell. MapTap's "December 7" has no year,
+    /// so it's the most recent December 7 (today at the latest).
+    func calendarDay(now: Date = Date()) -> String? {
+        if let d = puzzleDay { return d }
+        guard game == .maptap else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "MMMM d yyyy"
+        let today = game.puzzleDate(now)
+        guard let year = Int(today.prefix(4)) else { return nil }
+        for y in [year, year - 1] {
+            guard let d = f.date(from: "\(day) \(y)") else { return nil }
+            let iso = game.puzzleDate(d)
+            if iso <= today { return iso }
+        }
+        return nil
+    }
+
+    /// The game's day is over, so anyone who hasn't played by now missed it.
+    func isOver(now: Date = Date()) -> Bool {
+        guard let d = calendarDay(now: now) else { return false }
+        return d < game.puzzleDate(now)
+    }
+
+    /// Everyone has played, or the day is over and whoever didn't play missed it.
+    func isFinished(expected: Int, now: Date = Date()) -> Bool {
+        waitingCount(expected: expected) == 0 || isOver(now: now)
+    }
+
+    /// How many in the chat missed the day. They place last, with a score of 0.
+    func missedCount(expected: Int, now: Date = Date()) -> Int {
+        isOver(now: now) ? waitingCount(expected: expected) : 0
+    }
 
     /// Adds guesses we're missing from another copy of the same score.
     mutating func fillIn(from p: Player) {
@@ -88,12 +161,31 @@ extension GameState {
         players[i].outOf = players[i].outOf ?? p.outOf
     }
 
+    /// Takes a player's newer name: someone who was "Player" before setting a name, or who changed it.
+    /// The unset default never replaces a real name.
+    mutating func rename(from p: Player) {
+        guard p.name != Self.unnamed, let i = players.firstIndex(where: { $0.id == p.id }) else { return }
+        players[i].name = p.name
+    }
+
+    /// The name of someone who hasn't set one.
+    static let unnamed = "Player"
+
     /// Adds players we don't have yet. Never changes or drops a score that's already here.
     mutating func merge(_ other: GameState) {
         guard sameGame(as: other) else { return }
+        // The puzzle number is what the game shows, so it wins over a date.
+        if !day.hasPrefix("#"), other.day.hasPrefix("#") { day = other.day }
+        if day == other.day { date = date ?? other.date }
+        // A dle's scoring is learnt from the first share read; keep it once known.
+        if var mine = dle ?? other.dle {
+            if mine.lo == nil { mine.lo = other.dle?.lo; mine.m = other.dle?.m; mine.t = other.dle?.t }
+            dle = mine
+        }
         for p in other.players {
             record(p)
             fillIn(from: p)
+            rename(from: p)
             if let s = p.stamps, let i = players.firstIndex(where: { $0.id == p.id }) { players[i].stamps = s }
         }
     }

@@ -139,6 +139,9 @@ struct PopQuizView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if session.phase == .intro {
+                PlayedSoFar(game: .popquiz, state: model.soFar(.popquiz), chatSize: model.chatSize, me: model.localID)
+            }
             Group {
                 switch session.phase {
                 case .intro: QuizIntro(session: session)

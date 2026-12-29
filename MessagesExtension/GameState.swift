@@ -13,10 +13,12 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "🎬"
         case .contexto: return "📚"
         case .popquiz: return "📝"
+        case .dles: return "🧩"
         }
     }
 
-    case krillion, maptap, kabloom, popquiz, globle, framed, contexto
+    /// `dles` is any of the daily games listed on dles.aukspot.com, picked when you play (see `Dle`). Always last.
+    case krillion, maptap, kabloom, popquiz, globle, framed, contexto, dles
 
     /// Our own game, played right in the app (no website).
     var isNative: Bool { self == .popquiz }
@@ -32,6 +34,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "Framed"
         case .contexto: return "Contexto"
         case .popquiz: return "Pop Quiz"
+        case .dles: return "Dles"
         }
     }
 
@@ -44,6 +47,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "framed.wtf"
         case .contexto: return "contexto.me"
         case .popquiz: return ""
+        case .dles: return Dle.directoryHost
         }
     }
 
@@ -59,6 +63,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "Name the movie"
         case .contexto: return "Find the word"
         case .popquiz: return "Kindergarten to PhD"
+        case .dles: return "Pick any of 800+ daily games"
         }
     }
 
@@ -72,8 +77,15 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "watched"
         case .contexto: return "puzzled out"
         case .popquiz: return "aced"
+        case .dles: return "played"
         }
     }
+
+    /// Games waiting on their creators' OK (1.6.2). They're hidden everywhere; empty this set to bring them back.
+    static let comingSoon: Set<Game> = [.globle, .framed, .contexto]
+    var isComingSoon: Bool { Self.comingSoon.contains(self) }
+    /// The games the app shows, in order.
+    static var playable: [Game] { allCases.filter { !$0.isComingSoon } }
 
     /// In the guessing games, fewer guesses is better.
     var higherIsBetter: Bool { ![.globle, .framed, .contexto].contains(self) }
@@ -81,7 +93,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
     /// Days you need to have played before the game opens. Zero means from the start.
     var unlockDays: Int {
         switch self {
-        case .krillion, .maptap, .kabloom: return 0
+        case .krillion, .maptap, .kabloom, .dles: return 0
         case .popquiz: return 7
         case .globle: return 14
         case .framed: return 21
@@ -114,7 +126,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return 250
         case .framed: return Self.framedMiss
         case .contexto: return Self.gaveUp - 1
-        case .popquiz: return nil
+        case .popquiz, .dles: return nil
         }
     }
 
@@ -129,6 +141,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return isMiss(score) ? "missed" : "\(score) of 6"
         case .contexto: return isMiss(score) ? "gave up" : guesses(score)
         case .popquiz: return "\(score.formatted()) pts"
+        case .dles: return score.formatted()   // a dle game formats its own (GameState.format)
         }
     }
 
@@ -142,6 +155,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return "SHARE under the answer"
         case .contexto: return "Share under your results"
         case .popquiz: return "Send on your report card"
+        case .dles: return "or Copy on your results"
         }
     }
 
@@ -152,6 +166,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .maptap: return "Got it! \(score.formatted()) points"
         case .kabloom: return "Got it! \(score) \(outOf.map { "out of \($0)" } ?? "right")"
         case .popquiz: return "Got it! \(score.formatted()) points"
+        case .dles: return "Got it! \(score.formatted())"
         case .globle, .framed, .contexto:
             return isMiss(score) ? "Got it! \(self == .framed ? "Missed" : "Gave up on") this one" : "Got it! Solved in \(guesses(score))"
         }
@@ -165,6 +180,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle, .contexto: return "Guesses (e.g. 12)"
         case .framed: return "Guesses (1–6, or 7 for a miss)"
         case .popquiz: return "Points"
+        case .dles: return "Your score or guesses"
         }
     }
 
@@ -177,6 +193,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return Color(red: 0.80, green: 0.76, blue: 0.96)
         case .contexto: return Color(red: 0.98, green: 0.84, blue: 0.52)
         case .popquiz: return Color(red: 0.60, green: 0.86, blue: 0.80)
+        case .dles: return Color(red: 0.98, green: 0.72, blue: 0.86)
         }
     }
 
@@ -189,11 +206,14 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .framed: return [Color(red: 0.94, green: 0.92, blue: 1.00), Color(red: 0.86, green: 0.88, blue: 0.98)]
         case .contexto: return [Color(red: 1.00, green: 0.96, blue: 0.85), Color(red: 1.00, green: 0.88, blue: 0.78)]
         case .popquiz: return [Color(red: 0.88, green: 0.97, blue: 0.93), Color(red: 1.00, green: 0.95, blue: 0.80)]
+        case .dles: return [Color(red: 1.00, green: 0.92, blue: 0.96), Color(red: 0.86, green: 0.94, blue: 1.00)]
         }
     }
 
     func isOwn(_ url: URL) -> Bool {
         guard !isNative, let h = url.host?.lowercased() else { return false }
+        // Dles: the list and whichever game was picked from it all stay in the app.
+        if self == .dles { return ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
         return h == host || h.hasSuffix("." + host)
     }
 
@@ -208,6 +228,8 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
+        // Krillion's puzzle changes at midnight in New York, wherever the player is.
+        if self == .krillion { f.timeZone = TimeZone(identifier: "America/New_York") }
         // MapTap shares "December 7"; the others use an ISO date when there's no puzzle number.
         f.dateFormat = self == .maptap ? "MMMM d" : "yyyy-MM-dd"
         return f.string(from: date)
@@ -237,7 +259,7 @@ enum Game: String, Codable, CaseIterable, Identifiable {
         case .globle: return ShareParser.globle(text)
         case .framed: return ShareParser.framed(text)
         case .contexto: return ShareParser.contexto(text)
-        case .popquiz: return nil
+        case .popquiz, .dles: return nil   // a dle needs to know which one: ShareParser.dle
         }
     }
 }
@@ -255,6 +277,13 @@ struct Capture: Equatable {
     var guesses: String? = nil
     /// Kabloom: how many questions there were.
     var outOf: Int? = nil
+    /// Dles: which game it was, and how its score reads.
+    var dle: Dle? = nil
+
+    /// "Worldle", "Krillion"
+    var name: String { dle?.n ?? game.name }
+    func format() -> String { dle.map { $0.format(score) } ?? game.format(score, outOf: outOf) }
+    var gotIt: String { dle.map { $0.gotIt(score) } ?? game.gotIt(score, outOf: outOf) }
 }
 
 /// A compact list of guesses: "Tokyo~120|Lima~2300" (MapTap: place, km off) or
@@ -312,7 +341,7 @@ struct GameState: Codable, Equatable {
         var rounds: [Int]?
         /// Each round's emoji as one short string (keeps the bubble's link small). Missing in old bubbles.
         var marks: String?
-        /// MapTap guesses (see `Guesses`). Shown only once everyone has played.
+        /// MapTap guesses (see `Guesses`). Shown only to players who have played too.
         var guesses: String?
         /// Kabloom: how many questions there were that day.
         var outOf: Int?
@@ -327,24 +356,44 @@ struct GameState: Codable, Equatable {
     var game: Game = .krillion
     /// "#70" when the game has a number, otherwise a date ("December 7" or "2026-12-07").
     var day: String
+    /// The calendar day of a numbered puzzle ("2026-12-11"), so a score typed in for that day
+    /// ("2026-12-11") and a shared one ("#149") land in the same game. Missing in old bubbles.
+    var date: String?
     var players: [Player] = []
     /// This week's club leaderboard, carried along so everyone's copy catches up.
     var club: Club?
+    /// Dles: which of them this is. Two dles on the same day are two different games.
+    var dle: Dle?
 
-    var title: String { game.title(day: day) }
+    var title: String {
+        guard let dle else { return game.title(day: day) }
+        return day.hasPrefix("#") ? "\(dle.n) \(day)" : "\(dle.n) · \(Game.shortDay(day))"
+    }
+
+    /// "Worldle", "Krillion"
+    var name: String { dle?.n ?? game.name }
+
+    /// Which way scores go. A dle's comes from its share ("3/6" guesses, or points).
+    var higherIsBetter: Bool { game == .dles ? !(dle?.lowerIsBetter ?? false) : game.higherIsBetter }
+    func isMiss(_ score: Int) -> Bool { dle?.isMiss(score) ?? game.isMiss(score) }
+    func format(_ score: Int, outOf: Int? = nil) -> String { dle.map { $0.format(score) } ?? game.format(score, outOf: outOf) }
+
+    /// The day as the leaderboard and stamps file it: a dle's address goes with it, so Wordle and Worldle stay apart
+    /// and one game named two ways ("NYT Wordle", "Wordle") is still one.
+    var boardDay: String { dle.map { "\($0.id) \(day)" } ?? day }
 
     /// Best score first; ties keep the order people played in.
     var ranked: [Player] {
         players.enumerated().sorted { a, b in
             if a.element.score != b.element.score {
-                return game.higherIsBetter ? a.element.score > b.element.score : a.element.score < b.element.score
+                return higherIsBetter ? a.element.score > b.element.score : a.element.score < b.element.score
             }
             return a.offset < b.offset
         }.map(\.element)
     }
 
     var winners: [Player] {
-        guard let top = ranked.first?.score, !game.isMiss(top) else { return [] }
+        guard let top = ranked.first?.score, !isMiss(top) else { return [] }
         return ranked.filter { $0.score == top }
     }
 
@@ -365,11 +414,32 @@ struct GameState: Codable, Equatable {
         guard let n = all.map(\.count).max(), n > 0 else { return [] }
         return (0..<n).map { i in
             let vals = all.compactMap { i < $0.count ? $0[i] : nil }
-            return (game.higherIsBetter ? vals.max() : vals.min()) ?? 0
+            return (higherIsBetter ? vals.max() : vals.min()) ?? 0
         }
     }
 
+    /// Players whose guesses never reached the bubble while someone else's did: they shared a result
+    /// (it has its emoji) but no answers came with it. Almost always a friend on an older app:
+    /// before 1.3 (build 9) Krillion answers couldn't be read. A typed-in score has no emoji, so it isn't listed.
+    var missingGuesses: [Player] {
+        guard game != .kabloom, players.contains(where: { $0.guesses != nil }) else { return [] }
+        return players.filter { $0.guesses == nil && !($0.marks ?? "").isEmpty }
+    }
+
     func hasPlayed(_ id: String) -> Bool { players.contains { $0.id == id } }
+
+    /// Guesses are only for people who have played this game: no spoilers for anyone still to play.
+    func canSeeGuesses(_ viewer: String) -> Bool { hasPlayed(viewer) }
+
+    /// No name typed yet (you'd be "Player" to everyone), so ask before a score goes out.
+    static func needsName(_ typed: String) -> Bool { typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// "Abs", "Abs and Sam", "Abs, Sam and Kim", "Abs, Sam, Kim and 2 more": everyone who has played, in order.
+    static func nameList(_ names: [String], limit: Int = 4) -> String {
+        guard names.count > 1 else { return names.first ?? "" }
+        if names.count > limit { return names.prefix(limit - 1).joined(separator: ", ") + " and \(names.count - limit + 1) more" }
+        return names.dropLast().joined(separator: ", ") + " and " + names.last!
+    }
 
     func waitingCount(expected: Int) -> Int { max(0, expected - players.count) }
 
@@ -378,10 +448,11 @@ struct GameState: Codable, Equatable {
         if !hasPlayed(player.id) { players.append(player) }
     }
 
-    init(game: Game, day: String, players: [Player] = []) {
+    init(game: Game, day: String, players: [Player] = [], dle: Dle? = nil) {
         self.game = game
         self.day = day
         self.players = players
+        self.dle = dle
     }
 
     // Version 1 bubbles (Krillion Chat build 1) have no `game`: they are Krillion games.
@@ -390,8 +461,10 @@ struct GameState: Codable, Equatable {
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
         game = try c.decodeIfPresent(Game.self, forKey: .game) ?? .krillion
         day = try c.decode(String.self, forKey: .day)
+        date = try c.decodeIfPresent(String.self, forKey: .date)
         players = try c.decodeIfPresent([Player].self, forKey: .players) ?? []
         club = try? c.decodeIfPresent(Club.self, forKey: .club)
+        dle = try? c.decodeIfPresent(Dle.self, forKey: .dle)
     }
 
     // MARK: URL-safe encoding

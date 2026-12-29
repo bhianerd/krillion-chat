@@ -9,7 +9,7 @@ let testLog = Logger(subsystem: "com.bhianerd.krillionchat", category: "events")
 /// Shared state between the Messages controller and the SwiftUI views.
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    enum Screen { case home, playing, scores, club, stamps, stickers }
+    enum Screen { case home, playing, scores, club, stamps, stickers, versus }
 
     @Published var presentationStyle: MSMessagesAppPresentationStyle = .compact
     @Published var screen: Screen = .home
@@ -23,16 +23,45 @@ final class AppModel: NSObject, ObservableObject {
 
     /// The game in the bubble that was tapped, if any.
     @Published var game: GameState?
+    /// A friend's bubble for a game that's coming soon.
+    @Published var comingSoon: Game?
     /// The game being played right now (the site loaded in the web view).
     @Published var current: Game = .krillion
+    /// Dles: the game picked from the list, once one is open (nil while choosing).
+    @Published var dle: Dle?
+    /// The name of the link just tapped on the dles list, for the game it opens.
+    private var pendingDle: (name: String, url: URL)?
+    private var dlePickedAt: Date?
+
+    /// "Worldle" while playing it from the dles list, otherwise the game's own name.
+    var playingName: String { current == .dles ? dle?.n ?? Game.dles.name : current.name }
+    var playingHost: String { current == .dles ? dle?.host ?? Dle.directoryHost : current.host }
+    /// Where the game opens: for dles, the picked game (or the list).
+    var playingURL: URL { versusMode ? versusURL : current == .dles ? dle?.url ?? Dle.directory : current.home }
+
+    /// Back to the dles list to pick another game.
+    func pickAnotherDle() {
+        dle = nil
+        captured = nil
+        reload()
+    }
     /// This device's id in the current chat, and how many people are in it (including you).
     @Published var deviceID = ""
     @Published var chatSize = 2
     /// This chat's weekly leaderboard on this device.
     @Published var club: ClubStore.Saved?
     var clubStore: ClubStore?
+    /// The key of this chat's recent games on this device.
+    var logKey: String?
     /// This chat's recent games on this device.
-    var gameLog: GameLog?
+    var gameLog: GameLog? {
+        guard let logKey else { return nil }
+        #if DEBUG
+        // Each debug seat keeps its own copy, like a separate phone: it only knows the bubbles it opened.
+        if debugFriend { return GameLog(chatKey: logKey + ".seat\(debugSeat)") }
+        #endif
+        return GameLog(chatKey: logKey)
+    }
     let stampBook = StampBook()
     /// Stamps just earned, waiting for their moment on screen.
     @Published var newStamps: [Stamp] = []
@@ -40,6 +69,86 @@ final class AppModel: NSObject, ObservableObject {
     @Published var newGames: [Game] = []
     /// The scores on screen came from this device rather than a tapped bubble, so offer to send them again.
     @Published var canResend = false
+    /// How many players the tapped bubble is missing that this phone knows about (a game split across two bubbles).
+    @Published var bubbleMissing = 0
+
+    // MARK: MapTap Versus
+
+    /// The Versus match in the bubble that was tapped, if any.
+    @Published var versus: VersusMatch?
+    /// Playing MapTap Versus (the MapTap site, but its 1v1 pages) rather than the daily MapTap.
+    @Published var versusMode = false
+    /// A Versus score MapTap just took in, waiting to be sent to the chat.
+    @Published var versusPlay: VersusPlay?
+    /// Your MapTap nickname, read from MapTap once you're signed in (or typed in).
+    @Published var maptapName: String = UserDefaults.standard.string(forKey: "kc.maptapName") ?? "" {
+        didSet { UserDefaults.standard.set(maptapName, forKey: "kc.maptapName") }
+    }
+    /// A sign-in window MapTap opened (Sign in with Apple / Google), shown over the game.
+    @Published var popup: WKWebView?
+    var sendVersus: (VersusMatch) -> Void = { _ in }
+
+    var myMapTapName: String? {
+        #if DEBUG
+        if debugFriend { return Self.debugFriendNames[debugSeat].lowercased() + "_maps" }
+        #endif
+        let n = maptapName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? nil : n
+    }
+
+    var versusMe: VersusMatch.Side { .init(id: localID, name: displayName, mt: myMapTapName) }
+
+    /// Opens Versus: the tapped match where it's your turn, otherwise MapTap's Versus page.
+    func playVersus() {
+        versusMode = true
+        current = .maptap
+        screen = .playing
+        reload()
+        requestStyle(.expanded)
+    }
+
+    /// Where Versus should open right now.
+    var versusURL: URL { versus.map { $0.playURL(for: localID) } ?? VersusMatch.hub }
+
+    func showVersus(_ match: VersusMatch) {
+        canResend = false
+        comingSoon = nil
+        game = nil
+        captured = nil
+        versus = match
+        versusPlay = nil
+        screen = .versus
+    }
+
+    /// "Challenge the chat": a bubble with your MapTap name, so a friend can start the match against you.
+    func sendVersusInvite() {
+        guard myMapTapName != nil else { return }
+        sendVersus(VersusMatch(sides: [versusMe]))
+    }
+
+    /// Sends the score MapTap just took in, on the tapped match when it's the same one.
+    func sendVersusPlay() {
+        guard let play = versusPlay else { return }
+        if let me = play.me, maptapName.isEmpty { maptapName = me }
+        let base = versus.flatMap { $0.challenge == nil || $0.challenge == play.challenge ? $0 : nil }
+            ?? VersusMatch(sides: [])
+        versusPlay = nil
+        sendVersus(base.adding(play, me: versusMe))
+    }
+
+    fileprivate func receivedVersus(_ body: [String: Any]) {
+        if body["versus"] as? String == "me", let nick = body["me"] as? String, !nick.isEmpty {
+            #if DEBUG
+            if debugFriend { return }
+            #endif
+            if maptapName != nick { maptapName = nick }
+            testLog.notice("versus nickname=\(nick, privacy: .public)")
+            return
+        }
+        guard let play = VersusPlay(body) else { return }
+        versusPlay = play
+        testLog.notice("versus played challenge=\(play.challenge, privacy: .public) score=\(play.score, privacy: .public) their=\(play.theirScore.map(String.init) ?? "-", privacy: .public) outcome=\(String(describing: play.outcome), privacy: .public)")
+    }
 
     /// Today's Pop Quiz, while it's being played (our own game, no website).
     @Published var quiz: QuizSession?
@@ -48,16 +157,30 @@ final class AppModel: NSObject, ObservableObject {
     @Published var captured: Capture?
 
     @Published var name: String = UserDefaults.standard.string(forKey: "kc.name") ?? "" {
-        didSet { UserDefaults.standard.set(name, forKey: "kc.name") }
+        didSet {
+            if stampBook.tryReviewCode(name) {
+                Task { @MainActor in self.name = "" }
+                return
+            }
+            UserDefaults.standard.set(name, forKey: "kc.name")
+        }
     }
 
     #if DEBUG
-    /// Debug only: act as a second person in the chat, so one simulator can play both sides.
-    @Published var debugFriend = false {
+    /// Debug only: act as another person in the chat (0 = you, 1 = Sam, 2 = Kim), so one simulator can play every seat.
+    @Published var debugSeat = 0 {
         didSet { captured = nil }
     }
-    static let debugFriendID = "00000000-0000-0000-0000-00000000F00D"
-    static let debugFriendName = "Sam"
+    var debugFriend: Bool { debugSeat != 0 }
+    /// Debug only: count the chat as three people (the simulator only has one-to-one chats).
+    @Published var debugThreeInChat = UserDefaults.standard.bool(forKey: "kc.debugThreeInChat") {
+        didSet {
+            UserDefaults.standard.set(debugThreeInChat, forKey: "kc.debugThreeInChat")
+            if debugThreeInChat { chatSize = max(chatSize, 3) } else if chatSize == 3 { chatSize = 2 }
+        }
+    }
+    static let debugFriendIDs = ["", "00000000-0000-0000-0000-00000000F00D", "00000000-0000-0000-0000-000000000C1D"]
+    static let debugFriendNames = ["", "Sam", "Kim"]
     #endif
 
     var requestStyle: (MSMessagesAppPresentationStyle) -> Void = { _ in }
@@ -67,7 +190,7 @@ final class AppModel: NSObject, ObservableObject {
 
     var localID: String {
         #if DEBUG
-        if debugFriend { return Self.debugFriendID }
+        if debugFriend { return Self.debugFriendIDs[debugSeat] }
         #endif
         return deviceID
     }
@@ -84,10 +207,10 @@ final class AppModel: NSObject, ObservableObject {
     var hasPlayedThisGame: Bool { game?.hasPlayed(localID) ?? false }
     var displayName: String {
         #if DEBUG
-        if debugFriend { return Self.debugFriendName }
+        if debugFriend { return Self.debugFriendNames[debugSeat] }
         #endif
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Player" : String(trimmed.prefix(20))
+        return trimmed.isEmpty ? GameState.unnamed : String(trimmed.prefix(20))
     }
 
     /// One web view for the whole session, so a round survives switching between compact and expanded.
@@ -96,14 +219,31 @@ final class AppModel: NSObject, ObservableObject {
 
     func showGame(_ state: GameState?) {
         canResend = false
+        bubbleMissing = 0
+        versus = nil
+        versusPlay = nil
+        comingSoon = state?.game.isComingSoon == true ? state?.game : nil
+        if comingSoon != nil { game = nil; captured = nil; screen = .home; return }
         game = state
         if let state { current = state.game }
         captured = nil
         screen = hasPlayedThisGame ? .scores : .home
     }
 
-    /// Today's game, if you've already played it in this chat.
-    func playedToday(_ game: Game) -> GameState? { gameLog?.playedToday(game, by: localID) }
+    /// Today's game in this chat with whoever has played it so far: the tapped bubble, or what this device has seen.
+    func soFar(_ game: Game) -> GameState? {
+        // Dles: only once a game is picked, and only that one.
+        if game == .dles && dle == nil { return nil }
+        let dle = game == .dles ? self.dle : nil
+        if let tapped = self.game, tapped.game == game, tapped.dle?.id == dle?.id, !tapped.players.isEmpty { return tapped }
+        return gameLog?.today(game, dle: dle)
+    }
+
+    /// Today's game, if you've already played it in this chat. For dles, the one being played.
+    func playedToday(_ game: Game) -> GameState? {
+        if game == .dles && dle == nil { return nil }
+        return gameLog?.playedToday(game, by: localID, dle: game == .dles ? dle : nil)
+    }
 
     func openToday(_ state: GameState) {
         showGame(state)
@@ -113,6 +253,8 @@ final class AppModel: NSObject, ObservableObject {
 
     func play(_ game: Game) {
         if current != game { captured = nil }
+        let wasVersus = versusMode
+        versusMode = false
         if game.isNative {
             // A friend's bubble sets the day, so everyone gets the same quiz even across time zones.
             let day = (self.game?.game == game ? self.game?.day : nil) ?? game.todayKey()
@@ -122,9 +264,28 @@ final class AppModel: NSObject, ObservableObject {
             requestStyle(.expanded)
             return
         }
+        if game == .dles {
+            // A friend's dle bubble opens their game straight away; otherwise pick one from the list
+            // (or carry on with the one that's open).
+            // The web view still has the list or the picked game open (not another game's site).
+            let onPage = { (d: Dle?) in self.webView.url.map { d?.sameSite($0) ?? Dle.isDirectory($0) } ?? false }
+            let wasDles = current == .dles && !wasVersus && (onPage(nil) || onPage(dle))
+            current = game
+            screen = .playing
+            if let tapped = self.game, tapped.game == .dles, let theirs = tapped.dle, theirs.id != dle?.id || !onPage(theirs) || wasVersus {
+                dle = theirs
+                captured = nil
+                reload()
+            } else if !wasDles || loadFailed || loadStalled {
+                if !wasDles { dle = nil; captured = nil }
+                reload()
+            }
+            requestStyle(.expanded)
+            return
+        }
         current = game
         screen = .playing
-        if webView.url.map(game.isOwn) != true || loadFailed || loadStalled { reload() }
+        if webView.url.map(game.isOwn) != true || wasVersus || loadFailed || loadStalled { reload() }
         requestStyle(.expanded)
     }
 
@@ -132,8 +293,16 @@ final class AppModel: NSObject, ObservableObject {
         loadFailed = false
         webView.stopLoading()
         startWatchdog()
-        webView.load(URLRequest(url: current.home))
+        pageLoad?.cancel()
+        pageLoad = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let safe = await TrackerBlock.start(in: webView)
+            guard !Task.isCancelled else { return }
+            guard safe else { loadFailed = true; return }
+            webView.load(URLRequest(url: playingURL))
+        }
     }
+    private var pageLoad: Task<Void, Never>?
 
     /// Gives the page 10 seconds to appear before offering to try again.
     private func startWatchdog() {
@@ -155,10 +324,16 @@ final class AppModel: NSObject, ObservableObject {
         watchdog?.cancel()
     }
 
-    func openInSafari() { openExternally(current.home) }
+    func openInSafari() { openExternally(playingURL) }
 
     func goHome() {
         screen = .home
+        closePopup()
+    }
+
+    func closePopup() {
+        popup?.stopLoading()
+        popup = nil
     }
 
     func showClub() {
@@ -177,16 +352,55 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     func close() {
-        screen = hasPlayedThisGame ? .scores : .home
+        screen = versusMode && versus != nil ? .versus : hasPlayedThisGame ? .scores : .home
         requestStyle(.compact)
     }
 
     func send(_ capture: Capture) {
+        // Without a name you'd be "Player" to everyone: ask once, right before the first score goes out.
+        if needsName {
+            pendingSend = capture
+            askingName = true
+            requestStyle(.expanded)
+            return
+        }
+        captured = nil
+        sendScore(capture)
+    }
+
+    /// Asking for your name before a score goes out.
+    @Published var askingName = false
+    private var pendingSend: Capture?
+
+    var needsName: Bool {
+        #if DEBUG
+        if debugFriend { return false }
+        #endif
+        return GameState.needsName(name)
+    }
+
+    /// Saves the name (if one was typed) and sends the score that was waiting for it.
+    func finishNaming(_ typed: String) {
+        let n = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !n.isEmpty { name = String(n.prefix(20)) }
+        askingName = false
+        testLog.notice("named name=\(self.displayName, privacy: .public)")
+        guard let capture = pendingSend else { return }
+        pendingSend = nil
         captured = nil
         sendScore(capture)
     }
 
     fileprivate func received(sharedText: String, guesses: String? = nil) {
+        if current == .dles {
+            // Shared before we noted which game this is: it's the page that's open.
+            let page = webView.url.flatMap { Dle.isDirectory($0) ? nil : $0 }
+            guard let picked = dle ?? page.map({ Dle(url: $0) }), let capture = ShareParser.dle(sharedText, dle: picked) else { return }
+            dle = capture.dle
+            captured = capture
+            testLog.notice("captured game=dles dle=\(picked.id, privacy: .public) day=\(capture.day ?? "-", privacy: .public) score=\(capture.score, privacy: .public) shown=\(capture.format(), privacy: .public) marks=\(capture.marks ?? "-", privacy: .public)")
+            return
+        }
         if var capture = current.parse(sharedText) {
             capture.guesses = guesses
             #if DEBUG
@@ -221,14 +435,38 @@ final class AppModel: NSObject, ObservableObject {
         received(sharedText: text)
     }
 
+    /// Debug only: pretend MapTap took in a Versus score. Goes through the page's own message
+    /// channel, the same way the real hook reports one. Playing second also gets MapTap's verdict.
+    func debugFakeVersus() {
+        let second = versus?.challenge != nil
+        let score = [884, 907, 861][debugSeat]
+        var body: [String: Any] = ["versus": "played", "challenge": versus?.challenge ?? "dbg\(Int.random(in: 1000...9999))",
+                                   "score": score, "rounds": [100, 98, 92, 81, 64].map { $0 - debugSeat * 3 },
+                                   "me": myMapTapName ?? "", "opponent": versus?.host.mt ?? ""]
+        if second, let theirs = versus?.sides.first(where: { $0.score != nil })?.score {
+            // The other player created this match, so we're MapTap's "opponent".
+            body["result"] = score > theirs ? "OPPONENT_WIN" : score < theirs ? "CHALLENGER_WIN" : "DRAW"
+            body["callerIsChallenger"] = false
+            body["challengerScore"] = theirs
+            body["opponentScore"] = score
+        }
+        let json = (try? JSONSerialization.data(withJSONObject: body)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        webView.evaluateJavaScript("try{window.webkit.messageHandlers.shared.postMessage(\(json))}catch(e){}") { [weak self] _, error in
+            // The page may not be up (no network); report it directly then.
+            if error != nil { Task { @MainActor in self?.receivedVersus(body) } }
+        }
+    }
+
     func sampleShare(for game: Game) -> String {
         switch game {
         case .krillion:
             // Real tier emoji from krillion.io: 🫧10 🤡15 🐟30 🦑60 🏮85 🌟100, ⬛ miss.
+            if debugSeat == 2 { return "Krillion #146 🦐\n215\n\n🦑🐟🫧🦑🤡🐟🫧\n\nhttps://krillion.io" }
             if debugFriend { return "Krillion #146 🦐\n315\n\n🐟🦑⬛🏮🫧🌟🐟\n\nhttps://krillion.io" }
             return "Krillion #146 🦐\n255\n\n🫧🐟🦑🫧🤡🐟🌟\n\nhttps://krillion.io"
         case .maptap:
             // A real MapTap share (Abs's, December 8), dated today; "Sam" gets a second one.
+            if debugSeat == 2 { return "www.maptap.gg \(Game.maptap.todayKey())\n70🙂 81👍 40😬 95🔥 66😐\nFinal score: 690" }
             if debugFriend { return "www.maptap.gg \(Game.maptap.todayKey())\n92🎯 55😐 71🙂 88🤩 60😬\nFinal score: 712" }
             return "www.maptap.gg \(Game.maptap.todayKey())\n85💫 68🙂 65😐 80🤗 47😨\nFinal score: 664"
         case .globle:
@@ -239,6 +477,11 @@ final class AppModel: NSObject, ObservableObject {
             return "I played contexto.me 12/10/2026 and got it in 45 guesses.\n\n🟩🟩 5\n🟨🟨🟨 8\n🟥🟥🟥🟥 32"
         case .popquiz:
             return ""
+        case .dles:
+            if dle == nil { dle = Dle(url: URL(string: "https://www.nytimes.com/games/wordle/index.html")!, name: "NYT Wordle") }
+            return ["Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩",
+                    "Wordle 1,642 3/6\n\n⬛⬛🟩⬛🟨\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩",
+                    "Wordle 1,642 X/6\n\n⬛⬛⬛⬛⬛\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n⬛🟩🟩⬛⬛\n🟩🟩🟩⬛⬛\n🟩🟩🟩⬛🟩"][debugSeat]
         case .kabloom:
             let n = Int.random(in: 2...8)
             return "Kabloom #46 · \(n)/8\n\(String(repeating: "🟩", count: n))\(n < 8 ? "💥" : "")\(String(repeating: "⬛", count: max(0, 7 - n)))\nkabloom.io"
@@ -263,6 +506,8 @@ final class AppModel: NSObject, ObservableObject {
         // Catch each game's own Share / Copy result so we can read the score without scraping the page.
         config.userContentController.addUserScript(WKUserScript(source: Self.shareHookScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(WeakScriptHandler(self), name: "shared")
+        config.userContentController.addUserScript(WKUserScript(source: VersusScript.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: DlesScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let view = WKWebView(frame: .zero, configuration: config)
         view.allowsBackForwardNavigationGestures = true
@@ -356,7 +601,8 @@ final class AppModel: NSObject, ObservableObject {
             var t = [d && d.title, d && d.text, d && d.url].filter(Boolean).join('\\n');
             report(t);
             // A daily result goes straight to the chat: skip the share sheet that would cover the Send button.
-            if (/Final score|krillion|kabloom|globle|contexto/i.test(t)) { return Promise.resolve(); }
+            // So does a dle's ("Wordle 1,642 4/6", a grid of coloured squares).
+            if (/Final score|krillion|kabloom|globle|contexto/i.test(t) || (location.hostname !== '\(Dle.directoryHost)' && !/maptap/.test(location.hostname) && /\\d\\s*\\/\\s*\\d|#\\d|\\uD83D\\uDFE9|\\uD83D\\uDFE8|\\u2B1B|\\u2B1C/.test(t))) { return Promise.resolve(); }
             return share(d);
           };
         }
@@ -381,6 +627,11 @@ extension AppModel: WKScriptMessageHandler {
         if let text = message.body as? String { return received(sharedText: text) }
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil { return pageIsReady() }
+        if body["versus"] != nil { return receivedVersus(body) }
+        if let name = body["dlePick"] as? String, let url = (body["url"] as? String).flatMap(URL.init(string:)) {
+            pendingDle = (name, url)
+            return
+        }
         guard let text = body["text"] as? String else { return }
         let guesses = (body["guesses"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         received(sharedText: text, guesses: guesses)
@@ -389,6 +640,7 @@ extension AppModel: WKScriptMessageHandler {
 
 extension AppModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard webView === self.webView else { return }
         // A navigation that was replaced or called off leaves the page as it was.
         let code = (error as NSError).code
         if code == NSURLErrorCancelled { return }
@@ -398,28 +650,40 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         startWatchdog()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         pageIsReady()
+    }
+
+    /// The sign-in pop-up closed itself (signed in, or cancelled).
+    func webViewDidClose(_ webView: WKWebView) {
+        if webView === popup { popup = nil }
     }
 
     /// iOS shut the page down (usually to save memory): load it again rather than leave it blank.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === self.webView else { return }
         testLog.notice("page was shut down; loading again")
         if screen == .playing { reload() } else { loadFailed = true }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard webView === self.webView else { return }
         loadFailed = false
     }
 
     // Keep the current game's own site inside the chat; open everything else in Safari.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        if webView === self.webView, current == .dles, !versusMode, action.targetFrame?.isMainFrame ?? true, let url = action.request.url {
+            noteDle(url, tapped: action.navigationType == .linkActivated)
+        }
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-           !current.isOwn(url), action.navigationType == .linkActivated {
+           !current.isOwn(url), !Self.isSignIn(url), action.navigationType == .linkActivated {
             openExternally(url)
             decisionHandler(.cancel)
             return
@@ -427,8 +691,41 @@ extension AppModel: WKNavigationDelegate, WKUIDelegate {
         decisionHandler(.allow)
     }
 
+    /// Dles: leaving the list for a game picks that game; going back to the list puts it down.
+    private func noteDle(_ url: URL, tapped: Bool) {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+        if Dle.isDirectory(url) {
+            if dle != nil { dle = nil; captured = nil }
+            return
+        }
+        if let dle, dle.sameSite(url) { return }
+        // A game that moved to another address on the way in keeps the name it was picked by.
+        let redirected = !tapped && dlePickedAt.map { Date().timeIntervalSince($0) < 8 } == true
+        let name = pendingDle?.name ?? (redirected ? dle?.n : nil)
+        pendingDle = nil
+        dlePickedAt = Date()
+        dle = Dle(url: url, name: name)
+        captured = nil
+        testLog.notice("dle picked name=\(self.dle?.n ?? "-", privacy: .public) id=\(self.dle?.id ?? "-", privacy: .public)")
+    }
+
+    /// Sign-in pages a game opens in a pop-up window (MapTap Versus needs an account).
+    static func isSignIn(_ url: URL) -> Bool {
+        guard let h = url.host?.lowercased() else { return false }
+        return h.hasSuffix("firebaseapp.com") || h == "accounts.google.com" || h == "appleid.apple.com"
+    }
+
     // Links with target="_blank": load the game's own pages here, others in Safari.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // A sign-in pop-up has to stay a real pop-up (it reports back to the page that opened it).
+        let blank = action.request.url.map { $0.absoluteString.isEmpty || $0.absoluteString == "about:blank" } ?? true
+        if webView === self.webView, versusMode, blank || action.request.url.map(Self.isSignIn) == true {
+            let child = WKWebView(frame: webView.bounds, configuration: configuration)
+            child.navigationDelegate = self
+            child.uiDelegate = self
+            popup = child
+            return child
+        }
         if let url = action.request.url {
             if current.isOwn(url) { webView.load(URLRequest(url: url)) } else { openExternally(url) }
         }

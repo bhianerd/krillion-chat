@@ -166,3 +166,71 @@ scripts/check.sh is the local gate run before every push: XcodeGen (if no projec
 - Art is our own: the Pop Quiz pencil, the globe, and two new mascots (a clapperboard and a word bubble). No meme characters or real people.
 - These stickers are drawn as SVG in scripts/stickers-1.6.html and rendered by scripts/render-stickers-1.6.js (Playwright), since the cloud can't run the Swift renderer. IconGen skips them.
 - Extra credit isn't in the bubble, so Pop Quiz reports it to the stamp book when it's handed in (let him cook, detention).
+
+## Build 14 (1.6.1): reviewer unlock
+- Typing the review code as your name opens every game on that device (`StampBook.tryReviewCode`). It's disclosed in the App Store review notes.
+
+## Build 14 (1.6.1), also: one game per puzzle, whether it's named by number or date
+- A friend's screenshot (Dec 11) showed Ivan's Krillion bubble as "Dec 11" and Sri's as "#149": a typed score (or a share without a number) is filed under the date, a share under the puzzle number, and `sameGame` compared the strings, so the two never met and neither bubble finished.
+- Bubbles now carry `date` (the puzzle's calendar day) next to a numbered `day`. `sameGame` matches on the day string, or on the calendar day when one side is a date. Two different numbers never match. When they join, the number wins (it's what the game shows).
+- `GameLog` joins any saved copies of the same puzzle, so a game seen under its date and later under its number becomes one.
+- Krillion's `todayKey` uses New York time, like `puzzleDate`, so a typed score late in the evening out west matches.
+- Old bubbles without `date` still open; they just can't be matched across number and date.
+
+## Build 14 (1.6.1): ad trackers are blocked
+- Krillion, Globle and Framed load ad networks, and most of the sites load Google Analytics. Apple wants its tracking prompt for that, so `TrackerBlock` blocks them instead (WebKit content rules, third-party only). A page doesn't load unless the rules are on.
+- Checked in a Mac web view on December 11, 2026: all six sites still load, with no ad hosts left. It's a list of known hosts, so recheck it when a site changes its ads.
+
+## Build 15 (1.6.2): ship with four games
+App Store review asks us to confirm we have the rights to third-party content. Krillion, MapTap and Kabloom have OK'd it; Globle, Framed and Contexto haven't been asked yet. Abs chose to hide those three until they answer instead of promising Apple rights we don't have. The code stays; `Game.comingSoon` hides them from home, locks, unlock moments, the stamp book, the sticker drawer and the leaderboard.
+
+## Build 17 (1.7.0): not playing means last place, as a 0
+- Abs (Dec 13): "if you don't submit for the game, you get last place. Like it counts as 0."
+- A game used to finish only once everyone in the chat had played, so one friend who skipped (or doesn't have the app) left it on "waiting" forever: no winner, nothing on the club board.
+- Now a game also finishes when its day is over (`GameState.isOver`: the puzzle's calendar day is before today, in the game's own time zone, so New York for Krillion). Whoever hasn't played is listed last with a 0 ("—" for lower-is-better games like Globle, where 0 would be the best score).
+- Their names come from the club board (everyone it has seen play). If there are more candidates than gaps (someone may have left the chat), nobody is guessed and the rows say "Someone".
+- On the club board a missed day counts as a game played with no win. It's stored by adding the name to the result's players, so the line keeps its four fields and older versions still read it.
+- Old bubbles with no date (before 1.6.1) can't tell their day, so they keep waiting as before.
+
+## Builds from the cloud (GitHub Actions)
+- Abs asked to build and submit without their Mac. `.github/workflows/ios.yml` runs on GitHub's `xcode-27` macOS runner: unit tests and a simulator build on every pull request, and on a `v*-build*` tag it archives, signs with the App Store Connect API key (cloud-managed signing, `-allowProvisioningUpdates`) and uploads to TestFlight.
+- The key's .p8 lives only in the repo secret `ASC_KEY_P8`. macOS minutes cost 10x on private repos, so the tests only run when Swift or project files change.
+
+
+## Game drags vs the Messages sheet (1.7.1, build 18)
+
+**Build 4's fix didn't hold.** It added a pass-through pan recognizer and re-expanded the sheet
+after a drag collapsed it, so the sheet still visibly moved. Messages' expanded view is a sheet
+that follows the first scroll view it finds in the extension, and when that scroll view (the
+game's WKWebView) is at its top, a downward drag moves the sheet instead of the page.
+
+**While a game is open, the sheet follows a decoy.** `SheetLock` puts a hidden, untouchable
+1x1 `UIScrollView` first in our view tree and names it the content scroll view
+(`setContentScrollView`) for both edges, on the extension and the SwiftUI host. This is the
+UIKit version of the known workaround (wrap the list in a paging TabView so the sheet tracks
+that instead). It also pauses any pan recognizers on our ancestor views while a game is open
+and logs what it found (`sheet lock on`), so if the drag still leaks on a phone we can see why.
+Other screens (home, scores) keep the normal pull-down-to-shrink. The re-expand fallback stays.
+
+## MapTap Versus (1.8.0, build 19)
+- Versus is a 1v1 with no daily puzzle, so it's its own bubble (`vs=` on a maptap.gg/versus link), not a `Game` case: it stays out of the daily log, the "missed the day" zeros, the club table and stamps.
+- MapTap names a challenge's opponent; it can't be open to "whoever in the chat". So the invite carries the sender's MapTap nickname and the friend opens `maptap.gg/versus?challenge=<nickname>` (MapTap's own shared-profile link). The friend plays first; the sender then opens `maptap.gg/adventures?gametype=versus&challengeId=<id>` (the URL MapTap's hub launches).
+- Scores come from wrapping MapTap's own `versusService.submitChallengeScore` (`VersusScript`): the call goes out untouched, and its reply (both scores, CHALLENGER_WIN/OPPONENT_WIN, tiebreaks) decides the winner. Nicknames come from `window._versusNickname`.
+- Versus needs a MapTap account. Sign-in pop-ups (Firebase on jjexperiment-12af6.firebaseapp.com, Apple, Google) now open as a real pop-up web view over the game while in Versus. Google may refuse embedded sign-in; email and Apple don't.
+
+## Who has played so far (1.9.0, build 20)
+- Messages gives an app no chat history: it only sees the bubble that was tapped, and bubbles that arrive while it is open. So "who has played" is everything this phone has seen (the tapped bubble, else the game log, which now also takes in bubbles that arrive while the app is open). Nothing is sent to a server; the app stays serverless.
+- A friend who opens the app from the drawer without tapping the bubble can't know who played. The game screen says "Nobody's in yet. Friend already played? Tap their bubble" rather than guessing.
+- When a game has split into two bubbles, whoever has played and taps the other bubble sees the merged game and gets "Send everyone's scores", which updates that bubble in place with everyone.
+- Names only before the end: scores stay hidden until everyone has played.
+- Debug builds give each seat (me/Sam/Kim) its own game log, so one simulator behaves like separate phones.
+- Guesses show to anyone who has played (Abs, Dec 15), not only once everyone has. Safe because the scores screen only opens for someone who has played; the bubble, which everyone sees, still hides scores and guesses until the end.
+- Names (Abs, Dec 15): ask for a name right before the first score goes out, not at install, so it only appears for people who play. A bubble's name for a player replaces the saved one unless it is the unset default "Player", so a rename spreads as friends open newer bubbles and an old bubble can't put "Player" back.
+
+## Dles (1.10.0, build 22)
+- One `Game` case, `.dles`, plus a `Dle` (name, address, which way it scores) carried in the bubble. `sameGame`, the game log, the club board (`boardDay`, "Worldle #1234") and stamps all key on the dle too, so two dles on one day never merge. Old bubbles have no dle and are unchanged.
+- Which game: the dles list page posts the name of the link tapped (`DlesScript`); the address it leads to is the game. Redirects keep the name; going back to the list puts the game down. No copy of the dles list is bundled (the dles repo is GPL-3), so a link with no text is named from its address.
+- Scores: one best-effort reader for any share (`ShareParser.dle`). "n/m" with m up to 8 (or "X/m", or the word guesses/tries) is guesses, fewer wins, X is a miss; "n/m" with points words, a row per question, or m over 8 is right answers; "N points" is points; "in N guesses" is guesses; a grid alone counts its rows. The puzzle number is "#N" or the number just before "n/m" ("Wordle 1,642 4/6"); otherwise the day is the date. Krillion, MapTap, Kabloom, Globle, Framed and Contexto picked from dles use their own readers.
+- Any page stays in the app while in Dles (nothing is sent to Safari), since every game lives on its own site.
+- App Store: these are 800+ third-party games without their creators' OK (guideline 5.2). Fine for TestFlight; hide `.dles` with `Game.comingSoon` before an App Store build, or ask about it first.
+

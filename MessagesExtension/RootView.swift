@@ -8,6 +8,7 @@ private func rounded(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font
 
 struct RootView: View {
     @ObservedObject var model: AppModel
+    @State private var typedName = ""
 
     var body: some View {
         ZStack {
@@ -35,6 +36,8 @@ struct RootView: View {
                 StampBookView(model: model)
             case .stickers:
                 StickersView(model: model)
+            case .versus:
+                VersusScreen(model: model)
             }
             if let stamp = model.newStamps.first {
                 Moment { model.newStamps.removeFirst() } content: { landed in
@@ -50,10 +53,18 @@ struct RootView: View {
         }
         .foregroundStyle(Palette.ink)
         .preferredColorScheme(.light)
+        .alert("What should friends call you?", isPresented: $model.askingName) {
+            TextField("Your name", text: $typedName).autocorrectionDisabled()
+            Button("Send") { model.finishNaming(typedName); typedName = "" }
+            Button("Skip", role: .cancel) { model.finishNaming(""); typedName = "" }
+        } message: {
+            Text("It shows next to your score in the chat. Change it any time in the Your name box on the home screen.")
+        }
     }
 
     private var backdropColors: [Color] {
-        model.screen == .home ? [Palette.cream, Palette.lilac] : model.current.wash
+        model.screen == .home ? [Palette.cream, Palette.lilac]
+            : model.screen == .versus || (model.screen == .playing && model.versusMode) ? VersusLook.wash : model.current.wash
     }
 }
 
@@ -101,14 +112,21 @@ private struct HomeView: View {
                     RoundButton(icon: "📖", label: "Stamp book", fill: Palette.lavender) { model.showStamps() }
                     RoundButton(icon: "😜", label: "Stickers", fill: Palette.blush) { model.showStickers() }
                 }
-                TextField("Your name", text: $model.name)
-                    .focused($nameFocused)
-                    .autocorrectionDisabled()
-                    .font(rounded(14))
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 6).padding(.horizontal, 10)
-                    .frame(width: 92)
-                    .background(DoodleCard(fill: .white.opacity(0.85), seed: 4, corner: 14))
+                // Easy to spot: a butter-yellow pencil tag while it's empty, so nobody stays "Player".
+                let unnamed = model.name.trimmingCharacters(in: .whitespaces).isEmpty
+                HStack(spacing: 4) {
+                    Image(systemName: "pencil").font(.system(size: 12, weight: .heavy))
+                    TextField("", text: $model.name, prompt: Text("Your name").foregroundStyle(Palette.ink.opacity(0.75)))
+                        .focused($nameFocused)
+                        .autocorrectionDisabled()
+                        .font(rounded(14, .bold))
+                        .accessibilityLabel("Your name")
+                }
+                .foregroundStyle(Palette.ink)
+                .padding(.vertical, 6).padding(.horizontal, 9)
+                .frame(width: 112)
+                .background(DoodleCard(fill: unnamed ? Palette.butter : .white, stroke: Palette.ink.opacity(0.85), seed: 4, corner: 14))
+                .onTapGesture { nameFocused = true }
             }
             if expanded {
                 HStack(spacing: 8) {
@@ -125,26 +143,34 @@ private struct HomeView: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 6).padding(.horizontal, 12)
                     .background(DoodleCard(fill: invite.game.tint.opacity(0.45), seed: 7, corner: 16))
+            } else if let soon = model.comingSoon {
+                Text("\(soon.name) is coming soon to Daily Doodle Club. Pick another game for now!")
+                    .font(rounded(14, .bold))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 6).padding(.horizontal, 12)
+                    .background(DoodleCard(fill: Palette.butter.opacity(0.45), seed: 7, corner: 16))
             } else {
                 HowToSteps(expanded: expanded)
             }
 
-            let days = model.stampBook.daysPlayed
+            let days = model.stampBook.unlockDays
             let isLocked = { (game: Game) in days < game.unlockDays && invite?.game != game && model.playedToday(game) == nil }
-            let locked = Game.allCases.filter(isLocked)
-            let cards = ForEach(Game.allCases.filter { !isLocked($0) }) { game in
-                let played = invite?.game == game ? nil : model.playedToday(game)
-                GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) }) {
-                    if let played { model.openToday(played) } else { model.play(game) }
-                }
-            }
+            let locked = Game.playable.filter(isLocked)
+            // Dles goes last, after Versus.
+            let open = Game.playable.filter { !isLocked($0) }
+            let cards = ForEach(open.filter { $0 != .dles }) { game in card(game) }
+            let dlesCard = ForEach(open.filter { $0 == .dles }) { game in card(game) }
             if expanded {
                 VStack(spacing: 12) { cards }
+                VersusTile(expanded: true) { model.playVersus() }
+                dlesCard
                 LockedTiles(games: locked, daysPlayed: days)
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: 10) {
                         cards.frame(width: 112)
+                        VersusTile(expanded: false) { model.playVersus() }.frame(width: 112)
+                        dlesCard.frame(width: 112)
                         ForEach(locked) { LockedTile(game: $0, days: $0.unlockDays - days) }.frame(width: 112)
                     }
                     .padding(.vertical, 6).padding(.trailing, 6)   // room for "your turn!"
@@ -153,9 +179,15 @@ private struct HomeView: View {
             }
 
             #if DEBUG
-            Toggle(isOn: $model.debugFriend) { Text("Debug: play as Sam").font(rounded(11)) }
-                .toggleStyle(.switch).controlSize(.mini)
-                .frame(maxWidth: 220)
+            Picker("Debug: play as", selection: $model.debugSeat) {
+                Text("Debug: me").tag(0); Text("Sam").tag(1); Text("Kim").tag(2)
+            }
+            .pickerStyle(.segmented).controlSize(.mini).font(rounded(11))
+            .frame(maxWidth: 240)
+            .accessibilityIdentifier("debugSeat")
+            Button(model.debugThreeInChat ? "Debug: 3 in chat ✓" : "Debug: 3 in chat") { model.debugThreeInChat.toggle() }
+                .font(rounded(11, .bold)).buttonStyle(.bordered).controlSize(.mini)
+                .accessibilityIdentifier("debugThreeInChat")
             #endif
             if expanded { Spacer(minLength: 0) }
         }
@@ -168,9 +200,23 @@ private struct HomeView: View {
         }
     }
 
-    private func names(_ game: GameState) -> String {
-        let all = game.players.map(\.name)
-        return all.count <= 2 ? all.joined(separator: " and ") : "\(all[0]) and \(all.count - 1) others"
+    private func names(_ game: GameState) -> String { GameState.nameList(game.players.map(\.name)) }
+
+    private func card(_ game: Game) -> some View {
+        // The Dles card always opens the list (or a friend's dle), never one game you've played.
+        let played = invite?.game == game || game == .dles ? nil : model.playedToday(game)
+        return GameCard(game: game, expanded: expanded, highlighted: invite?.game == game, played: played, score: played.flatMap { $0.players.first { $0.id == model.localID } }.map { game.format($0.score, outOf: $0.outOf) },
+                        others: others(game, invite: invite)) {
+            if let played { model.openToday(played) } else { model.play(game) }
+        }
+    }
+
+    /// Friends who have played today's game when you haven't yet, as far as this phone knows.
+    private func others(_ game: Game, invite: GameState?) -> [String] {
+        if game == .dles, invite?.game != .dles { return [] }
+        guard model.playedToday(game) == nil else { return [] }
+        let known = invite?.game == game ? invite : model.soFar(game)
+        return (known?.players ?? []).filter { $0.id != model.localID }.map(\.name)
     }
 }
 
@@ -181,9 +227,12 @@ private struct PlayView: View {
     @State private var askingForScore = false
     @State private var typedScore = ""
     @State private var showTips = true
+    @State private var askingMapTapName = false
+    @State private var typedMapTapName = ""
 
     var body: some View {
         let game = model.current
+        let versus = model.versusMode
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button { model.goHome() } label: {
@@ -191,21 +240,46 @@ private struct PlayView: View {
                         .padding(8)
                 }
                 .accessibilityLabel("Back to games")
-                Mascot(game: game, size: 34)
-                Text(game.name).font(rounded(18, .heavy))
+                if versus {
+                    VersusMascots(size: 26)
+                    Text("Versus").font(rounded(18, .heavy))
+                } else {
+                    Mascot(game: game, size: 34)
+                    Text(model.playingName).font(rounded(18, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    if game == .dles, model.dle != nil {
+                        Button { model.pickAnotherDle() } label: { Image(systemName: "square.grid.2x2").font(.system(size: 15, weight: .bold)) }
+                            .accessibilityLabel("Pick another dle")
+                            .accessibilityIdentifier("pickAnotherDle")
+                    }
+                }
                 if model.isLoading { ProgressView().controlSize(.small).tint(Palette.ink) }
                 Spacer(minLength: 4)
                 #if DEBUG
-                Button("Fake share") { model.debugFakeShare() }
+                Button(versus ? "Fake versus" : "Fake share") { versus ? model.debugFakeVersus() : model.debugFakeShare() }
                     .font(rounded(11, .bold))
                     .buttonStyle(.bordered).controlSize(.mini)
+                    .accessibilityIdentifier("fakeShare")
                 #endif
-                if let capture = model.captured, capture.game == game {
+                if versus {
+                    if let play = model.versusPlay {
+                        Button { model.sendVersusPlay() } label: {
+                            Label("Send \(play.score.formatted())", systemImage: "paperplane.fill").lineLimit(1)
+                        }
+                        .buttonStyle(PillStyle(fill: Palette.blush))
+                    } else if model.versus == nil || model.versus?.isFinished == true {
+                        Button { challenge() } label: { Label("Challenge", systemImage: "bolt.fill").lineLimit(1) }
+                            .buttonStyle(PillStyle(fill: VersusLook.tint))
+                            .accessibilityIdentifier("versusChallenge")
+                    }
+                } else if let capture = model.captured, capture.game == game {
                     Button { model.send(capture) } label: {
-                        Label("Send \(game.format(capture.score, outOf: capture.outOf))", systemImage: "paperplane.fill").lineLimit(1)
+                        Label("Send \(capture.format())", systemImage: "paperplane.fill").lineLimit(1)
                     }
                     .buttonStyle(PillStyle(fill: Palette.blush))
                     .transition(.scale.combined(with: .opacity))
+                } else if game == .dles && model.dle == nil {
+                    // Nothing to score until a game is picked from the list.
+                    EmptyView()
                 } else {
                     Button("Enter score") { askingForScore = true }
                         .buttonStyle(PillStyle(fill: .white.opacity(0.85)))
@@ -218,12 +292,20 @@ private struct PlayView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.15)).frame(height: 1) }
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: model.captured)
 
-            if let capture = model.captured, capture.game == game {
+            if versus {
+                VersusBanner(model: model)
+            } else if let capture = model.captured, capture.game == game {
                 GotItBanner(game: game, capture: capture) { model.send(capture) }
                     .transition(.move(edge: .top).combined(with: .opacity))
+            } else if game == .dles && model.dle == nil {
+                DlesPickBanner()
             } else if showTips {
-                TipBanner(game: game) { withAnimation(.spring) { showTips = false } }
+                TipBanner(game: game, name: model.playingName) { withAnimation(.spring) { showTips = false } }
                     .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if !versus && !(game == .dles && model.dle == nil) {
+                PlayedSoFar(game: game, state: model.soFar(game), chatSize: model.chatSize, me: model.localID)
             }
 
             WebViewContainer(webView: model.webView)
@@ -231,20 +313,51 @@ private struct PlayView: View {
                 .overlay {
                     if model.loadFailed || model.loadStalled { LoadFailedView(model: model) }
                 }
+                .overlay { PopupSheet(model: model).animation(.spring, value: model.popup) }
         }
-        .alert("Send your \(game.name) score", isPresented: $askingForScore) {
+        .alert("Your MapTap name", isPresented: $askingMapTapName) {
+            TextField("MapTap nickname", text: $typedMapTapName).autocorrectionDisabled().textInputAutocapitalization(.never)
+            Button("Send challenge") {
+                let n = typedMapTapName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !n.isEmpty { model.maptapName = n; model.sendVersusInvite() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Friends challenge you by this name. Signed in to MapTap? It's filled in for you.")
+        }
+        .alert("Send your \(model.playingName) score", isPresented: $askingForScore) {
             TextField(game.manualPrompt, text: $typedScore).keyboardType(.numberPad)
-            Button("Send") {
-                if let score = Int(typedScore.filter(\.isNumber)), score >= 0, score <= (game.maxScore ?? .max),
-                   score > 0 || game == .kabloom {
-                    model.send(Capture(game: game, day: nil, score: score))
+            if game == .dles, let picked = model.dle {
+                // Any dle: say which way it scores.
+                Button("Guesses (fewer wins)") { sendDle(picked, lowerIsBetter: true) }
+                Button("Points (more wins)") { sendDle(picked, lowerIsBetter: false) }
+            } else {
+                Button("Send") {
+                    if let score = Int(typedScore.filter(\.isNumber)), score >= 0, score <= (game.maxScore ?? .max),
+                       score > 0 || game == .kabloom {
+                        model.send(Capture(game: game, day: nil, score: score))
+                    }
+                    typedScore = ""
                 }
-                typedScore = ""
             }
             Button("Cancel", role: .cancel) { typedScore = "" }
         } message: {
-            Text("Tip: tap \(game.name)'s own Share button on your results and the score is picked up for you.")
+            Text("Tip: tap \(model.playingName)'s own Share button on your results and the score is picked up for you.")
         }
+    }
+
+    private func sendDle(_ picked: Dle, lowerIsBetter: Bool) {
+        defer { typedScore = "" }
+        guard let score = Int(typedScore.filter(\.isNumber)), score > 0 else { return }
+        var dle = picked
+        // Keep what a share already told us; a typed score only says which way it goes.
+        if dle.lo != lowerIsBetter { dle.lo = lowerIsBetter; dle.m = nil; dle.t = nil }
+        model.send(Capture(game: .dles, day: nil, score: score, dle: dle))
+    }
+
+    /// Sends the chat a Versus challenge, asking for your MapTap name first if MapTap hasn't told us.
+    private func challenge() {
+        if model.myMapTapName != nil { model.sendVersusInvite() } else { typedMapTapName = ""; askingMapTapName = true }
     }
 }
 
@@ -286,6 +399,7 @@ private struct HowToSteps: View {
 /// While playing: what to tap at the end of this game.
 private struct TipBanner: View {
     var game: Game
+    var name: String
     var dismiss: () -> Void
 
     var body: some View {
@@ -293,7 +407,7 @@ private struct TipBanner: View {
             Image(systemName: "lightbulb.fill").foregroundStyle(Palette.butter)
                 .shadow(color: Palette.ink.opacity(0.35), radius: 0, x: 1, y: 1)
             VStack(alignment: .leading, spacing: 1) {
-                Text("When you finish, tap \(game.name)'s").font(rounded(12, .medium))
+                Text("When you finish, tap \(name)'s").font(rounded(12, .medium))
                 HStack(spacing: 4) {
                     Label("Share", systemImage: "square.and.arrow.up")
                         .font(rounded(11, .heavy))
@@ -314,6 +428,25 @@ private struct TipBanner: View {
     }
 }
 
+/// Dles, before a game is picked: what to do on the list.
+private struct DlesPickBanner: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("🧩").font(.system(size: 20))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Pick any game below").font(rounded(13, .heavy))
+                Text("Play it, tap its Share or Copy button, then Send. Friends get the same game.")
+                    .font(rounded(11, .medium)).foregroundStyle(Palette.softInk).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(Game.dles.wash[0].opacity(0.9))
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A happy confirmation once the game's share has been picked up.
 private struct GotItBanner: View {
     var game: Game
@@ -327,7 +460,7 @@ private struct GotItBanner: View {
                 .rotationEffect(.degrees(pop ? -6 : 6))
                 .scaleEffect(pop ? 1.08 : 0.92)
             VStack(alignment: .leading, spacing: 0) {
-                Text(game.gotIt(capture.score, outOf: capture.outOf)).font(rounded(17, .heavy))
+                Text(capture.gotIt).font(rounded(17, .heavy))
                 Text("Tap Send to drop it in the chat").font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
             }
             Spacer(minLength: 0)
@@ -359,7 +492,7 @@ private struct LoadFailedView: View {
             FloatingBits(phase: 3, count: 10)
             VStack(spacing: 14) {
                 BouncyMascot(game: game, size: 120)
-                Text(model.loadFailed ? "Couldn't reach \(game.host)" : "Taking a while…").font(rounded(20, .heavy))
+                Text(model.loadFailed ? "Couldn't reach \(model.playingHost)" : "Taking a while…").font(rounded(20, .heavy))
                 Text("Check your connection and try again. Already played? Tap Enter score.")
                     .font(rounded(14, .medium)).foregroundStyle(Palette.softInk)
                     .multilineTextAlignment(.center)
@@ -384,12 +517,18 @@ private struct CompactPlayingView: View {
         HStack(spacing: 16) {
             BouncyMascot(game: game, size: 90)
             VStack(alignment: .leading, spacing: 10) {
-                if let capture = model.captured, capture.game == game {
-                    Text(game.format(capture.score, outOf: capture.outOf)).font(rounded(30, .heavy))
+                if model.versusMode, let play = model.versusPlay {
+                    Text("\(play.score.formatted()) pts").font(rounded(30, .heavy))
+                    Button { model.sendVersusPlay() } label: { Label("Send to chat", systemImage: "paperplane.fill") }
+                        .buttonStyle(PillStyle(fill: Palette.blush))
+                } else if model.versusMode {
+                    Text("Mid-Versus…").font(rounded(20, .heavy))
+                } else if let capture = model.captured, capture.game == game {
+                    Text(capture.format()).font(rounded(30, .heavy))
                     Button { model.send(capture) } label: { Label("Send to chat", systemImage: "paperplane.fill") }
                         .buttonStyle(PillStyle(fill: Palette.blush))
                 } else {
-                    Text("Mid-\(game.name)…").font(rounded(20, .heavy))
+                    Text("Mid-\(model.playingName)…").font(rounded(20, .heavy))
                 }
                 HStack {
                     Button("Back to game") { model.requestStyle(.expanded) }
@@ -412,7 +551,8 @@ private struct ScoresView: View {
         if let game = model.game {
             let expected = max(model.chatSize, game.players.count)
             let waiting = game.waitingCount(expected: expected)
-            let done = waiting == 0
+            let done = game.isFinished(expected: expected)
+            let missed = game.missedNames(expected: expected, club: model.club?.club)
             let winners = Set(game.winners.map(\.id))
             ZStack {
                 ScrollView {
@@ -429,10 +569,17 @@ private struct ScoresView: View {
                         VStack(spacing: 6) {
                             ForEach(Array(game.ranked.enumerated()), id: \.element.id) { index, player in
                                 PlayerScoreRow(game: game, player: player, index: index, done: done,
-                                               isWinner: winners.contains(player.id), isYou: player.id == model.localID)
+                                               isWinner: winners.contains(player.id), isYou: player.id == model.localID,
+                                               viewer: model.localID)
                             }
-                            ForEach(0..<min(waiting, 6), id: \.self) { i in
-                                WaitingRow(seed: Double(i))
+                            // Missed the day: last place, as a 0.
+                            ForEach(Array(missed.enumerated()), id: \.offset) { i, name in
+                                MissedRow(game: game, name: name, index: game.players.count + i)
+                            }
+                            if !done {
+                                ForEach(0..<min(waiting, 6), id: \.self) { i in
+                                    WaitingRow(seed: Double(i))
+                                }
                             }
                         }
                         if done, game.game == .popquiz {
@@ -444,11 +591,17 @@ private struct ScoresView: View {
                             }
                         }
                         if !done, game.players.contains(where: { $0.guesses != nil }) {
-                            Text("🤫 Everyone sees each other's guesses once the whole chat has played")
+                            Text("🤫 Only friends who've played can see these guesses")
                                 .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                         }
+                        if model.bubbleMissing > 0 {
+                            Text("This bubble was missing \(model.bubbleMissing == 1 ? "a player" : "\(model.bubbleMissing) players") who played in another bubble. Send one with everyone.")
+                                .font(rounded(12, .medium)).foregroundStyle(Palette.softInk).multilineTextAlignment(.center)
+                        }
                         if model.canResend {
-                            Button { model.resend(game) } label: { Label("Send to chat again", systemImage: "paperplane.fill") }
+                            Button { model.resend(game) } label: {
+                                Label(model.bubbleMissing > 0 ? "Send everyone's scores" : "Send to chat again", systemImage: "paperplane.fill")
+                            }
                                 .buttonStyle(PillStyle(fill: Palette.blush))
                         }
                         HStack(spacing: 10) {
@@ -509,10 +662,10 @@ private struct StampBookView: View {
     var body: some View {
         let earned = model.stampBook.earned
         VStack(spacing: 8) {
-            StampBookTitle(count: earned.count).padding(.horizontal, 20).padding(.top, 14)
+            StampBookTitle(count: earned.keys.filter(Stamp.shown.contains).count).padding(.horizontal, 20).padding(.top, 14)
             GeometryReader { geo in
                 TabView {
-                    ForEach(Stamp.Edition.allCases) { edition in
+                    ForEach(Stamp.Edition.shown) { edition in
                         ScrollView {
                             StampPage(edition: edition, earned: earned, width: min(380, geo.size.width - 28))
                                 .frame(maxWidth: .infinity).padding(.bottom, 44)
@@ -614,7 +767,7 @@ private struct ClubView: View {
                                     .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.name).font(rounded(17, .bold)).lineLimit(1)
-                                    Text(Game.allCases.filter { $0.unlockDays == 0 || row.winsByGame[$0] != nil }.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
+                                    Text(Game.playable.filter { $0.unlockDays == 0 || row.winsByGame[$0] != nil }.map { "\($0.emoji) \(row.winsByGame[$0] ?? 0)" }.joined(separator: "   "))
                                         .font(rounded(12, .medium)).foregroundStyle(Palette.softInk)
                                 }
                                 Spacer()
@@ -666,7 +819,7 @@ private struct WaitingRow: View {
 }
 
 /// A short burst of pastel confetti and sparkles.
-private struct Confetti: View {
+struct Confetti: View {
     @State private var start = Date()
 
     var body: some View {
@@ -701,14 +854,14 @@ private struct Confetti: View {
 
 // MARK: - Bits
 
-private struct WebViewContainer: UIViewRepresentable {
+struct WebViewContainer: UIViewRepresentable {
     let webView: WKWebView
     func makeUIView(context: Context) -> WKWebView { webView }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
 /// Chunky rounded pill with a doodled outline.
-private struct PillStyle: ButtonStyle {
+struct PillStyle: ButtonStyle {
     var fill: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

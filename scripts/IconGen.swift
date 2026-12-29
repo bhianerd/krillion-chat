@@ -97,7 +97,7 @@ struct IconGen {
                         Spacer()
                     }
                     ForEach(open) { GameCard(game: $0, expanded: true, highlighted: false, played: nil, score: nil) {} }
-                    LockedTiles(games: Game.allCases.filter { !open.contains($0) }, daysPlayed: days)
+                    LockedTiles(games: Game.playable.filter { !open.contains($0) }, daysPlayed: days)
                     Spacer(minLength: 0)
                 }
                 .padding(18).frame(width: 402, height: 800).foregroundStyle(Palette.ink)
@@ -145,7 +145,7 @@ struct IconGen {
                             Spacer()
                         }
                         ForEach(Array(g.ranked.enumerated()), id: \.element.id) { i, p in
-                            PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a")
+                            PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a", viewer: "a")
                         }
                         Spacer(minLength: 0)
                     }
@@ -153,6 +153,92 @@ struct IconGen {
                     .background(LinearGradient(colors: g.game.wash, startPoint: .top, endPoint: .bottom))
                 }
             }.padding(16).background(.white), width: 2540, height: 944, to: "\(previewDir)/../screens/v10-scores.png", renderScale: 2)
+            // App Store screenshots: the app's own views under a headline, at 6.9" iPhone and 13" iPad sizes.
+            func shot<V: View>(_ name: String, _ headline: String, _ colors: [Color], @ViewBuilder _ content: () -> V) {
+                let panel = content()
+                for (device, w, h, px, zoom) in [("iphone", 440.0, 956.0, 3.0, 1.0), ("ipad", 1032.0, 1376.0, 2.0, 1.45)] {
+                    write(VStack(spacing: 22) {
+                        Text(headline).font(.system(size: 36, weight: .black, design: .rounded)).multilineTextAlignment(.center)
+                            .lineLimit(2).minimumScaleFactor(0.7).frame(width: 402)
+                        panel.frame(width: 402, height: 760, alignment: .top)
+                            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(Palette.ink.opacity(0.75), lineWidth: 3))
+                    }
+                    .frame(width: 440, height: 940).scaleEffect(device == "ipad" ? zoom : 1)
+                    .frame(width: w, height: h).foregroundStyle(Palette.ink)
+                    .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)),
+                          width: Int(w * px), height: Int(h * px), to: "\(previewDir)/../app-store/\(device)-\(name).png", renderScale: px)
+                }
+            }
+            func scores(_ g: GameState, _ height: CGFloat) -> some View {
+                VStack(spacing: 10) {
+                    HStack(spacing: 12) {
+                        Mascot(game: g.game, size: 60)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(g.title).font(.system(size: 22, weight: .heavy, design: .rounded))
+                            Text(g.winnerLine).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Palette.softInk)
+                        }
+                        Spacer()
+                    }
+                    ForEach(Array(g.ranked.enumerated()), id: \.element.id) { i, p in
+                        PlayerScoreRow(game: g, player: p, index: i, done: true, isWinner: g.winners.contains { $0.id == p.id }, isYou: p.id == "a", viewer: "a")
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(18).frame(width: 402, height: height)
+                .background(LinearGradient(colors: g.game.wash, startPoint: .top, endPoint: .bottom))
+            }
+            let sMia = GameState.Player(id: "a", name: "Mia", score: 664, rounds: [85, 68, 65, 80, 47], marks: "💫🙂😐🤗😨", guesses: "Oslo~310|Lima~480|Rome~520|Cairo~150|Perth~990")
+            let sSam = GameState.Player(id: "b", name: "Sam", score: 712, rounds: [92, 55, 71, 88, 53], marks: "🎯😐🙂🤩😬", guesses: "Oslo~140|Lima~810|Rome~395|Cairo~80|Perth~840")
+            let sRob = GameState.Player(id: "c", name: "Robin", score: 389, rounds: [40, 81, 50, 20, 36], marks: "😬🤗😐😨😨", guesses: "Oslo~960|Lima~205|Rome~880|Cairo~990|Perth~970")
+            let quizDone = GameState(game: .popquiz, day: "2026-12-10", players: [
+                .init(id: "a", name: "Mia", score: 4000, guesses: "Paris~1|Jupiter~1|pass~0|1969~1|Blue whale~1"),
+                .init(id: "b", name: "Sam", score: 3000, guesses: "Paris~1|Saturn~0|Seven~1|1969~1|Shark~0")])
+            let mapDone = GameState(game: .maptap, day: "December 10", players: [sMia, sSam, sRob])
+            func bubble(_ g: GameState, _ caption: String, _ sub: String, _ mine: Bool) -> some View {
+                HStack {
+                    if mine { Spacer(minLength: 0) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ScoreCard.CardView(state: g, expected: 3).scaleEffect(0.5).frame(width: 300, height: 200).clipped()
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(caption).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(sub).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                        }.padding(.horizontal, 12).padding(.vertical, 8).frame(width: 300, alignment: .leading).background(Color(white: 0.93))
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    if !mine { Spacer(minLength: 0) }
+                }
+            }
+            func chat(_ text: String, _ mine: Bool) -> some View {
+                HStack {
+                    if mine { Spacer(minLength: 0) }
+                    Text(text).font(.system(size: 17)).foregroundStyle(mine ? .white : .black).padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(mine ? Color.blue : Color(white: 0.91), in: RoundedRectangle(cornerRadius: 18))
+                    if !mine { Spacer(minLength: 0) }
+                }
+            }
+            shot("1-home", "Daily games for\nyour group chat", [Palette.butter, Palette.blush]) { home([.krillion, .maptap, .kabloom], 3).frame(height: 760, alignment: .top) }
+            shot("2-bubble", "Play. Send.\nBrag.", [Palette.sky, Palette.lavender]) {
+                VStack(spacing: 14) {
+                    chat("who hasn't done the map yet 👀", false)
+                    bubble(GameState(game: .maptap, day: "December 10", players: [sMia]), "MapTap · December 10 · 1 of 3 played", "Haven't played? Tap to take your turn", true)
+                    chat("ok fine, my turn", false)
+                    bubble(mapDone, mapDone.winnerLine, "Tap to see everyone's scores", false)
+                    chat("rematch tomorrow", true)
+                    Spacer(minLength: 0)
+                }.padding(16).padding(.top, 12).frame(width: 402, height: 760).background(.white)
+            }
+            shot("3-scores", "See every guess,\nside by side", [Palette.mint, Palette.sky]) { VStack(spacing: 0) { scores(mapDone, 450); scores(quizDone, 310) } }
+            shot("4-stamps", "Collect very\nsilly stamps", [Palette.lavender, Palette.peach]) {
+                VStack(spacing: 10) {
+                    StampBookTitle(count: mixed.count)
+                    StampPage(edition: .genZ, earned: mixed, width: 366)
+                    Spacer(minLength: 0)
+                }.padding(18).frame(width: 402, height: 760).background(LinearGradient(colors: [Palette.cream, Palette.lilac], startPoint: .top, endPoint: .bottom))
+            }
+            shot("5-pop-quiz", "Pop Quiz: from\nKindergarten to PhD", [Palette.blush, Palette.butter]) {
+                quiz { s in answered(s, upTo: s.quiz.levels.count, wrong: [2: 1, 4: 0]); s.extraCredit[1] = true; s.phase = .done }
+            }
             for (name, state, expected) in scoresScreens() {
                 let tall = state.players.contains { Guesses.decode($0.guesses).contains { !$0.tries.isEmpty } }
                 write(ScoresPreview(state: state, expected: expected, height: tall ? 660 : 520), width: 804, height: tall ? 1320 : 1040,
@@ -181,7 +267,7 @@ struct IconGen {
                     Spacer()
                 }
                 ForEach(Array(state.ranked.enumerated()), id: \.element.id) { i, p in
-                    PlayerScoreRow(game: state, player: p, index: i, done: done, isWinner: winners.contains(p.id), isYou: p.id == "a")
+                    PlayerScoreRow(game: state, player: p, index: i, done: done, isWinner: winners.contains(p.id), isYou: p.id == "a", viewer: "a")
                 }
                 ForEach(0..<waiting, id: \.self) { _ in
                     HStack { Text("💬  waiting…").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Palette.softInk); Spacer() }

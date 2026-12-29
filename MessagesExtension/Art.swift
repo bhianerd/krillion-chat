@@ -480,6 +480,26 @@ struct PencilMascot: View {
     }
 }
 
+/// Dles: a stack of letter tiles, the middle one smiling, with a sparkle. Fits any of the many dles.
+struct TilesMascot: View {
+    var body: some View {
+        ZStack {
+            Ellipse().fill(Palette.ink.opacity(0.12)).frame(width: 70, height: 10).position(x: 50, y: 94)
+            ForEach(Array([(Palette.butter, -11.0, 24.0, 30.0), (Palette.mint, 9.0, 76.0, 34.0)].enumerated()), id: \.offset) { i, t in
+                RoundedRectangle(cornerRadius: 7).fill(t.0)
+                    .overlay(WobblyRect(corner: 7, seed: Double(i) + 2).stroke(outline, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)))
+                    .frame(width: 30, height: 30).rotationEffect(.degrees(t.1)).position(x: t.2, y: t.3)
+            }
+            RoundedRectangle(cornerRadius: 10).fill(Palette.lavender)
+                .overlay(WobblyRect(corner: 10, seed: 5).stroke(outline, style: StrokeStyle(lineWidth: 2.6, lineCap: .round)))
+                .frame(width: 58, height: 58).rotationEffect(.degrees(3)).position(x: 50, y: 60)
+            Face(eyeGap: 16, eyeSize: 11).position(x: 50, y: 60)
+            Sparkle().fill(Palette.sky).frame(width: 14, height: 14).position(x: 86, y: 70)
+        }
+        .frame(width: 100, height: 100)
+    }
+}
+
 /// Draws a mascot at any size.
 struct Mascot: View {
     var game: Game
@@ -495,6 +515,7 @@ struct Mascot: View {
             case .framed: ClapperMascot()
             case .contexto: BookMascot()
             case .popquiz: PencilMascot()
+            case .dles: TilesMascot()
             }
         }
         .scaleEffect(size / 100)

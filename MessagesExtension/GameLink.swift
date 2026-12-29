@@ -19,7 +19,8 @@ enum GameLink {
     private static let maxLength = 4_800
 
     private static func link(_ state: GameState) -> URL {
-        var parts = URLComponents(url: state.game.home, resolvingAgainstBaseURL: false)!
+        // A dle's bubble opens that dle for friends without the app.
+        var parts = URLComponents(url: state.dle?.url ?? state.game.home, resolvingAgainstBaseURL: false)!
         parts.queryItems = [URLQueryItem(name: "kc", value: state.encoded())]
         return parts.url!
     }

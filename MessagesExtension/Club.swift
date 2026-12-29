@@ -17,10 +17,13 @@ struct Club: Codable, Equatable {
         var day: String
         var winners: [String]
         var players: [String]
-        var key: String { "\(game.rawValue)|\(day)" }
+        /// Cleaned like the saved line, so a day with a comma or "|" still matches its own copy.
+        var key: String { "\(game.rawValue)|\(Self.clean(day))" }
+
+        static func clean(_ s: String) -> String { s.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: ",", with: " ") }
 
         var line: String {
-            func clean(_ s: String) -> String { s.replacingOccurrences(of: "|", with: "/").replacingOccurrences(of: ",", with: " ") }
+            let clean = Self.clean
             return [game.rawValue, clean(day), winners.map(clean).joined(separator: ","), players.map(clean).joined(separator: ",")].joined(separator: "|")
         }
 
@@ -36,12 +39,39 @@ struct Club: Codable, Equatable {
             players = parts[3].split(separator: ",").map(String.init)
         }
 
-        init(state: GameState) {
-            self.init(game: state.game, day: state.day, winners: state.winners.map(\.name), players: state.players.map(\.name))
+        /// Whoever missed the day counts as having played it, with a 0: no win, one more game played.
+        init(state: GameState, missed: [String] = []) {
+            let names = state.players.map(\.name)
+            self.init(game: state.game, day: state.boardDay, winners: state.winners.map(\.name),
+                      players: names + missed.filter { !names.contains($0) })
         }
     }
 
     var results: [Result] { r.compactMap(Result.init(line:)) }
+
+    /// Everyone the club has seen play, this week first (in the order they turned up), then earlier weeks.
+    var roster: [String] {
+        var names: [String] = []
+        for res in results { for n in res.players where !names.contains(n) { names.append(n) } }
+        for n in (a ?? [:]).keys.sorted() where !names.contains(n) { names.append(n) }
+        return names
+    }
+
+    /// Who missed a game whose day is over, by name. Only when the club knows exactly who's left:
+    /// a name from an old game could be someone who has since left the chat, so if there are more
+    /// candidates than missing players, nobody is named.
+    func missing(_ state: GameState, expected: Int, now: Date = Date()) -> [String] {
+        let count = state.missedCount(expected: expected, now: now)
+        guard count > 0 else { return [] }
+        let played = Set(state.players.map(\.name))
+        let others = roster.filter { !played.contains($0) && $0 != "Player" }
+        return others.count <= count ? others : []
+    }
+
+    /// The finished game as one line for the board, with anyone who missed it.
+    func result(for state: GameState, expected: Int, now: Date = Date()) -> Result {
+        Result(state: state, missed: missing(state, expected: expected, now: now))
+    }
 
     /// Adds a finished game. The same game and day only counts once, so merging is safe to repeat;
     /// a later copy (someone joined late) replaces the earlier one.
@@ -242,5 +272,15 @@ private extension String {
         var h: UInt64 = 0xcbf29ce484222325
         for b in utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
         return String(h, radix: 36)
+    }
+}
+
+extension GameState {
+    /// One name for each player who missed the day ("Someone" when the club can't tell who),
+    /// shown after everyone who played.
+    func missedNames(expected: Int, club: Club?, now: Date = Date()) -> [String] {
+        let n = missedCount(expected: expected, now: now)
+        let named = club?.missing(self, expected: expected, now: now) ?? []
+        return Array((named + Array(repeating: "Someone", count: max(0, n - named.count))).prefix(n))
     }
 }

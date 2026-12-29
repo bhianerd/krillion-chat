@@ -220,7 +220,7 @@ struct StampBookTitle: View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Stamp Book").font(rounded(26, .heavy))
-                Text("\(count) of \(Stamp.allCases.count) stamps").font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
+                Text("\(count) of \(Stamp.shown.count) stamps").font(rounded(13, .medium)).foregroundStyle(Palette.softInk)
             }
             Spacer()
         }
@@ -300,7 +300,7 @@ struct StickersPanel<Grid: View>: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ForEach(Stamp.Edition.allCases) { e in
+                        ForEach(Stamp.Edition.shown) { e in
                             Button { edition = e } label: {
                                 Text(e.shortTitle).font(rounded(13, .heavy)).lineLimit(1)
                                     .padding(.vertical, 8).padding(.horizontal, 12)

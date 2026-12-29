@@ -1,0 +1,67 @@
+# Builds on GitHub's macOS runners, so a release doesn't need Abs's Mac.
+# - Pull requests: unit tests + a simulator build (only when app code changes; macOS minutes cost 10x).
+# - A tag like v1.7.0-build17: archive, sign with the App Store Connect API key, upload to TestFlight.
+# Needs the repo secret ASC_KEY_P8 (the whole AuthKey_HV4UQFXG9B.p8 file) for uploads.
+name: ios
+on:
+  pull_request:
+    paths: ["MessagesExtension/**", "App/**", "Tests/**", "KrillionChat.xcodeproj/**", ".github/workflows/ios.yml"]
+  push:
+    tags: ["v*-build*"]
+  workflow_dispatch:
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: false }
+permissions: { contents: read }
+env:
+  ASC_KEY_ID: HV4UQFXG9B
+  ASC_ISSUER_ID: 38d878b7-29d1-4866-9940-4441223e9f96
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: scripts/test.sh
+      - name: Simulator build
+        run: |
+          xcodebuild -project KrillionChat.xcodeproj -scheme KrillionChat -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
+
+  upload:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: API key
+        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "::error::Add the repo secret ASC_KEY_P8 first"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+      - name: Archive
+        run: |
+          xcodebuild -project KrillionChat.xcodeproj -scheme KrillionChat -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/KrillionChat.xcarchive \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" archive
+      - name: Upload to TestFlight
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>KDH8H294B2</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/KrillionChat.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Forget the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

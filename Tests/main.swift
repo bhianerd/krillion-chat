@@ -31,6 +31,58 @@ check(log.playedToday(.krillion, by: "me") == nil, "Krillion's new puzzle opens 
 clock = clock.addingTimeInterval(86_400)
 check(log.record(p("me", 70), game: .maptap, day: "December 11", opened: nil).players.map(\.score) == [70], "a new day starts fresh")
 
+// Dec 11 bug: Ivan's score went in as "2026-12-11" (typed, or a share with no number) and Sri's share said "#149",
+// so each phone thought it was a different game and nobody ever saw the scores.
+do {
+    var t = ISO8601DateFormatter().date(from: "2026-12-11T17:00:00Z")!
+    let ivan = GameLog(chatKey: "split-ivan", defaults: defaults, now: { t })
+    let sri = GameLog(chatKey: "split-sri", defaults: defaults, now: { t })
+    let ivans = ivan.record(p("ivan", 300), game: .krillion, day: nil, opened: nil)
+    check(ivans.day == "2026-12-11", "a typed Krillion score is filed under today's date")
+    let opened = sri.merge(GameLink.state(from: GameLink.url(for: ivans))!)   // Sri taps Ivan's bubble
+    let joined = sri.record(p("sri", 255), game: .krillion, day: "#149", opened: opened)
+    check(joined.day == "#149" && joined.players.map(\.id) == ["ivan", "sri"], "sharing #149 on a bubble dated today joins that game")
+    check(joined.date == "2026-12-11", "the bubble carries the puzzle's date")
+    check(joined.sameGame(as: ivans), "the reply updates the same bubble instead of starting a new one")
+    check(joined.waitingCount(expected: 2) == 0 && joined.winnerLine == "ivan wins Krillion #149", "both scores show and the winner is named")
+    // Ivan taps Sri's bubble: his own copy (filed under the date) joins up too.
+    let back = ivan.merge(GameLink.state(from: GameLink.url(for: joined))!)
+    check(back.players.map(\.score) == [300, 255] && back.day == "#149", "the first player sees everyone's scores")
+    check(ivan.playedToday(.krillion, by: "ivan")?.players.count == 2, "only one game is left for today")
+    // Sri plays without tapping Ivan's bubble: the log still knows Ivan's game from when Sri saw it.
+    let sri2 = GameLog(chatKey: "split-sri2", defaults: defaults, now: { t })
+    _ = sri2.merge(ivans)
+    check(sri2.record(p("sri", 255), game: .krillion, day: "#149", opened: nil).players.count == 2, "a share from the drawer joins today's game too")
+    // Different puzzles still stay apart.
+    var old = GameState(game: .krillion, day: "#148"); old.date = "2026-12-10"
+    check(!old.sameGame(as: ivans) && !old.sameGame(as: joined), "yesterday's puzzle is a different game")
+    check(!GameState(game: .kabloom, day: "2026-12-11").sameGame(as: joined), "other games stay apart")
+    // Old bubbles (no date) still read.
+    check(GameState(encoded: GameState(game: .krillion, day: "#149").encoded())?.date == nil, "bubbles without a date still open")
+    // Kabloom the same way: a dated score, then a numbered share.
+    let k1 = ivan.record(p("ivan", 6), game: .kabloom, day: nil, opened: nil)
+    check(sri.record(p("sri", 7), game: .kabloom, day: "#46", opened: sri.merge(k1)).players.count == 2, "Kabloom joins the same way")
+    // Three players: Ivan types (date), Sri shares (#149), then Kim joins from Sri's bubble with a typed score.
+    let kim = GameLog(chatKey: "split-kim", defaults: defaults, now: { t })
+    _ = kim.merge(ivans)                                    // Kim saw Ivan's dated bubble earlier
+    let third = kim.record(p("kim", 280), game: .krillion, day: nil, opened: kim.merge(joined))
+    check(third.day == "#149" && third.players.map(\.id) == ["ivan", "sri", "kim"], "a third player joins the joined game")
+    check(third.waitingCount(expected: 3) == 0 && third.winnerLine == "ivan wins Krillion #149", "three of three played, winner named")
+    check(joined.waitingCount(expected: 3) == 1, "with two of three in, it still waits for the third")
+    // Each of the first two sees all three once they tap Kim's bubble.
+    let link = GameLink.state(from: GameLink.url(for: third))!
+    check(ivan.merge(link).players.count == 3 && sri.merge(link).players.count == 3, "everyone sees all three scores")
+    // Kim shares #149 from the drawer having only seen Ivan's dated bubble: still one game of three after Sri's lands.
+    let kim2 = GameLog(chatKey: "split-kim2", defaults: defaults, now: { t })
+    _ = kim2.merge(ivans)
+    _ = kim2.record(p("kim", 280), game: .krillion, day: "#149", opened: nil)
+    check(kim2.merge(GameLink.state(from: GameLink.url(for: joined))!).players.map(\.id).sorted() == ["ivan", "kim", "sri"], "three bubbles from three phones fold into one game")
+
+    // Krillion's day is New York's: 11:30 pm in Los Angeles is already the next puzzle.
+    t = ISO8601DateFormatter().date(from: "2026-12-12T07:30:00Z")!
+    check(Game.krillion.todayKey(t) == "2026-12-12", "a typed Krillion score uses New York's date")
+}
+
 defaults.set(Data("not json".utf8), forKey: "games.broken")
 let broken = GameLog(chatKey: "broken", defaults: defaults, now: { clock })
 check(broken.playedToday(.maptap, by: "me") == nil && broken.record(p("me", 5), game: .maptap, day: "December 11", opened: nil).players.count == 1, "damaged saved games don't break anything")
@@ -222,7 +274,10 @@ b = fresh(); check(play(b, game(.framed, 7, 7)) == [.cantEven, .backInMyDay], "e
 b = fresh(); check(b.daysPlayed == 0, "no days yet"); play(b, game(.maptap, 1)); play(b, game(.krillion, 1)); play(b, game(.kabloom, 1)); check(b.daysPlayed == 1, "three games in a day is one day")
 at("2026-12-20T12:00:00Z"); play(b, game(.maptap, 1)); check(b.daysPlayed == 1, "sending an old game again isn't a new day")
 play(b, game(.maptap, 1, day: "e")); check(b.daysPlayed == 2, "days don't have to be in a row")
-check(Game.allCases.map(\.unlockDays) == [0, 0, 0, 7, 14, 21, 28], "games unlock in order, Pop Quiz first")
+b = fresh(); check(!b.tryReviewCode("Doodle") && b.unlockDays == 0, "a name isn't the review code")
+check(b.tryReviewCode(" doodlereview26 ") && Game.allCases.allSatisfy { b.unlockDays >= $0.unlockDays } && b.daysPlayed == 0, "the review code opens every game")
+check(fresh().unlockDays == 0, "games start locked")
+check(Game.allCases.map(\.unlockDays) == [0, 0, 0, 7, 14, 21, 28, 0], "games unlock in order, Pop Quiz first; Dles from the start")
 b = fresh(); check(play(b, game(.krillion, 1, marks: "🫧🏮🌟")) == [.ermahgerd], "Ermahgerd")
 b = fresh(); var squad = game(.maptap, 60, 70); squad.players += [p("kim", 1)]; check(play(b, squad).isEmpty, "three isn't a squad")
 squad.players += [p("lee", 2)]; check(b.saw(squad, me: "me", chat: "a", finished: true) == [.squadGoals], "Squad goals, when a friend joins later")
@@ -295,6 +350,323 @@ b = fresh(); at("2026-12-10T07:30:00Z"); check(play(b, game(.framed, 3)) == [.ri
 b = fresh(); check(play(b, game(.contexto, Game.gaveUp + 40)) == [.cantEven, .epicFail], "Epic fail")
 b = fresh(); check(play(b, game(.contexto, 8)) == [.ftw] && play(b, game(.contexto, 13, day: "e")) == [.leet] && play(b, game(.contexto, 400, day: "f")) == [.lolwut], "FTW, 1337, lolwut")
 b = fresh(); check(play(b, game(.contexto, 30, 80)) == [.pwned, .brb] && !play(b, game(.contexto, 30, 79, day: "e")).contains(.pwned), "Pwned by 50")
+
+// 1.6.2: Globle, Framed and Contexto wait for their creators' OK.
+check(Game.playable == [.krillion, .maptap, .kabloom, .popquiz, .dles], "only the cleared games show, Dles last")
+check(Game.playable.map(\.unlockDays) == [0, 0, 0, 7, 0], "Pop Quiz still unlocks at 7 days")
+check(Stamp.Edition.shown == [.starter, .genZ, .millennial, .genAlpha], "no stamp pages for hidden games")
+check(Stamp.shown.count == 29 && Stamp.shown.allSatisfy { $0.edition.game?.isComingSoon != true }, "the stamp book counts only stamps you can get")
+
+// Dec 12: a friend's guesses were missing on the scores screen. Their bubble had a score and emoji but no answers
+// (an older app can't read Krillion's), so say so instead of leaving a gap.
+do {
+    var k = GameState(game: .krillion, day: "#150")
+    k.players = [.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10|Saturn~60"),
+                 .init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛"),
+                 .init(id: "kim", name: "Kim", score: 200)]
+    check(k.missingGuesses.map(\.id) == ["sam"], "a shared score with no answers is flagged; a typed one isn't")
+    // Friends' guesses survive the trip through the bubble and the log.
+    let friendLog = GameLog(chatKey: "guesses-friend", defaults: defaults, now: { clock })
+    let mine = GameLog(chatKey: "guesses-me", defaults: defaults, now: { clock })
+    let first = mine.record(.init(id: "me", name: "Abs", score: 255, marks: "🐟🦑", guesses: "Dolphin~10|Saturn~60"), game: .krillion, day: "#150", opened: nil)
+    let opened = friendLog.merge(GameLink.state(from: GameLink.url(for: first))!)
+    let both = friendLog.record(.init(id: "sam", name: "Sam", score: 300, marks: "🫧⬛", guesses: "Penguin~30|—~0"), game: .krillion, day: "#150", opened: opened)
+    let back = mine.merge(GameLink.state(from: GameLink.url(for: both))!)
+    check(back.players.map { $0.guesses ?? "-" } == ["Dolphin~10|Saturn~60", "Penguin~30|—~0"], "you see your friend's guesses once they've played")
+    check(back.missingGuesses.isEmpty, "nothing flagged when everyone's answers came through")
+    var none = k; for i in none.players.indices { none.players[i].guesses = nil }
+    check(none.missingGuesses.isEmpty, "no note when nobody's guesses were read (e.g. Kabloom)")
+}
+
+// Dec 13: whoever doesn't play before the day is over places last, as a 0, and the game still counts.
+do {
+    let iso = ISO8601DateFormatter()
+    let dec12 = iso.date(from: "2026-12-12T18:00:00Z")!, dec13 = iso.date(from: "2026-12-13T18:00:00Z")!
+    var k = GameState(game: .krillion, day: "#150", players: [p("Abs", 255), p("Sam", 300)]); k.date = "2026-12-12"
+    check(!k.isFinished(expected: 3, now: dec12) && k.missedCount(expected: 3, now: dec12) == 0, "on the day, a missing friend is still waited for")
+    check(k.isFinished(expected: 3, now: dec13) && k.missedCount(expected: 3, now: dec13) == 1, "the next day, the game is over and they missed it")
+    check(k.isFinished(expected: 2, now: dec12), "everyone played: finished straight away")
+    let late = iso.date(from: "2026-12-13T03:00:00Z")!   // 10 pm Dec 12 in New York
+    check(!k.isOver(now: late), "Krillion's day ends at New York midnight")
+    let m = GameState(game: .maptap, day: "December 12", players: [p("Abs", 664)])
+    check(m.calendarDay(now: dec13) == "2026-12-12" && m.isOver(now: dec13) && !m.isOver(now: dec12), "MapTap's dates (no year) close too")
+    let jan = iso.date(from: "2027-01-01T18:00:00Z")!
+    check(GameState(game: .maptap, day: "December 31").calendarDay(now: jan) == "2026-12-31", "a December game read in January is last year's")
+    check(!GameState(game: .krillion, day: "#148").isOver(now: dec13), "an old bubble with no date is never closed early")
+
+    var club = Club(w: "2026-12-07")
+    club.add(.init(game: .maptap, day: "December 11", winners: ["Kim"], players: ["Abs", "Sam", "Kim"]))
+    check(club.missing(k, expected: 3, now: dec13) == ["Kim"], "the club names who missed it")
+    check(club.missing(k, expected: 3, now: dec12).isEmpty, "nobody is named while the day is on")
+    check(k.missedNames(expected: 4, club: club, now: dec13) == ["Kim", "Someone"], "unknown players show as Someone")
+    var crowded = club; crowded.add(.init(game: .maptap, day: "December 10", winners: ["Lee"], players: ["Lee"]))
+    check(crowded.missing(k, expected: 3, now: dec13).isEmpty, "with more candidates than gaps, nobody is guessed")
+    let r = club.result(for: k, expected: 3, now: dec13)
+    check(r.winners == ["Sam"] && r.players == ["Abs", "Sam", "Kim"], "the missed game counts as played (with 0) for Kim")
+    club.add(r)
+    let kim = club.standings.first { $0.name == "Kim" }!
+    check(kim.played == 2 && kim.wins == 1, "Kim's missed day adds a game, no win")
+    check(Club.Result(line: r.line) == r, "the line still reads on older versions (same four fields)")
+
+    // Lower-is-better games: a missing player is still last, not best.
+    var g = GameState(game: .globle, day: "2026-12-12", players: [p("Abs", 4), p("Sam", 9)])
+    g.date = "2026-12-12"
+    check(g.ranked.map(\.name) == ["Abs", "Sam"] && g.missedCount(expected: 3, now: dec13) == 1, "Globle: the missing player comes after the worst score")
+}
+
+// MapTap Versus: invite, first turn, second turn with MapTap's verdict.
+do {
+    let abs = VersusMatch.Side(id: "abs", name: "Abs", mt: "absmaps"), sam = VersusMatch.Side(id: "sam", name: "Sam", mt: "samgeo")
+    let invite = VersusMatch(key: "k1", sides: [abs])
+    check(invite.turn(for: "abs") == .waiting && invite.turn(for: "sam") == .open, "an invite: the host waits, a friend can accept")
+    check(invite.playURL(for: "sam").absoluteString == "https://maptap.gg/versus?challenge=absmaps", "accepting opens MapTap's challenge screen aimed at the host")
+    check(invite.headline == "Abs wants a MapTap Versus" && !invite.isFinished, "invite headline")
+
+    let first = invite.adding(VersusPlay(challenge: "ch9", score: 907, rounds: [100, 98, 92]), me: sam)
+    check(first.challenge == "ch9" && first.sides.map(\.name) == ["Abs", "Sam"] && first.sides[1].score == 907, "the first score and MapTap's match id go in")
+    check(first.turn(for: "abs") == .yourTurn && first.turn(for: "sam") == .waiting && first.turn(for: "kim") == .watching, "then it's the host's turn")
+    check(first.playURL(for: "abs").absoluteString == "https://maptap.gg/adventures?gametype=versus&challengeId=ch9", "the host goes straight into that match")
+    check(first.headline == "Sam played. Abs, your turn" && first.winnerID == nil, "nobody has won yet")
+
+    // Sam started the match, so in MapTap's reply Abs is the "opponent".
+    let reply = VersusPlay(["versus": "played", "challenge": "ch9", "score": NSNumber(value: 884), "rounds": [NSNumber(value: 90)],
+                            "me": "absmaps", "result": "CHALLENGER_WIN", "callerIsChallenger": false,
+                            "challengerScore": NSNumber(value: 907), "opponentScore": NSNumber(value: 884)])!
+    check(reply.outcome == .lost && reply.theirScore == 907 && reply.rounds == [90], "MapTap's reply reads from the loser's side")
+    let done = first.adding(reply, me: abs)
+    check(done.isFinished && done.winnerID == "sam" && done.headline == "Sam beats Abs 907 to 884", "finished: Sam wins")
+    check(done.turn(for: "abs") == .finished && done.turn(for: "kim") == .finished, "everyone sees the result")
+
+    let tie = first.adding(VersusPlay(challenge: "ch9", score: 907, theirScore: 907, outcome: .won), me: abs)
+    check(tie.winnerID == "abs", "a tiebreak MapTap gave to you is a win, not a draw")
+    let even = first.adding(VersusPlay(challenge: "ch9", score: 907), me: abs)
+    check(even.winnerID == VersusMatch.draw && even.headline == "Abs and Sam draw 907 to 907", "same score and no verdict is a draw")
+    check(VersusPlay(["challenge": "x", "score": NSNumber(value: 5), "result": "OPPONENT_WIN", "callerIsChallenger": true])?.outcome == .lost, "challenger loses on OPPONENT_WIN")
+    check(VersusPlay(["challenge": "", "score": NSNumber(value: 5)]) == nil && VersusPlay(["challenge": "x"]) == nil, "no match id or score, nothing to send")
+
+    // Started on MapTap's own page, then sent: the sender is the host and has played.
+    let own = VersusMatch(key: "k2", sides: []).adding(VersusPlay(challenge: "ch10", score: 700, me: "absmaps"), me: .init(id: "abs", name: "Abs"))
+    check(own.host.mt == "absmaps" && own.turn(for: "sam") == .yourTurn && own.turn(for: "abs") == .waiting, "a match started on MapTap: the friend's turn")
+
+    let url = done.url
+    check(url.host == "maptap.gg" && VersusMatch.from(url) == done && GameLink.state(from: url) == nil, "the bubble link round-trips and isn't a daily game")
+    check(VersusMatch.from(GameLink.url(for: GameState(game: .maptap, day: "December 9"))) == nil, "a daily bubble isn't a Versus")
+    check(first.sameMatch(as: done) && !done.sameMatch(as: own), "updates stay in one bubble")
+
+    // The page hook: catches MapTap's submit and your nickname, and leaves MapTap's call alone.
+    let vjs = JSContext()!
+    vjs.evaluateScript("""
+    var posted = []; var location = { hostname: 'maptap.gg' }; var window = this;
+    window.webkit = { messageHandlers: { shared: { postMessage: function (m) { posted.push(m); } } } };
+    function setInterval() {}
+    window._versusNickname = 'absmaps';
+    window._versusOpponentInfo = { opponentNickname: 'samgeo' };
+    var calls = 0;
+    window.versusService = { submitChallengeScore: function (id, score, rounds) { calls++; return Promise.resolve({ result: 'CHALLENGER_WIN', callerIsChallenger: false, challengerScore: 907, opponentScore: score }); } };
+    """ + VersusScript.source + """
+    var got = null; window.versusService.submitChallengeScore('ch9', 884, [{score: 90}, {score: 80}]).then(function (r) { got = r; });
+    """)
+    let posted = vjs.evaluateScript("JSON.stringify(posted)").toString() ?? ""
+    let msgs = (try? JSONSerialization.jsonObject(with: Data(posted.utf8))) as? [[String: Any]] ?? []
+    let played = msgs.first { $0["versus"] as? String == "played" }
+    check(msgs.first?["me"] as? String == "absmaps", "the hook reports your MapTap name")
+    check(played.flatMap(VersusPlay.init)?.score == 884 && played.flatMap(VersusPlay.init)?.outcome == .lost
+          && played?["opponent"] as? String == "samgeo" && (played?["rounds"] as? [Int]) == [90, 80], "the hook reports the submitted score and MapTap's reply")
+    check(vjs.evaluateScript("calls === 1 && got && got.opponentScore === 884").toBool(), "MapTap's own submit still runs and returns its answer")
+    check(vjs.exception == nil, "Versus script runs cleanly")
+}
+
+// Dec 14: who has played so far. A phone only knows the bubbles it has opened (or that arrived while
+// the app was open), so "today" is whatever it has seen, whoever played.
+do {
+    let t = ISO8601DateFormatter().date(from: "2026-12-14T17:00:00Z")!
+    let sams = GameLog(chatKey: "sofar-sam", defaults: defaults, now: { t })
+    check(sams.today(.krillion) == nil, "nothing seen yet, nobody to show")
+    var absGame = GameState(game: .krillion, day: "#149", players: [p("abs", 300)])
+    absGame.date = "2026-12-14"
+    _ = sams.merge(absGame)
+    check(sams.today(.krillion)?.players.map(\.name) == ["abs"], "a friend's bubble from today shows who played")
+    check(sams.today(.maptap) == nil, "only that game")
+    _ = sams.merge(GameState(game: .maptap, day: "December 13", players: [p("abs", 700)]))
+    check(sams.today(.maptap) == nil, "yesterday's game isn't today's")
+    let joined = sams.record(p("sam", 250), game: .krillion, day: "#149", opened: nil)
+    check(joined.players.map(\.name) == ["abs", "sam"], "starting from the drawer still joins the game this phone has seen")
+    check(GameState.nameList(["Abs"]) == "Abs" && GameState.nameList(["Abs", "Sam"]) == "Abs and Sam"
+          && GameState.nameList(["Abs", "Sam", "Kim"]) == "Abs, Sam and Kim"
+          && GameState.nameList(["A", "B", "C", "D", "E", "F"]) == "A, B, C and 3 more", "names read naturally")
+}
+
+// Dec 15: friends showed as "Player". A name set later reaches games already under way.
+do {
+    let t = ISO8601DateFormatter().date(from: "2026-12-15T17:00:00Z")!
+    let mine = GameLog(chatKey: "names", defaults: defaults, now: { t })
+    func named(_ id: String, _ name: String, _ score: Int) -> GameState.Player { .init(id: id, name: name, score: score) }
+    _ = mine.record(named("me", "Abs", 300), game: .krillion, day: "#150", opened: nil)
+    var s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Player", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Player"], "an unnamed friend shows as Player")
+    s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Sam", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Sam"], "their name replaces Player once they set it")
+    s = mine.merge(GameState(game: .krillion, day: "#150", players: [named("sam", "Player", 200)]))
+    check(s.players.map(\.name) == ["Abs", "Sam"], "an old bubble doesn't undo a real name")
+    s = mine.record(named("me", "Abhi", 300), game: .krillion, day: "#150", opened: nil)
+    check(s.players.map(\.name) == ["Abhi", "Sam"] && s.players[0].score == 300, "renaming yourself keeps your score")
+}
+
+// Dec 15: guesses show to whoever has played, before the whole chat is done; never to someone still to play.
+do {
+    var g = GameState(game: .krillion, day: "#150", players: [.init(id: "abs", name: "Abs", score: 300, guesses: "Dolphin~10")])
+    check(g.canSeeGuesses("abs") && !g.canSeeGuesses("sam"), "only players who've played see guesses")
+    g.record(.init(id: "sam", name: "Sam", score: 200, guesses: "Penguin~30"))
+    check(g.canSeeGuesses("sam") && g.waitingCount(expected: 3) == 1, "Sam sees them as soon as Sam plays, with Kim still to go")
+    check(!g.canSeeGuesses("kim"), "Kim, still to play, doesn't")
+    check(GameState.needsName("") && GameState.needsName("   ") && !GameState.needsName("Abs"), "asks for a name only when none is set")
+}
+
+// Dec 16: Dles, any of the daily games on dles.aukspot.com, scored from whatever the game shares.
+do {
+    let wordle = Dle(url: URL(string: "https://www.nytimes.com/games/wordle/index.html")!, name: "NYT Wordle")
+    let worldle = Dle(url: URL(string: "https://worldle.teuteuf.fr/")!, name: "Worldle\nGuess the country from its shape")
+    func dle(_ s: String, _ d: Dle = wordle) -> String {
+        ShareParser.dle(s, dle: d).map { "\($0.day ?? "-") \($0.score) \($0.format()) \($0.marks ?? "-")" } ?? "nil"
+    }
+    check(dle("Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩") == "#1642 4 4/6 🟨🟨🟨🟩", "Wordle: guesses out of 6, puzzle number before it")
+    check(dle("Wordle 1,642 X/6*\n\n⬛⬛⬛⬛⬛") == "#1642 7 X/6 ⬛", "Wordle miss is X, ranked after 6")
+    check(ShareParser.dle("Wordle 1,642 X/6", dle: wordle).map { $0.dle!.isMiss($0.score) } == true, "X counts as a miss")
+    check(dle("#Worldle #1234 (16.12.2026) 3/6 (100%)\n🟩🟩🟩🟩🟨⬅️\n🟩🟩🟩🟩🟩🎉", worldle) == "#1234 3 3/6 🟨🟩", "Worldle: a date with dots isn't the score")
+    check(dle("Flagle 12/16/2026 2/6") == "- 2 2/6 -", "a date with slashes isn't the score")
+    check(dle("Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟦🟪🟦🟦\n🟦🟦🟦🟦\n🟩🟩🟩🟩\n🟪🟪🟪🟪") == "#567 5 5 tries 🟨⬛🟦🟩🟪", "no number: one row per try")
+    check(dle("I scored 1,250 points on TimeGuessr #88") == "#88 1250 1,250 -", "points: more is better")
+    check(dle("Daily trivia #12: 8/10 correct!") == "#12 8 8/10 -", "right answers out of 10: more is better")
+    check(dle("Semantle #1400 ✅ got it in 57 guesses") == "#1400 57 57 tries -", "got it in N guesses")
+    check(dle("Check out this fun game!") == "nil" && dle("") == "nil", "other text isn't a score")
+    // The club's own games use their own readers, even when picked from dles.
+    let framedDle = Dle(url: URL(string: "https://framed.wtf/")!)
+    check(dle("Framed #1735\n🎥 🟥 🟥 🟩 ⬛ ⬛ ⬛\n\nhttps://framed.wtf", framedDle) == "#1735 3 3/6 🟥🟥🟩⬛⬛⬛", "Framed from dles reads like Framed")
+
+    check(Dle.guessName(URL(string: "https://www.nytimes.com/games/wordle/index.html")!) == "Wordle"
+          && Dle.guessName(URL(string: "https://worldle.teuteuf.fr/")!) == "Worldle"
+          && Dle.guessName(URL(string: "https://jackli.gg/chessle")!) == "Chessle", "a name from the link when there's no link text")
+    check(worldle.n == "Worldle", "link text keeps just its first line")
+    check(Dle(url: URL(string: "https://nytimes.com/games/wordle/?ref=x#top")!).id == wordle.id, "same game whatever the page address")
+    check(wordle.sameSite(URL(string: "https://www.nytimes.com/games/wordle/stats")!) && !wordle.sameSite(URL(string: "https://worldle.teuteuf.fr")!), "same site")
+    check(Dle.isDirectory(Dle.directory) && !Dle.isDirectory(URL(string: "https://estimate-me.aukspot.com")!), "the list isn't a game")
+    check(Game.playable.last == .dles && Game.dles.unlockDays == 0 && !Game.dles.isComingSoon, "Dles is open from the start, last in the list")
+
+    // Ranking: fewer guesses wins; a miss never wins.
+    var w = wordle; w.lo = true; w.m = 6
+    var g = GameState(game: .dles, day: "#1642", players: [p("abs", 4), p("sam", 3), p("kim", 7)], dle: w)
+    check(g.ranked.map(\.id) == ["sam", "abs", "kim"] && g.winnerLine == "sam wins NYT Wordle #1642", "fewer guesses wins")
+    check(g.format(7) == "X/6" && g.format(3) == "3/6" && !g.higherIsBetter, "Wordle scores read as guesses")
+    g.players = [p("abs", 7), p("sam", 7)]
+    check(g.winners.isEmpty, "nobody wins when everyone missed")
+    var pts = worldle; pts.lo = false
+    check(GameState(game: .dles, day: "2026-12-16", players: [p("abs", 300), p("sam", 900)], dle: pts).ranked.first?.id == "sam", "points: more wins")
+    check(GameState(game: .dles, day: "2026-12-16", dle: worldle).title == "Worldle · Dec 16", "a dated dle is titled by its name")
+
+    // Two dles on the same day are two games; the same dle is one game, whatever page it was on.
+    let t = ISO8601DateFormatter().date(from: "2026-12-16T17:00:00Z")!
+    let dl = GameLog(chatKey: "dles", defaults: defaults, now: { t })
+    let a = dl.record(p("abs", 4), game: .dles, day: "#1642", opened: nil, dle: w)
+    let b = dl.record(p("abs", 3), game: .dles, day: nil, opened: nil, dle: worldle)
+    check(a.players.count == 1 && b.players.count == 1 && !a.sameGame(as: b), "Wordle and Worldle stay apart")
+    check(dl.playedToday(.dles, by: "abs", dle: w)?.title == "NYT Wordle #1642" && dl.playedToday(.dles, by: "abs", dle: worldle)?.day == "2026-12-16", "played today is per dle")
+    check(dl.playedToday(.dles, by: "abs") == nil && dl.playedToday(.krillion, by: "abs") == nil, "no dle named, nothing played")
+    let samWordle = Dle(url: URL(string: "https://nytimes.com/games/wordle/")!, name: "Wordle")
+    let joined = dl.merge(GameState(game: .dles, day: "#1642", players: [p("sam", 3)], dle: samWordle))
+    check(joined.players.map(\.id) == ["abs", "sam"] && joined.dle?.lo == true, "a friend's Wordle joins yours and keeps how it scores")
+    check(dl.today(.dles, dle: samWordle)?.players.count == 2, "who has played so far, for this dle")
+
+    // The bubble carries the dle and opens it for friends without the app.
+    let link = GameLink.url(for: joined)
+    check(link.host == "www.nytimes.com" && GameLink.state(from: link)?.dle?.id == wordle.id, "the bubble's link is the dle itself")
+    let oldBubble = GameState(game: .krillion, day: "#150")
+    check(GameLink.state(from: GameLink.url(for: oldBubble))?.dle == nil && oldBubble.sameGame(as: GameState(game: .krillion, day: "#150")), "other games' bubbles are unchanged")
+
+    // The leaderboard counts each dle game once, under its own name.
+    var club = Club(w: "2026-12-14")
+    club.add(Club.Result(state: joined))
+    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: [p("abs", 2), p("sam", 5)], dle: { var x = worldle; x.lo = true; return x }())))
+    check(club.results.count == 2 && club.results.map(\.day) == ["nytimes.com/games/wordle #1642", "worldle.teuteuf.fr #1642"], "Wordle and Worldle are two games on the board")
+    club.add(Club.Result(state: GameState(game: .dles, day: "#1642", players: joined.players, dle: { var x = samWordle; x.lo = true; x.m = 6; return x }())))
+    check(club.results.count == 2, "one game named two ways (NYT Wordle, Wordle) counts once")
+    var commas = Club(w: "2026-12-14")
+    let odd = Club.Result(game: .dles, day: "a,b|c #1", winners: ["abs"], players: ["abs"])
+    commas.add(odd); commas.add(odd); commas.merge(commas)
+    check(commas.r.count == 1 && commas.standings.first?.wins == 1, "a day with a comma or | is still added once")
+    check(club.standings.first { $0.name == "sam" }?.winsByGame[.dles] == 1 && club.standings.first { $0.name == "abs" }?.wins == 1, "dle wins count on the leaderboard")
+}
+
+// Dec 16: share texts of popular dles (formats from players' posts), read without anyone playing them.
+do {
+    let any = Dle(url: URL(string: "https://example.com/")!, name: "Any")
+    let cases: [(String, String, String)] = [
+        ("Wordle", "Wordle 1,642 4/6\n\n⬛🟨⬛⬛⬛\n🟨⬛🟩⬛⬛\n🟩🟩🟩⬛🟩\n🟩🟩🟩🟩🟩", "#1642 4 4/6"),
+        ("Wordle new", "Wordle 2,006 3/6*\n\n⬛🟨⬛⬛⬛\n🟩🟩⬛🟩⬛\n🟩🟩🟩🟩🟩", "#2006 3 3/6"),
+        ("Connections", "Connections\nPuzzle #567\n🟨🟨🟨🟨\n🟦🟪🟦🟦\n🟦🟦🟦🟦\n🟩🟩🟩🟩\n🟪🟪🟪🟪", "#567 5 5 tries"),
+        ("Strands", "Strands #276\n“Fly me to the moon”\n💡🔵🔵🟡\n🔵🔵", "#276 1 1 hint"),
+        ("Worldle", "#Worldle #1047 (05.12.2024) 3/6 (100%)\n🟩🟩🟩🟩🟨↖️\n🟩🟩🟩🟩🟩🎉\n\nhttps://worldle.teuteuf.fr", "#1047 3 3/6"),
+        ("Flagle", "#Flagle #866 (01.06.2024) 2/6\n🟩🟩🟥\n🟩🟩🟩\n\nhttps://www.flagle.io", "#866 2 2/6"),
+        ("Nerdle", "nerdlegame 712 3/6\n\n🟪⬛🟪🟪⬛🟩🟪⬛\n🟩🟩🟩🟩🟩🟩🟩🟩", "#712 3 3/6"),
+        ("Mathler", "Mathler #1024 3/6\n\n🟨⬛🟩⬛🟨⬛\n🟩🟩🟩🟩🟩🟩", "#1024 3 3/6"),
+        ("Heardle", "#Heardle #123\n\n🔉🟥⬛🟩⬜⬜⬜\n\n#Heardle @heardle", "#123 3 3/6"),
+        ("Bandle", "Bandle #500 3/6\n⬛🟥🟩⬜⬜⬜\nFound: 3/6 (50%)\n#Bandle #Heardle", "#500 3 3/6"),
+        ("Costcodle", "Costcodle #489 3/6\n⬆️🟥\n⬇️🟨\n✅\nhttps://costcodle.com", "#489 3 3/6"),
+        ("Travle", "#travle #456 +2\n🟩🟩🟧✅\nhttps://travle.earth", "#456 2 +2"),
+        ("TimeGuessr", "TimeGuessr #452 38,742/50,000\n🌎🟩⬛️⬛️ 📅🟩🟩🟨\nhttps://timeguessr.com", "#452 38742 38,742/50,000"),
+        ("Spotle", "Spotle #874🎧\n\n⬜⬜⬜🟩\n\nspotle.io", "#874 4 4 tries"),
+        ("Semantle", "I solved Semantle #1400 in 57 guesses. My first guess had a similarity of 12.5.", "#1400 57 57 tries"),
+        ("PokeDoku", "PokeDoku 🔴\nScore: 7/9\nUniqueness: 123\n⬜🟩🟩\n🟩🟩🟩\n🟩⬜🟩", "- 7 7/9"),
+        ("Immaculate Grid", "Immaculate Grid 345 7/9:\nRarity: 456\n⬜🟩🟩\n🟩🟩🟩\n🟩⬜🟩", "#345 7 7/9"),
+        ("Waffle", "#waffle1618 2/5\n\n🟩🟩🟩🟩🟩\n🟩⭐🟩⬜🟩\n🟩🟩🟩🟩🟩\n🟩⬜🟩⭐🟩\n🟩🟩🟩🟩🟩\n\n🔥 streak: 2\nwafflegame.net", "#1618 2 2/5"),
+        ("Quordle", "Daily Quordle 1034\n6️⃣5️⃣\n4️⃣8️⃣\nm-w.com/games/quordle/\n⬜🟨⬜⬜🟩", "- 23 23 tries"),
+        ("Quordle miss", "Daily Quordle 1034\n6️⃣🟥\n4️⃣8️⃣\nm-w.com/games/quordle/", "- 28 28 tries"),
+        ("Tradle", "#Tradle #812 3/6\n🟩🟩🟩🟩🟨\n🟩🟩🟩🟩🟩\nhttps://oec.world/en/tradle", "#812 3 3/6"),
+        ("Angle", "#Angle #619 3/4\n⬆️⬆️⬇️: 🎉\nhttps://angle.wtf", "#619 3 3/4"),
+        ("Chronophoto", "I got a score of 4,321 on today's Chronophoto: 12/16/2024 #chronophoto", "- 4321 4,321"),
+        ("Metazooa", "🐾 Metazooa Animal #123 🐾\nI figured it out in 6 guesses!\n🟥🟥🟥🟥🟥🟩", "#123 6 6 tries"),
+        ("GuessTheGame", "🎮 #GuessTheGame #1010\n\n🎮 🟥 🟥 🟩 ⬜ ⬜ ⬜\n\n#ScreenshotSleuth", "#1010 3 3/6"),
+        ("LoLdle", "I've solved today's #LoLdle classic mode in 5 tries!\n🟥🟥🟩🟥🟥", "- 5 5 tries"),
+        ("Daily Akari", "Daily Akari 😊 #456\n✅Solved in 1:23", "#456 83 1:23"),
+        ("NYT Mini", "I solved the 12/16/2024 New York Times Mini Crossword in 0:42!", "- 42 0:42"),
+        ("Zip", "Zip #123 | 0:25 🏁\nWith 1 backtrack", "#123 25 0:25"),
+        ("One up", "One up Puzzle #1001 (7x7)\nFinished in 1 minute 40 seconds", "#1001 100 1:40"),
+        ("Minute Cryptic", "Minute Cryptic - 15 December, 2026\nSolved in 5m 21s with no hints", "- 321 5:21"),
+        ("Countryle", "#Countryle 123\nGuessed in 4 tries.\n🟩🟩🟩🟩🟩", "- 4 4 tries"),
+        ("FoodGuessr", "FoodGuessr 16 Dec 2024\nTotal score: 12,500 / 15,000", "- 12500 12,500/15,000"),
+        ("Squaredle", "Squaredle 12/16 ⭐️\nI found\n 27/27 words\nsquaredle.app", "- 27 27/27"),
+        ("FoxiMax", "FoxiMax #1571 6/8", "#1571 6 6/8"),
+        ("SMUSH", "SMUSH #169\nPerfect score! 671 points", "#169 671 671"),
+        ("Emovi", "Emovi #123\n🟥🟩⬜\nhttps://emovi.teuteuf.fr", "#123 2 2/3"),
+        ("Hexcodle", "I got Hexcodle #123 in 3! Score: 93%", "#123 93 93"),
+        ("Wordle loss", "Wordle 1,642 X/6\n\n⬛⬛⬛⬛⬛", "#1642 7 X/6"),
+        ("TimeTurtle", "TimeTurtle #43\nScore: 743/1000", "#43 743 743/1,000"),
+    ]
+    for (name, text, want) in cases {
+        let got = ShareParser.dle(text, dle: any).map { "\($0.day ?? "-") \($0.score) \($0.format())" } ?? "nil"
+        check(got == want, "\(name) share reads as \(want) (got \(got))")
+    }
+    var strands = any; strands.lo = true; strands.t = "hints"
+    check(GameState(game: .dles, day: "#276", players: [p("abs", 2), p("sam", 0)], dle: strands).winners.map(\.id) == ["sam"], "no hints beats two")
+}
+
+// The dles list tells us the name of the game tapped.
+do {
+    let page = JSContext()!
+    page.evaluateScript("""
+      var posted = [], handler = null;
+      var location = { hostname: 'dles.aukspot.com' };
+      var document = { addEventListener: function (t, f) { if (t === 'click') handler = f; } };
+      var window = { webkit: { messageHandlers: { shared: { postMessage: function (m) { posted.push(m); } } } } };
+    """)
+    page.evaluateScript(DlesScript.source)
+    page.evaluateScript("""
+      var link = { href: 'https://worldle.teuteuf.fr/', hostname: 'worldle.teuteuf.fr', innerText: 'Worldle\\nGuess the country', getAttribute: function () { return null; } };
+      handler({ target: { closest: function () { return link; } } });
+      handler({ target: { closest: function () { return { href: 'https://dles.aukspot.com/category/words', hostname: 'dles.aukspot.com', getAttribute: function () { return null; } }; } } });
+    """)
+    check(page.evaluateScript("posted.length + ' ' + posted[0].dlePick.split('\\n')[0] + ' ' + posted[0].url").toString() == "1 Worldle https://worldle.teuteuf.fr/", "the dles list reports the game tapped, not its own pages")
+    check(page.exception == nil, "dles list script runs cleanly")
+}
 
 defaults.removePersistentDomain(forName: suite)
 exit(failed == 0 ? 0 : 1)

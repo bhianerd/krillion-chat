@@ -60,9 +60,14 @@ enum Stamp: String, Codable, CaseIterable, Identifiable {
             }
         }
         var stamps: [Stamp] { Stamp.allCases.filter { $0.edition == self } }
+        /// Editions shown in the book and the drawer: none for a game that's coming soon.
+        static var shown: [Edition] { allCases.filter { $0.game?.isComingSoon != true } }
     }
 
     var id: String { rawValue }
+
+    /// The stamps you can collect right now.
+    static var shown: [Stamp] { allCases.filter { $0.edition.game?.isComingSoon != true } }
 
     var edition: Edition {
         switch self {
@@ -194,6 +199,18 @@ struct StampBook {
     /// Different days played, however many games in each.
     var daysPlayed: Int { Self.days(load()).count }
 
+    /// Days counted towards unlocking games. App Review types a code (it's in the review notes) to open them all,
+    /// since a reviewer can't play for a month.
+    var unlockDays: Int { defaults.bool(forKey: Self.reviewKey) ? .max : daysPlayed }
+    private static let reviewKey = "review.openAllGames"
+    private static let reviewCode = "DOODLEREVIEW26"
+
+    func tryReviewCode(_ text: String) -> Bool {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == Self.reviewCode else { return false }
+        defaults.set(true, forKey: Self.reviewKey)
+        return true
+    }
+
     private static func days(_ saved: Saved) -> [String] {
         Array(Set((saved.days ?? []) + saved.plays.compactMap(\.date))).sorted().suffix(400)
     }
@@ -248,7 +265,8 @@ struct StampBook {
 
     private func look(at state: GameState, me: String, finished: Bool, play: inout Play, win: (Stamp) -> Void) {
         guard let mine = state.players.first(where: { $0.id == me }) else { return }
-        if mine.score == 0 || state.game.isMiss(mine.score) { win(.cantEven) }
+        // A 0 is a flop, except where fewer wins (no hints in Strands).
+        if (mine.score == 0 && state.higherIsBetter) || state.isMiss(mine.score) { win(.cantEven) }
         if state.players.count >= 4 { win(.squadGoals) }
         switch state.game {
         case .maptap:
@@ -290,6 +308,9 @@ struct StampBook {
             if marks.count >= 5, marks.prefix(5).allSatisfy({ "BC".contains($0) }) { win(.mid) }
             if mine.score % 100 == 67 { win(.sixSeven) }
             if QuizScore.greatMinds(state.players).contains(where: { $0.2.contains(mine.name) }) { win(.npc) }
+        case .dles:
+            // First try, or every one right.
+            if let d = state.dle, d.lowerIsBetter ? mine.score == 1 : mine.score == d.m { win(.noCap) }
         }
         guard finished, state.players.count > 1 else { return }
         let others = state.players.filter { $0.id != me }
@@ -345,8 +366,8 @@ struct StampBook {
     }
 
     private static func index(_ state: GameState, _ chat: String, _ saved: inout Saved) -> Int {
-        if let i = saved.plays.firstIndex(where: { $0.chat == chat && $0.game == state.game && $0.day == state.day }) { return i }
-        saved.plays.append(Play(chat: chat, game: state.game, day: state.day))
+        if let i = saved.plays.firstIndex(where: { $0.chat == chat && $0.game == state.game && $0.day == state.boardDay }) { return i }
+        saved.plays.append(Play(chat: chat, game: state.game, day: state.boardDay))
         return saved.plays.count - 1
     }
 

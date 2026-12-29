@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.10.0 (build 22, after the tester log's build 21)
+- New, last in the list: Dles. It opens dles.aukspot.com, a list of 800+ free daily games. Pick any one and play it right in the chat.
+- Tap the game's own Share or Copy button and the score is picked up like the other games: "4/6" and "X/6" count as guesses (fewer wins, X is a miss), points count as points (more wins), and a grid with no number counts its rows as tries. Didn't catch it? Enter score asks whether it's guesses or points.
+- The bubble names the game ("NYT Wordle #1642", "Worldle · Dec 16"). Friends who tap it go straight into the same game; friends without the app get a link to it.
+- Same as the other games: who has played so far, scores hidden until everyone's in, a winner, missed-the-day zeros, the weekly club leaderboard and all-time wins (dle wins show as 🧩). Wordle and Worldle on the same day are two separate games.
+- The grid button next to the game's name goes back to the list to pick another.
+- Also read: times ("1:23", "5m 21s", fastest wins), Strands hints, Quordle/Octordle totals, single strips of tries (Heardle, Guess The Game, Spotle), big point totals ("38,742/50,000"), "27/27 words", and Travle's "+2". Checked against share texts from 40 popular dles.
+
+## 1.9.0 (build 20)
+- See who has played so far: a strip over every game lists everyone in the chat who's already in today (names only, scores stay hidden until the end), and how many are still to go.
+- Game cards on the home screen say which friends already played today's game, and the "your turn" note names everyone, not "and 2 others".
+- Started a game from the app drawer instead of tapping a friend's bubble? The strip says so and tells you to tap their bubble so you land in the same game.
+- Played already? You see everyone's guesses as soon as they play, instead of waiting for the whole chat. Friends who haven't played still can't see them.
+- No more "Player": the first time you send a score without a name, the app asks what friends should call you. Change it any time in the Your name box; a new name replaces "Player" (or your old name) in today's games as friends open your bubbles.
+- The Your name box is easier to spot: a yellow pencil tag with dark text until you've filled it in.
+- If a game did split into two bubbles, tapping the other one shows everyone together, with a button to send one bubble with everyone's scores.
+
+## 1.8.0 (build 19)
+- New: MapTap Versus, a 1v1 next to the daily games. Tap Versus, sign in to MapTap (free), then Challenge to send the chat an invite with your MapTap name.
+- A friend taps the invite and MapTap's own challenge screen opens, aimed at you. They play first; their score is caught as MapTap takes it, and they send it back: your turn.
+- You tap it and go straight into that match. MapTap scores it (and moves your Elo on rated matches); the bubble shows who won, with a crown. Scores stay hidden until both have played. Rematch from the result.
+- Started a match on MapTap's own Versus page instead? Your score still comes back to send.
+- Sign in with Apple or Google opens in a small window over the game.
+
+## 1.7.1 (build 18)
+- Fixed: dragging or scrolling inside a game (spinning MapTap's globe, scrolling a page back to the top) no longer drags the whole iMessage panel down with it. To shrink the panel, drag its handle or the game's title bar.
+
+## 1.7.0 (build 17)
+- Didn't play before the day was over? You place last, with a 0. The game no longer waits forever: the next day it shows the final scores and the winner, and counts on the club leaderboard.
+- Missing friends are named at the bottom of the scores when the club knows who they are, and their missed day counts as a game played with no win.
+
+## 1.6.3 (build 16)
+- When a friend's guesses don't reach the chat, their row on the scores screen now says so, with a hint to update the app, instead of showing nothing. (Friends on 1.2 or older can't send Krillion answers.)
+
+## 1.6.2 (build 15)
+- Globle, Framed and Contexto are hidden for now, along with their stamp pages and stickers, until their creators OK them. One switch (`Game.comingSoon`) brings them back.
+- A friend's bubble from one of those games shows "coming soon" instead of opening it.
+- Pop Quiz still unlocks after 7 days played.
+
+## 1.6.1 (build 14)
+- Fixed: when one friend typed in a score and another shared theirs, the bubble could split into two games stuck on "1 of 2 played", so nobody saw the scores or who won. Both now land in the same bubble.
+- Krillion's day follows New York time everywhere, so a typed-in score matches the puzzle everyone else is playing.
+- A code for Apple's reviewers opens every game.
+- Ad networks and trackers are blocked inside the game sites.
+
 ## 1.6.0 (build 13)
 - 27 new meme stamps and stickers, one edition per newer game, each with its own doodle mascot:
   - Gen Alpha Edition for Pop Quiz (9): six seven, +1000 aura, chat is this real?, brainrot, let him cook, it's giving detention, NPC, mid, sigma.
