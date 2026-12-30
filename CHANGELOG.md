@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.21.2 (build 43)
+- Your cards, packs and scores stay with a chat even if Messages gives you a new ID, for example after the app is switched off and on. Everything you already have moves over by itself.
+
 ## 1.21.1 (build 42)
 - Kabloom: your answers come through again when you get a perfect 8/8. Kabloom gave perfect scores a new results page around Dec 26, and the app couldn't read the answers on it. Next to each answer you now see the percent of players who said it, which is what that page shows.
 
