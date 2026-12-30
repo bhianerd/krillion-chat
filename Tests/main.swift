@@ -159,6 +159,9 @@ check(kabloom("Kabloom #52 🌋\n🟩🔥🟩💥") == "#52 3/4 🟩🔥🟩💥
 // Kabloom guesses: what you said and how many others said it; -1 is where the climb ended.
 let kg = Guesses.decode("Ring~12667|Star~-1|—~-1")
 check(kg.map { Guesses.label($0, game: .kabloom) } == ["Ring, 12,667 others said it", "Star, out", "time ran out"], "Kabloom guesses read out")
+// Dec 26: perfect climbs give a share of players instead of a count.
+let kp = Guesses.decode("Tuvalu~5%|Russia~<1%|Taiwan")
+check(kp.map { Guesses.label($0, game: .kabloom) } == ["Tuvalu · 5%", "Russia · <1%", "Taiwan"] && kp.allSatisfy { $0.km == nil }, "Kabloom's shares of players read out")
 check(Guesses.short(12667) == "12.7k" && Guesses.short(940) == "940" && Guesses.short(8000) == "8k", "short counts for the chips")
 check(Game.kabloom.format(6, outOf: 8) == "6/8" && Game.kabloom.format(6) == "6 right", "Kabloom score shown with its total")
 let older = try! JSONDecoder().decode(GameState.Player.self, from: Data(#"{"id":"a","name":"A","score":5}"#.utf8))
@@ -240,6 +243,22 @@ check(Game.framed.format(3) == "3 of 6" && Game.framed.format(7) == "missed" && 
 let kept = GameState(game: .contexto, day: "2026-12-10", players: [p("a", 45)])
 check(GameLink.state(from: GameLink.url(for: kept)) == kept, "a new game's bubble opens again")
 js.evaluateScript(GuessScript.source)
+// Kabloom's saved climb (copied from a real 8/8 on Dec 29), for when its results page can't be read.
+do {
+    let kb = JSContext()!
+    kb.evaluateScript("""
+    function clip(v) { return String(v == null ? '' : v).replace(/[|~]/g, ' ').trim().slice(0, 18); }
+    var saved = {}, localStorage = { get length() { return Object.keys(saved).length; }, key: function (i) { return Object.keys(saved)[i]; }, getItem: function (k) { return k in saved ? saved[k] : null; } };
+    var rows = [], document = { title: 'Kabloom #65', querySelectorAll: function () { return rows; } };
+    function row(cls, parts) { return { className: cls, querySelector: function (q) { return q in parts ? { textContent: parts[q] } : null; } }; }
+    """ + GuessScript.source)
+    func read(_ setup: String) -> String { kb.evaluateScript(setup + "; savedGuesses('kabloom.io')")?.toString() ?? "nil" }
+    check(read("rows = [row('ok', { '.ap-row > span': 'Myanmar', '.ap-row > em': '2%' }), row('ok', { '.ap-row > span': 'Tuvalu', '.ap-row > em': '5%' })]") == "Myanmar~2%|Tuvalu~5%", "Kabloom's perfect-climb page gives the answers")
+    check(read("rows = [row('ok', { '.ap-row > span': 'Myanmar' }), row('out', { '.ap-row > span': 'Tuvalu', '.ap-row > em': '5%' }), row('out', { '.ap-row > span': 'Time ran out' })]") == "Myanmar|Tuvalu~-1|—~-1", "that page's misses and missing shares")
+    check(read("rows = [row('ok', {})]; saved = { 'kb:run:64': JSON.stringify({ n: 64, phase: 'done', answers: ['m:1'], right: [true], said: { 'm:1': 'Rocky' } }), 'kb:run:65': JSON.stringify({ n: 65, phase: 'done', answers: ['country:MMR', 'country:TUV', null], right: [true, false, false], said: { 'country:MMR': 'Myanmar', 'country:TUV': 'Tuvalu' } }) }") == "Myanmar|Tuvalu~-1|—~-1", "an unknown Kabloom page falls back to that day's saved climb")
+    check(read("document.title = 'Kabloom'; delete saved['kb:run:65']") == "Rocky", "with no day on screen, the newest saved climb")
+    check(read("saved = {}") == "", "nothing to read is no guesses, not a crash")
+}
 js.evaluateScript("""
 localStorage = mk();
 localStorage.setItem('guesses', JSON.stringify({day:'2026-12-10',countries:['Brazil','Spain','Morocco']}));
@@ -945,16 +964,10 @@ do {
     let book = WeeklyPrizes(chat:"duel",defaults:isolated)
     precondition(book.pull("1") == nil)
     book.grant(["1","1","2"])
-    let id = book.pull("1")!
+    let ids = book.pull("1")!
     book.grant(["1"])
-    precondition(book.receipts == ["1":id,"2":-1] && book.pull("1") == nil)
+    precondition(ids.count == 2 && ids[0] != ids[1] && book.receipts == ["1":ids[0],"1#2":ids[1],"2":-1] && book.pull("1") == nil)
     precondition(WeeklyPrizes(chat:"other",defaults:isolated).receipts.isEmpty)
-    let odds = (0..<100).map { WeeklyPrizes.card(roll:$0) }
-    precondition(odds == Array(0..<100))
-    let variants = (0..<100).map { WeeklyPrizes.card(roll:$0, alternate:true) }
-    precondition(variants.map(WeeklyPrizes.base) == odds)
-    precondition(Set(variants + odds) == Set(0..<115))
-    precondition(variants.filter { $0 >= 100 }.count == 15)
 }
 
 do {
@@ -964,9 +977,9 @@ do {
     let book = WeeklyPrizes(chat:"a", defaults:store)
     book.grant(["week"])
     book.mark(-1)
-    book.mark(100)
+    book.mark(150)
     precondition(book.played.isEmpty)
-    let slot = book.pull("week")!
+    let slot = book.pull("week")![0]
     book.mark(slot)
     book.mark(slot)
     precondition(book.played[String(slot)] == 1 && book.receipts["week"] == slot)
@@ -976,13 +989,74 @@ do {
     precondition(book.played[String(slot)] == 0)
 }
 do {
-    let ids = WeeklyPrizes.pools.flatMap { $0 }
-    precondition(ids.count == 150 && Set(ids) == Set(Array(0..<100) + Array(115..<165)))
-    for pool in WeeklyPrizes.pools { precondition(Set(pool.map(WeeklyPrizes.tier)) == Set([0,1,2])) }
-    for (n, pool) in WeeklyPrizes.pools.enumerated() { precondition(pool.allSatisfy { WeeklyPrizes.remote($0) == (n < 2) }) }
+    precondition(Card.deck.count == 150)
+    precondition(WeeklyPrizes.pools.flatMap { $0 }.sorted() == Array(0..<150), "every card is in exactly one pack")
+    for pool in WeeklyPrizes.pools { precondition(Set(pool.map { Card.deck[$0].tier }) == Set([0,1,2])) }
+    precondition(Set(Card.deck.map(\.title)).count == 150 && Set(Card.deck.map(\.task)).count == 150)
+    // Favors read on from "Sam owes you…"; replies are whole sentences.
+    for card in Card.deck {
+        precondition(!card.title.isEmpty && !card.task.isEmpty)
+        if card.reply { precondition(card.task.hasSuffix("."), card.title) }
+        else { precondition(card.task.first!.isLowercase || card.task.first!.isNumber, card.title) }
+    }
+    precondition(Card.deck.filter(\.reply).count == 10)
+    check(true, "150 different cards, each in one pack, every pack with every rarity")
 }
 
-// Opening a pack offers four different cards from that pack, saved until one is kept.
+// The new deck seals every pack opened before it, once.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let old = "weekly.prizes.1.chat"
+    store.set(["2026-W50": 12, "2026-W51": 164, "2026-W52": -1, "free": 103], forKey: old)
+    store.set(["12": 1], forKey: old + ".played")
+    store.set(["2026-W52": [1, 2, 3, 104]], forKey: old + ".offers")
+    store.set(true, forKey: WeeklyPrizes.freebieMarker)
+    let book = WeeklyPrizes(chat:"chat", defaults:store)
+    precondition(book.receipts == ["2026-W50": -1, "2026-W51": -1, "2026-W52": -1, "free": -1], "won and free packs are all sealed again, none lost")
+    precondition(book.played.isEmpty && book.offers.isEmpty && book.justResealed)
+    precondition(!book.grantFreebie(), "nobody gets a second free pack out of it")
+    let kept = book.pull("2026-W51", pack: 3)!
+    precondition(kept.allSatisfy { Card.deck[$0].pack == 3 } && !book.justResealed)
+    book.grant(["2026-W50", "2026-W53"])
+    let after = WeeklyPrizes(chat:"chat", defaults:store).receipts
+    precondition(after == ["2026-W50": -1, "2026-W51": kept[0], "2026-W51#2": kept[1], "2026-W52": -1, "2026-W53": -1, "free": -1], "a pack opened after the reset stays open")
+    precondition(!WeeklyPrizes(chat:"new", defaults:store).justResealed)
+    check(true, "opened packs are sealed again once, and no pack is lost")
+}
+
+// A played card names who owes it, travels in its bubble, and gets finished or answered there.
+do {
+    let favor = Card.deck.firstIndex { !$0.reply }!, reply = Card.deck.firstIndex { $0.reply }!
+    let sent = CardPlay(card: favor, by: "A", name: "Abs", to: "  Sam ")
+    check(CardPlay.from(sent.url) == sent && sent.url.absoluteString.count < 5000, "a card survives its bubble's link")
+    check(sent.line == "Abs, Sam owes you" && sent.headline == sent.line, "the card names the friend who owes it")
+    check(CardPlay(card: favor, by: "A", name: "Player", to: "Sam").line == "Sam owes you", "no \"Player\" on a card")
+    check(sent.isMine("A") && !sent.isMine("B"), "only the player's own phone waits on the friend")
+    let answered = sent.replying(reply)
+    check(answered.key == sent.key && answered.headline == "Sam replied: \(Card.deck[reply].title)", "a friend can answer with a reply card")
+    check(sent.replying(favor) == sent, "a favor can't be used as a reply")
+    let done = CardPlay.from(answered.finished().url)!
+    check(done.done && done.key == sent.key && done.headline == "Sam did it!", "I did it finishes the same card")
+    check(done.replying(reply) == done, "a finished card stays finished")
+    check(CardPlay.from(CardPlay(card: 9999, by: "A", name: "Abs", to: "Sam").url) == nil, "a card from a newer deck is left alone")
+    check(CardPlay.from(GameLink.url(for: GameState(game: .krillion, day: "2026-12-27", players: []))) == nil && GameLink.state(from: sent.url) == nil && VersusMatch.from(sent.url) == nil, "card, game and Versus bubbles don't get mixed up")
+}
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName:suite)!
+    defer { store.removePersistentDomain(forName:suite) }
+    let favor = Card.deck.firstIndex { !$0.reply }!, reply = Card.deck.firstIndex { $0.reply }!
+    store.set(["1": reply, "2": favor, "3": reply], forKey: "weekly.prizes.2.r")
+    let book = WeeklyPrizes(chat:"r", defaults:store)
+    precondition(book.unplayedReplies == [reply])
+    book.mark(reply); precondition(book.unplayedReplies == [reply])
+    book.mark(reply); precondition(book.unplayedReplies.isEmpty)
+    check(true, "a reply card can be used once per copy")
+}
+
+// Opening a pack shows five different cards from that pack, saved until two are kept.
 do {
     let suite = UUID().uuidString
     let store = UserDefaults(suiteName:suite)!
@@ -993,17 +1067,32 @@ do {
     for pack in 0..<4 {
         let other = WeeklyPrizes(chat:"pick\(pack)",defaults:store)
         other.grant(["9"])
-        let four = other.offer("9",pack:pack)!
-        precondition(four.count == 4 && Set(four.map(WeeklyPrizes.base)).count == 4)
-        precondition(four.allSatisfy { WeeklyPrizes.pools[pack].contains(WeeklyPrizes.base($0)) })
+        let five = other.offer("9",pack:pack)!
+        precondition(five.count == 5 && Set(five).count == 5)
+        precondition(five.allSatisfy { WeeklyPrizes.pools[pack].contains($0) })
     }
-    let four = book.offer("1",pack:2)!
-    precondition(book.offer("1",pack:0) == four && book.offers["1"] == four, "leaving and coming back shows the same four")
-    precondition(!book.choose("1",-5) && !book.choose("2",four[0]))
-    precondition(book.choose("1",four[2]) && book.receipts["1"] == four[2])
-    precondition(book.offers["1"] == nil && book.offer("1",pack:2) == nil && !book.choose("1",four[1]))
-    precondition(book.receipts["2"] == -1)
-    check(true, "a pack offers four different cards and keeps one")
+    let five = book.offer("1",pack:2)!
+    precondition(book.offer("1",pack:0) == five && book.offers["1"] == five, "leaving and coming back shows the same five")
+    let other = Card.deck.indices.first { !five.contains($0) }!
+    precondition(!book.choose("1",[five[0]]) && !book.choose("1",[five[0],five[0]]) && !book.choose("1",Array(five.prefix(3))), "exactly two different cards")
+    precondition(!book.choose("1",[five[0],other]) && !book.choose("2",[five[0],five[1]]) && book.receipts["1"] == -1)
+    precondition(book.choose("1",[five[2],five[4]]) && book.receipts["1"] == five[2] && book.receipts["1#2"] == five[4])
+    precondition(book.offers["1"] == nil && book.offer("1",pack:2) == nil && !book.choose("1",[five[1],five[3]]))
+    precondition(book.receipts["2"] == -1 && book.receipts.count == 3)
+    book.grant(["1","2"])
+    precondition(book.receipts["1"] == five[2], "a kept pack isn't granted again")
+    check(true, "a pack shows five different cards and keeps two")
+
+    // Build 40 showed four and kept one. A pack left open there keeps its four and gains a fifth.
+    let four = Array(WeeklyPrizes.pools[3].prefix(4))
+    let slot = "weekly.prizes.2." + "b40"
+    store.set(["open": -1, "old": 7], forKey: slot)
+    store.set(["open": four], forKey: slot + ".offers")
+    let b40 = WeeklyPrizes(chat:"b40",defaults:store)
+    let topped = b40.offer("open",pack:0)!
+    precondition(Array(topped.prefix(4)) == four && topped.count == 5 && Card.deck[topped[4]].pack == 3)
+    precondition(b40.receipts["old"] == 7 && b40.receipts["old#2"] == nil)
+    check(true, "packs from build 40 carry over")
 }
 
 // One free pack per phone, in the first chat that shows the shelf, and never a week's key.
@@ -1017,8 +1106,40 @@ do {
     precondition(first.receipts == [WeeklyPrizes.freebieWeek:-1] && second.receipts.isEmpty)
     first.grant(["2026-W52"])
     let card = first.pull(WeeklyPrizes.freebieWeek, pack:1)!
-    precondition(first.receipts[WeeklyPrizes.freebieWeek] == card && first.receipts["2026-W52"] == -1)
+    precondition(first.receipts[WeeklyPrizes.freebieWeek] == card[0] && first.receipts["2026-W52"] == -1)
     check(true, "one free pack per phone")
+}
+
+// Cards and scores stay with a chat when this person's own id changes, and older saves move over.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName: suite)!
+    defer { store.removePersistentDomain(forName: suite) }
+    let me = UUID(), meAgain = UUID(), sam = UUID(), kim = UUID()
+    let key = ClubStore.key(local: me, remote: [sam, kim])
+    check(key == ClubStore.key(local: meAgain, remote: [kim, sam]), "a chat keeps its key when your own id changes")
+    check(key != ClubStore.key(local: me, remote: [sam]) && ClubStore.key(local: me, remote: [sam]) != ClubStore.key(local: me, remote: [kim]), "different chats have different keys")
+
+    let old = ClubStore.oldKey(local: me, remote: [sam, kim])
+    let before = WeeklyPrizes(chat: old, defaults: store)
+    before.grant(["2026-W52"])
+    let pair = Array(before.offer("2026-W52", pack: 0)!.prefix(2))
+    before.choose("2026-W52", pair)
+    before.mark(pair[0])
+    before.grant(["2026-W53"])
+    let date = ISO8601DateFormatter().date(from: "2026-12-29T18:00:00Z")!
+    let club = ClubStore(chatKey: old, defaults: store, now: { date })
+    _ = club.add(club.load().club.result(for: { var s = GameState(game: .maptap, day: "December 29"); s.record(.init(id: "a", name: "Abs", score: 9)); s.record(.init(id: "b", name: "Sam", score: 5)); return s }(), expected: 2))
+    WeeklyPrizes(chat: ClubStore.oldKey(local: me, remote: [sam]), defaults: store).grant(["other"])
+
+    ClubStore.adoptOldKey(local: me, remote: [sam, kim], defaults: store)
+    let after = WeeklyPrizes(chat: key, defaults: store)
+    check(after.receipts == before.receipts && after.played == before.played && after.receipts["2026-W53"] == -1, "cards, plays and sealed packs move to the new key")
+    let moved = ClubStore(chatKey: key, defaults: store, now: { date }).load().club
+    check(moved.r.count == 1 && moved.standings.map(\.name) == club.load().club.standings.map(\.name), "the leaderboard moves too")
+    after.grant(["2027-W01"])
+    ClubStore.adoptOldKey(local: me, remote: [sam, kim], defaults: store)
+    check(after.receipts["2027-W01"] == -1 && after.receipts["other"] == nil, "moving happens once and only for that chat")
 }
 exit(failed == 0 ? 0 : 1)
 

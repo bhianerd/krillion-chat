@@ -167,7 +167,7 @@ struct StampBook {
     var defaults: UserDefaults = .standard
     var calendar: Calendar = .current
     var now: () -> Date = Date.init
-    private static let key = "stamps.v1"
+    static let key = "stamps.v1"
 
     init(defaults: UserDefaults = .standard, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         self.defaults = defaults; self.calendar = calendar; self.now = now

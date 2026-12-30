@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.21.2 (build 43)
+- Your cards, packs and scores stay with a chat even if Messages gives you a new ID. Everything you already have moves over by itself.
+
+## 1.21.1 (build 42)
+- Kabloom: your answers come through again when you get a perfect 8/8. Kabloom gave perfect scores a new results page around Dec 26, and the app couldn't read the answers on it. Next to each answer you now see the percent of players who said it, which is what that page shows.
+
+## 1.21.0 (build 41)
+- Packs are more generous: opening one now shows five cards and you keep two. A pack you left open in build 40 keeps the cards it showed and gets one more.
+- The four pack wrappers are redrawn in the club's own style, with the same characters, colors and lettering as the cards.
+
+## 1.20.0 (build 40)
+- 150 all-new cards. Each one is an everyday favor or plan a friend owes you, with its own picture of the club's characters. None of them ask you to do anything about the games.
+- Playing a card names the friend: pick who owes you, and the chat gets a card that says so. They tap "I did it" when it's done, and the same bubble updates.
+- Ten reply cards let a friend answer a card with things like Veto, Trade or Rain Check.
+- Every pack opened so far, won or free, is sealed again so everyone picks from the new cards. The old cards, their alternate art and their animations are gone.
+
 ## 1.19.0 (build 39)
 - Card packs: opening a pack now shows four different cards and you keep one. Leave before choosing and the same four are waiting when you come back.
 - A free pack for everyone: the first chat you open gets one free pack, so you can try it before winning a week.

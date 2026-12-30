@@ -288,7 +288,8 @@ struct Capture: Equatable {
 
 /// A compact list of guesses: "Tokyo~120|Lima~2300" (MapTap: place, km off) or
 /// "dolphin~10|Mars~40" (Krillion: answer, points) or "Ring~12667|—~-1" (Kabloom: answer, how many
-/// others said it; -1 is the question the climb ended on, "—" when time ran out).
+/// others said it; -1 is the question the climb ended on, "—" when time ran out). Kabloom's perfect
+/// climbs give a share instead, "Tuvalu~5%", which older builds read as just the answer.
 enum Guesses {
     static let maxLength = 200
 
@@ -309,6 +310,7 @@ enum Guesses {
         guard let s, !s.isEmpty else { return [] }
         return s.split(separator: "|").map { part in
             let bits = part.split(separator: "~", omittingEmptySubsequences: false).map(String.init)
+            if bits.count > 1, bits[1].hasSuffix("%") { return ("\(bits[0]) · \(bits[1])", nil, []) }
             return (bits[0], bits.count > 1 ? Int(bits[1]) : nil, bits.dropFirst(2).filter { !$0.isEmpty })
         }
     }

@@ -13,7 +13,6 @@ xcrun actool MessagesExtension/Assets.xcassets --compile "$APP" --platform iphon
   --output-partial-info-plist build/playthrough-assets.plist >/dev/null
 xcrun swiftc -parse-as-library -sdk "$SDK" -target "$ARCH-apple-ios17.0-simulator" -Onone \
   MessagesExtension/*.swift Tools/Playthrough/main.swift -o "$APP/Playthrough"
-cp MessagesExtension/PrizeMotion/*.gif "$APP/"
 [ -d MessagesExtension/Stickers ] && cp MessagesExtension/Stickers/*.png "$APP/" 2>/dev/null || true
 cat > "$APP/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
