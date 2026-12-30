@@ -339,9 +339,34 @@ struct ClubStore {
         return names.isEmpty ? nil : names.joined(separator: " & ")
     }
 
-    /// The same key for a chat every time this device opens it.
+    /// The same key for a chat every time this device opens it. It's made from the friends' ids alone:
+    /// this person's own id can change (it does on every restart in the simulator, and on a phone when
+    /// the app is switched off and on), and everything saved for the chat would seem to be gone.
     static func key(local: UUID, remote: [UUID]) -> String {
+        guard !remote.isEmpty else { return oldKey(local: local, remote: remote) }
+        return "friends,\(remote.map(\.uuidString).sorted().joined(separator: ","))".hashValueStable
+    }
+
+    /// Up to 1.21.1 the key included this person's own id.
+    static func oldKey(local: UUID, remote: [UUID]) -> String {
         ([local] + remote).map(\.uuidString).sorted().joined(separator: ",").hashValueStable
+    }
+
+    /// Once per chat, copies what was saved under the old key: leaderboard, games, packs and cards.
+    /// The old copy stays, and nothing already saved under the new key is replaced.
+    static func adoptOldKey(local: UUID, remote: [UUID], defaults: UserDefaults = .standard) {
+        let old = oldKey(local: local, remote: remote), new = key(local: local, remote: remote)
+        let marker = "chat.moved.\(new)"
+        guard old != new, !defaults.bool(forKey: marker) else { return }
+        for (name, value) in defaults.dictionaryRepresentation() where name.contains(old) {
+            let moved = name.replacingOccurrences(of: old, with: new)
+            if defaults.object(forKey: moved) == nil { defaults.set(value, forKey: moved) }
+        }
+        // The stamp book notes the chat with each game, so today's game isn't counted again.
+        if let book = defaults.data(forKey: StampBook.key), let text = String(data: book, encoding: .utf8), text.contains(old) {
+            defaults.set(Data(text.replacingOccurrences(of: old, with: new).utf8), forKey: StampBook.key)
+        }
+        defaults.set(true, forKey: marker)
     }
 }
 

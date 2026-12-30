@@ -127,6 +127,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         // The simulator only has one-to-one chats: pretend there's a third person, to test a game still under way.
         if model.debugThreeInChat { model.chatSize = max(model.chatSize, 3) }
         #endif
+        ClubStore.adoptOldKey(local: conversation.localParticipantIdentifier,
+                              remote: conversation.remoteParticipantIdentifiers)
         model.logKey = ClubStore.key(local: conversation.localParticipantIdentifier,
                                      remote: conversation.remoteParticipantIdentifiers)
         let log = model.gameLog!

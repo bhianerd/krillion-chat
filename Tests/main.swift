@@ -1090,5 +1090,37 @@ do {
     precondition(first.receipts[WeeklyPrizes.freebieWeek] == card[0] && first.receipts["2026-W52"] == -1)
     check(true, "one free pack per phone")
 }
+
+// Cards and scores stay with a chat when this person's own id changes, and older saves move over.
+do {
+    let suite = UUID().uuidString
+    let store = UserDefaults(suiteName: suite)!
+    defer { store.removePersistentDomain(forName: suite) }
+    let me = UUID(), meAgain = UUID(), sam = UUID(), kim = UUID()
+    let key = ClubStore.key(local: me, remote: [sam, kim])
+    check(key == ClubStore.key(local: meAgain, remote: [kim, sam]), "a chat keeps its key when your own id changes")
+    check(key != ClubStore.key(local: me, remote: [sam]) && ClubStore.key(local: me, remote: [sam]) != ClubStore.key(local: me, remote: [kim]), "different chats have different keys")
+
+    let old = ClubStore.oldKey(local: me, remote: [sam, kim])
+    let before = WeeklyPrizes(chat: old, defaults: store)
+    before.grant(["2026-W52"])
+    let pair = Array(before.offer("2026-W52", pack: 0)!.prefix(2))
+    before.choose("2026-W52", pair)
+    before.mark(pair[0])
+    before.grant(["2026-W53"])
+    let date = ISO8601DateFormatter().date(from: "2026-12-29T18:00:00Z")!
+    let club = ClubStore(chatKey: old, defaults: store, now: { date })
+    _ = club.add(club.load().club.result(for: { var s = GameState(game: .maptap, day: "December 29"); s.record(.init(id: "a", name: "Abs", score: 9)); s.record(.init(id: "b", name: "Sam", score: 5)); return s }(), expected: 2))
+    WeeklyPrizes(chat: ClubStore.oldKey(local: me, remote: [sam]), defaults: store).grant(["other"])
+
+    ClubStore.adoptOldKey(local: me, remote: [sam, kim], defaults: store)
+    let after = WeeklyPrizes(chat: key, defaults: store)
+    check(after.receipts == before.receipts && after.played == before.played && after.receipts["2026-W53"] == -1, "cards, plays and sealed packs move to the new key")
+    let moved = ClubStore(chatKey: key, defaults: store, now: { date }).load().club
+    check(moved.r.count == 1 && moved.standings.map(\.name) == club.load().club.standings.map(\.name), "the leaderboard moves too")
+    after.grant(["2027-W01"])
+    ClubStore.adoptOldKey(local: me, remote: [sam, kim], defaults: store)
+    check(after.receipts["2027-W01"] == -1 && after.receipts["other"] == nil, "moving happens once and only for that chat")
+}
 exit(failed == 0 ? 0 : 1)
 
