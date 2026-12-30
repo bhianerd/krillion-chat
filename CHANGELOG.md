@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.21.1 (build 42)
+- Kabloom: your answers come through again when you get a perfect 8/8. Kabloom gave perfect scores a new results page around Dec 26, and the app couldn't read the answers on it. Next to each answer you now see the percent of players who said it, which is what that page shows.
+
 ## 1.21.0 (build 41)
 - Packs are more generous: opening one now shows five cards and you keep two. A pack you left open in build 40 keeps the cards it showed and gets one more.
 - The four pack wrappers are redrawn in the club's own style, with the same characters, colors and lettering as the cards.

@@ -283,19 +283,48 @@ enum GuessScript {
       }
       // Kabloom lists the climb on its results page, question by question: what you said and how many
       // others said it ("Ring~12667"). The question you went out on has no count: "~-1" after what you
-      // said, or "—~-1" when time ran out.
+      // said, or "—~-1" when time ran out. Since Dec 26 a perfect climb gets a different page, whose rows
+      // give a share instead ("Tuvalu~5%"). If neither layout can be read, Kabloom's saved climb has the words.
       function kabloomAnswers() {
-        var rows = document.querySelectorAll('section.climb-list > ol > li');
-        return Array.prototype.map.call(rows, function (li) {
-          var a = li.querySelector('.free-a');
-          if (!a) return '';
-          var said = Array.prototype.filter.call(a.childNodes, function (n) { return n.nodeType === 3; })
-            .map(function (n) { return n.textContent; }).join(' ').replace(/\\s+/g, ' ');
-          var small = a.querySelector('small'), others = small ? Number(small.textContent.replace(/[^0-9]/g, '')) : NaN;
-          var out = /\\bout\\b/.test(li.className) || !small;
-          if (/time ran out/i.test(said)) said = '';
-          return (clip(said) || '—') + '~' + (out ? -1 : (isFinite(others) ? others : -1));
-        }).filter(Boolean).slice(0, 12).join('|');
+        var rows = Array.prototype.slice.call(document.querySelectorAll('section.climb-list > ol > li'));
+        var read = rows.map(function (li) { return kabloomFreeRow(li) || kabloomShareRow(li); });
+        if (!read.length || read.indexOf('') >= 0) read = kabloomSaved() || read;
+        return read.filter(Boolean).slice(0, 12).join('|');
+      }
+      function kabloomFreeRow(li) {
+        var a = li.querySelector('.free-a');
+        if (!a) return '';
+        var said = Array.prototype.filter.call(a.childNodes, function (n) { return n.nodeType === 3; })
+          .map(function (n) { return n.textContent; }).join(' ').replace(/\\s+/g, ' ');
+        var small = a.querySelector('small'), others = small ? Number(small.textContent.replace(/[^0-9]/g, '')) : NaN;
+        var out = /\\bout\\b/.test(li.className) || !small;
+        if (/time ran out/i.test(said)) said = '';
+        return (clip(said) || '—') + '~' + (out ? -1 : (isFinite(others) ? others : -1));
+      }
+      function kabloomShareRow(li) {
+        var a = li.querySelector('.ap-row > span');
+        if (!a) return '';
+        var said = a.textContent.replace(/\\s+/g, ' ');
+        if (/time ran out/i.test(said)) said = '';
+        if (!clip(said) || /\\bout\\b/.test(li.className)) return (clip(said) || '—') + '~-1';
+        var em = li.querySelector('.ap-row > em'), share = em && em.textContent.match(/<?\\d+(\\.\\d+)?%/);
+        return clip(said) + (share ? '~' + share[0] : '');
+      }
+      // The day on screen, or else the newest finished one.
+      function kabloomSaved() {
+        var shown = (String(document.title).match(/#(\\d+)/) || [])[1], best = null;
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (!/^kb:run:\\d+$/.test(key || '')) continue;
+          var run = null;
+          try { run = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+          if (!run || run.phase !== 'done' || !run.said || !run.right) continue;
+          if (shown ? String(run.n) === shown : (!best || run.n > best.n)) best = run;
+        }
+        return best && best.right.map(function (ok, i) {
+          var said = clip(best.said[(best.answers || [])[i]]);
+          return ok ? said : (said || '—') + '~-1';
+        });
       }
     """
 }
