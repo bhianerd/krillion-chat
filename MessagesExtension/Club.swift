@@ -340,8 +340,8 @@ struct ClubStore {
     }
 
     /// The same key for a chat every time this device opens it. It's made from the friends' ids alone:
-    /// this person's own id can change (it does on every restart in the simulator, and on a phone when
-    /// the app is switched off and on), and everything saved for the chat would seem to be gone.
+    /// this person's own id changes on every restart in the simulator, and everything saved for the chat
+    /// would seem to be gone. Switching the app off and on may change the friends' ids too: not covered.
     static func key(local: UUID, remote: [UUID]) -> String {
         guard !remote.isEmpty else { return oldKey(local: local, remote: remote) }
         return "friends,\(remote.map(\.uuidString).sorted().joined(separator: ","))".hashValueStable
